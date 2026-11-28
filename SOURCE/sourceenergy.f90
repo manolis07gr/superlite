@@ -17,7 +17,7 @@ subroutine sourceenergy
 !to each cell based on the amount of energy emitted by the cell.
 !##################################################
   integer :: i
-  real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus
+  real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus,tk,wlm,x
   real*8,allocatable :: taua(:)
   integer :: ig
   ! real*8,dimension(grd_ncell) :: P_adia
@@ -63,8 +63,12 @@ subroutine sourceenergy
            emis = nxt_kemis(i)*grd_vol(i)*grd_fcl(i)
            wsum = 0d0
            psum = 0d0
+           tk = 1d0/grd_tempinv(i)
            do ig=1,grp_ng
-              w = grd_planck(ig,i)*grd_capemit(ig,i)
+              wlm = sqrt(grp_wl(ig)*grp_wl(ig+1))
+              x = pc_h*pc_c/(wlm*pc_kb*tk)
+              w = 0d0
+              if(x<700d0) w = (grp_wl(ig+1)-grp_wl(ig))/wlm**5/(exp(x)-1d0)*grd_capemit(ig,i)
               ta = taua(ig) + 0.5d0*grd_cap(ig,i)*dr
               ts = taus + 0.5d0*grd_sig(i)*dr
               wsum = wsum + w
