@@ -17,7 +17,9 @@ subroutine sourceenergy
 !to each cell based on the amount of energy emitted by the cell.
 !##################################################
   integer :: i
-  real*8 :: help,emis
+  real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus
+  real*8,allocatable :: taua(:)
+  integer :: ig
   ! real*8,dimension(grd_ncell) :: P_adia
   ! real*8,dimension(grp_ng) :: wlm,dwl
 
@@ -47,25 +49,39 @@ subroutine sourceenergy
 !-- clump volume, not normalized; the absorbed thermal energy is lost
 !-- (nxt_kkill).  The inner boundary keeps the luminosity of the input model.
      if(in_lumg_thermal) then
-!-- net emission: the emissivity less the energy the cell absorbed into its
-!-- thermal pool in the last iteration (nxt_tabs), which transport re-emits;
-!-- where the absorption exceeds the emissivity, nothing is emitted and the
-!-- absorbed packets are lost with probability (absorbed - emitted)/absorbed.
-!-- Equivalent to emitting the emissivity and losing every absorption, with
-!-- the packets carrying only the net flow (the first iteration does that).
-        help = sum(nxt_tabs)
-        do i=1,grd_ncell
+!-- each cell emits its emissivity and every thermal absorption is lost
+!-- (nxt_pkill = 1).  Cells from which this emission cannot escape get no
+!-- packets: the emission-weighted escape probability through the cells
+!-- outside, exp(-tau_eff) per group with tau_eff = sqrt(tau_a (tau_a +
+!-- tau_es)) (absorption, electron scattering), below 1e-6 (they would only be
+!-- absorbed, and their populations are held by local detailed balance).
+        allocate(taua(grp_ng))
+        taua = 0d0
+        taus = 0d0
+        do i=grd_ncell,1,-1
+           dr = grd_xarr(i+1) - grd_xarr(i)
            emis = nxt_kemis(i)*grd_vol(i)*grd_fcl(i)
-           if(help<=0d0) then
-              grd_emit(i) = emis
-              nxt_pkill(i) = 1d0
-           else
-              grd_emit(i) = max(0d0, emis - nxt_tabs(i))
-              nxt_pkill(i) = 0d0
-              if(nxt_tabs(i)>emis) nxt_pkill(i) = (nxt_tabs(i) - emis)/nxt_tabs(i)
-           endif
+           wsum = 0d0
+           psum = 0d0
+           do ig=1,grp_ng
+              w = grd_planck(ig,i)*grd_capemit(ig,i)
+              ta = taua(ig) + 0.5d0*grd_cap(ig,i)*dr
+              ts = taus + 0.5d0*grd_sig(i)*dr
+              wsum = wsum + w
+              psum = psum + w*exp(-min(sqrt(ta*(ta+ts)),700d0))
+           enddo
+           pesc = 0d0
+           if(wsum>0d0) pesc = psum/wsum
+           grd_emit(i) = emis
+           if(pesc<1d-6) grd_emit(i) = 0d0
+           do ig=1,grp_ng
+              taua(ig) = taua(ig) + grd_cap(ig,i)*dr
+           enddo
+           taus = taus + grd_sig(i)*dr
         enddo
-        tot_esurf = max(0d0, grd_lum(1))
+        deallocate(taua)
+        nxt_pkill = 1d0
+        tot_esurf = 0d0
      endif
 !-- time-dependent NLTE statistical equilibrium: the power released by the
 !-- recombining gas (nxt_release) is emitted by macro-atom activation in the
