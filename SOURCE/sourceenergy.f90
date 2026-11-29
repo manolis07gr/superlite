@@ -20,7 +20,8 @@ subroutine sourceenergy
   real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus,tk,wlm,x
   real*8,allocatable :: taua(:),cap(:)
   logical,allocatable :: hot(:)
-  real*8 :: excess
+  real*8 :: excess,ehot,fsc
+  real*8,save :: hnet = -1d0
   integer :: ig
   ! real*8,dimension(grd_ncell) :: P_adia
   ! real*8,dimension(grp_ng) :: wlm,dwl
@@ -125,6 +126,24 @@ subroutine sourceenergy
            enddo
            taus = taus + grd_sig(i)*dr
         enddo
+!-- the hot cells' net emission (emissivity less the absorption they lose,
+!-- the tally of the last iteration, averaged with the earlier estimate) is
+!-- part of the injected luminosity: the other cells inject the rest
+        ehot = 0d0
+        do i=1,grd_ncell
+           if(hot(i)) ehot = ehot + cap(i) - nxt_tabs(i)
+        enddo
+        if(hnet<0d0) then
+           hnet = ehot
+        else
+           hnet = 0.5d0*(hnet + ehot)
+        endif
+        help = sum(grd_emit) + tot_esurf
+        if(help>0d0) then
+           fsc = max(0d0, in_L_bol - max(hnet,0d0))/in_L_bol
+           grd_emit = grd_emit*fsc
+           tot_esurf = tot_esurf*fsc
+        endif
         excess = 0d0
         do i=grd_ncell,1,-1
            if(hot(i)) then
