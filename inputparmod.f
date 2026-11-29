@@ -432,6 +432,12 @@ c-- T (the cooling rate of the k-packet, all channels) times its volume,
 c-- not normalized to in_L_bol, and the energy a packet gives to the
 c-- thermal pool is lost: T held fixed as in CMFGEN (with in_tesolve = f)
       logical :: in_lumg_thermal = .false.
+c-- (lumg, hybrid) cells at least this hot [K] (and not thermalized) emit
+c-- their thermal emissivity and lose their thermal absorption, as with T
+c-- fixed in CMFGEN; elsewhere the lumg source, with each cell's injection
+c-- capped at its thermal emissivity (the excess to the dense cells inward),
+c-- conserves energy.  0: off
+      real*8 :: in_lumg_tkill = 0d0
 c-- free-free opacity with each element as a fully ionized atom of
 c-- charge Z (released code) instead of its ions from the EOS
       logical :: in_fflegacy = .false.
@@ -511,7 +517,7 @@ c-- runtime parameter namelist
      & in_te_zsolve,in_te_secant,
      & in_tion,
      & in_nt_emin,in_nt_sf,in_nt_sfemax,in_nt_sfde,in_nt_lumg,
-     & in_lumg_rad,in_lumg_thermal,
+     & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,
      & in_fflegacy,
 !phys opac
      & in_opacmixrossel,
@@ -712,6 +718,7 @@ c
       call insertr(in_nt_lumg,in_r,ir)
       call insertr(in_lumg_rad,in_r,ir)
       call insertl(in_lumg_thermal,in_l,il)
+      call insertr(in_lumg_tkill,in_r,ir)
       call insertl(in_fflegacy,in_l,il)
       call insertl(in_nobbopac,in_l,il)
       call insertl(in_nobfopac,in_l,il)
@@ -941,6 +948,9 @@ c
      &  stop 'in_nltex_fwl1 < in_nltex_fwl2'
       if(in_lumg_rad<0d0.or.in_nt_lumg+in_lumg_rad>1d0)
      &  stop 'in_lumg_rad: [0,1-in_nt_lumg]'
+      if(in_lumg_tkill>0d0.and.(in_srctype/='lumg'.or.in_tesolve
+     &  .or..not.in_nltex.or.in_lumg_thermal)) stop
+     &  'in_lumg_tkill: lumg, nltex, tesolve=f, no lumg_thermal'
       if(in_lumg_thermal.and.(in_srctype/='lumg'.or.in_tesolve
      &  .or..not.in_nltex)) stop
      &  'in_lumg_thermal: lumg, in_nltex, in_tesolve=f'

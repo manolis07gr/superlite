@@ -18,7 +18,9 @@ subroutine sourceenergy
 !##################################################
   integer :: i
   real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus,tk,wlm,x
-  real*8,allocatable :: taua(:)
+  real*8,allocatable :: taua(:),cap(:)
+  logical,allocatable :: hot(:)
+  real*8 :: excess
   integer :: ig
   ! real*8,dimension(grd_ncell) :: P_adia
   ! real*8,dimension(grp_ng) :: wlm,dwl
@@ -86,6 +88,62 @@ subroutine sourceenergy
         deallocate(taua)
         nxt_pkill = 1d0
         tot_esurf = 0d0
+     endif
+!-- (in_lumg_tkill) hybrid: cells at least in_lumg_tkill hot that are not
+!-- thermalized (escape probability above 1e-6, as for in_lumg_thermal) emit
+!-- their thermal emissivity and lose their thermal absorption (T fixed as in
+!-- CMFGEN: a hot thin layer cannot turn the flux that crosses it into its own
+!-- hot spectrum); every other cell keeps the lumg injection, capped at its
+!-- thermal emissivity, the excess (and the injection of the hot cells) going
+!-- to the nearest cells inward with capacity left (the dense shell), so that
+!-- the injected luminosity is conserved there.
+     if(in_lumg_tkill>0d0) then
+        allocate(taua(grp_ng),cap(grd_ncell),hot(grd_ncell))
+        taua = 0d0
+        taus = 0d0
+        do i=grd_ncell,1,-1
+           dr = grd_xarr(i+1) - grd_xarr(i)
+           cap(i) = nxt_kemis(i)*grd_vol(i)*grd_fcl(i)
+           tk = 1d0/grd_tempinv(i)
+           wsum = 0d0
+           psum = 0d0
+           do ig=1,grp_ng
+              wlm = sqrt(grp_wl(ig)*grp_wl(ig+1))
+              x = pc_h*pc_c/(wlm*pc_kb*tk)
+              w = 0d0
+              if(x<700d0) w = (grp_wl(ig+1)-grp_wl(ig))/wlm**5/(exp(x)-1d0)*grd_capemit(ig,i)
+              ta = taua(ig) + 0.5d0*grd_cap(ig,i)*dr
+              ts = taus + 0.5d0*grd_sig(i)*dr
+              wsum = wsum + w
+              psum = psum + w*exp(-min(sqrt(ta*(ta+ts)),700d0))
+           enddo
+           pesc = 0d0
+           if(wsum>0d0) pesc = psum/wsum
+           hot(i) = tk>=in_lumg_tkill .and. pesc>=1d-6
+           do ig=1,grp_ng
+              taua(ig) = taua(ig) + grd_cap(ig,i)*dr
+           enddo
+           taus = taus + grd_sig(i)*dr
+        enddo
+        excess = 0d0
+        do i=grd_ncell,1,-1
+           if(hot(i)) then
+              excess = excess + grd_emit(i)
+              grd_emit(i) = cap(i)
+              nxt_pkill(i) = 1d0
+           else
+              nxt_pkill(i) = 0d0
+              grd_emit(i) = grd_emit(i) + excess
+              excess = 0d0
+              if(grd_emit(i)>cap(i)) then
+                 excess = grd_emit(i) - cap(i)
+                 grd_emit(i) = cap(i)
+              endif
+           endif
+        enddo
+!-- (what reaches the inner boundary stays in the innermost cell)
+        if(excess>0d0) grd_emit(1) = grd_emit(1) + excess
+        deallocate(taua,cap,hot)
      endif
 !-- time-dependent NLTE statistical equilibrium: the power released by the
 !-- recombining gas (nxt_release) is emitted by macro-atom activation in the
