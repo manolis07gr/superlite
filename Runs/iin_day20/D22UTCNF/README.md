@@ -22,3 +22,20 @@ the CDS. D22UTCN split the deficit-filled Fe-group column (0.0289) into Fe
 the 56Ni of he4p0, decayed), stable Ni 0.00375, Ti 2.4e-5 and Cr 1.1e-4
 (Dessart et al. 2021, Table A.7), and takes the difference (0.0048) from Ne,
 which was a filler (0.4 O) to begin with.
+
+Results (SuperLite / CMFGEN luminosity in 1000-3000, 3000-3500, 3500-3850,
+3850-4400, 4400-5000, 5000-7000, 7000-10000 A; last-iteration spectra
+except D22UCo, its 12-pass final spectrum):
+
+| model | UV | 3000-3500 | 3500-3850 | 3850-4400 | 4400-5000 | 5000-7000 | 7000-10000 |
+|---|---|---|---|---|---|---|---|
+| D22UCo | 3.73 | 3.01 | 1.31 | 0.96 | 0.84 | 0.72 | 0.62 |
+| D22UTCN | 1.99 | 1.99 | 1.37 | 0.98 | 0.88 | 0.71 | 0.57 |
+| D22UTCNF | 1.61 | 1.77 | 1.27 | 0.96 | 0.92 | 0.73 | 0.58 |
+
+The ionization of D22UTCNF's shell (mass-weighted over its 12 densest
+cells, 6.9-8.0 kK) is that which Dessart+22 report for unicomp: He 70% He I
+/ 30% He II, O 97% O II, Mg half Mg II half Mg III, Ca 99.6% Ca III, Fe
+34% Fe II / 66% Fe III. SuperLite emits 2.15e42 erg/s over 1000 A - 2.5 um
+of the 2.30e42 injected; CMFGEN's spectrum holds 2.50e42, 0.20e42 more than
+the injected power. The deficit at 5500-10000 A is 0.35e42 erg/s.
