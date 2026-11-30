@@ -1041,7 +1041,10 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         nxt_resid(l) = 0d0
         if(ierr/=1) then
            do k=1,nxa_nst
-              if(x(k) > 1d-4 .and. xold(k) > 0d0) nxt_resid(l) = max(nxt_resid(l),abs(x(k)/xold(k) - 1d0))
+!-- (states above 1e-4 of their element in both solutions: a state that
+!-- rises from next to nothing, e.g. an ion that switches on, gave ratios
+!-- of 1e148 that hid the convergence of the others)
+              if(x(k) > 1d-4 .and. xold(k) > 1d-4) nxt_resid(l) = max(nxt_resid(l),abs(x(k)/xold(k) - 1d0))
            enddo
         endif
      endif
