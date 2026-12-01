@@ -200,7 +200,7 @@ def main():
         for i, (r1, r2, v1, v2, m, xm) in enumerate(cells):
             vm = 0.5 * (v1 + v2) / 1e5
             tk = 8000.0 if abs(vm - a.vcds) < 3 * a.scds else 1.0e4
-            f.write(' '.join('%.6e' % y for y in [r1, r2, v1, v2, m, tk, tk, lum[i]] + [xm[e] for e in EL]) + '\n')
+            f.write(' '.join('%.6e' % y for y in [r1, r2, v1, v2, m, tk, tk]) + ' %.15e ' % lum[i] + ' '.join('%.6e' % y for y in [xm[e] for e in EL]) + '\n')
     mtot = sum(c[4] for c in cells) / MSUN
     with open(os.path.join(a.out, 'structure.txt'), 'w') as f:
         f.write('t %.6f d (%.4e s); shell %g Msun at %g km/s, sigma %g km/s; ejecta %g Msun v^-%g; '
