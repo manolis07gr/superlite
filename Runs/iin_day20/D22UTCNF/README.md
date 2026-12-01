@@ -39,3 +39,21 @@ cells, 6.9-8.0 kK) is that which Dessart+22 report for unicomp: He 70% He I
 34% Fe II / 66% Fe III. SuperLite emits 2.15e42 erg/s over 1000 A - 2.5 um
 of the 2.30e42 injected; CMFGEN's spectrum holds 2.50e42, 0.20e42 more than
 the injected power. The deficit at 5500-10000 A is 0.35e42 erg/s.
+
+### The red deficit: what it is not
+
+- Temperature: D22UT9 and D22UT10 (the shell held at 9 and 10 kK) raise the
+  UV excess (1000-3000 A: 2.49, 3.17) and leave the red (0.62, 0.64) and the
+  Mg II 7896/8234/9218, Ca II 8542 and He I 7065 lines as they are (only
+  O II 7320 rises, 0.17 -> 0.54). The self-solved T is not the cause.
+- The electron scattering of the trapped line photons in the formal
+  integral (in_nltex_vturb = -1): no change (every band and line within 0.1).
+- Energy: the Monte Carlo budget closes (2.296e42 injected = 2.262e42 out +
+  0.035e42 adiabatic); 0.054e42 leaves beyond 2.5 um.
+
+What it is (D22UTCNF state, cells 30-33): the upper levels of the weak red
+lines are underpopulated relative to their lower levels. Departure
+coefficients relative to the next ion: Mg II 3s 100, 3p 100, 4s 72, 4p 24-32,
+5s 7-10, 4d 10-14 (so the 7896, 8234 and 9218 source functions are 0.3-0.4 of
+B); Ca II 4s 21, 3d 23, 4p 4.8 (8542: 0.2 of B), with Ca II only 0.4% of Ca
+although Ca II K has a Sobolev depth of 2e4 (Mg II k 1.5e8).
