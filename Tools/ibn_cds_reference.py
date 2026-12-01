@@ -59,7 +59,7 @@ def main():
     ap.add_argument('--vmax', type=float, default=6000.0)
     ap.add_argument('--power', type=float, default=6e42)
     ap.add_argument('--decay', type=float, default=0.0, help='radioactive decay power [erg/s] added to the '
-                    'deposition, per unit volume in proportion to the Fe-group mass density (56Co with Fe, as '
+                    'deposition, per unit volume in proportion to the Fe-group mass density of the shell and the ejecta (56Co with Fe, as '
                     'the twins fold it), fully trapped, as heat (SuperLite lum column only; not in SN_HYDRO_DATA)')
     ap.add_argument('--dvpow', type=float, default=None, help="CMFGEN DVLOC_SHOCK_POWER [km/s]")
     ap.add_argument('--ncell', type=int, default=80, help='SuperLite cells')
@@ -130,6 +130,15 @@ def main():
             x = {e: ((sh + ej) * xv[e] + cs * xc[e]) / rho for e in EL}
         return rho, x
 
+    def fe_ejecta(v):
+        # the Fe-group density of the shell and the ejecta, not the CSM: the
+        # 56Co (the decay power) is explosion matter; the CSM, the progenitor's
+        # wind, holds none of it even with --comp-csm
+        sh, ej, cs = rho_parts(v)
+        sh, ej = ash * sh, aej * ej
+        xf = x_sh['fe'] if prof is None else np.interp(v, prof['v'], prof['fe'])
+        return (sh + ej) * xf
+
     pw = lambda v: np.exp(-((v - a.vcds) / dvp) ** 2)
     os.makedirs(a.out, exist_ok=True)
 
@@ -188,7 +197,7 @@ def main():
         p = np.sum(pw(vv) * w)
         cells.append((rr[0], rr[-1], vv[0] * 1e5, vv[-1] * 1e5, m, xm))
         pcell.append(p)
-        dcell.append(np.sum(rh * xx['fe'] * w))
+        dcell.append(np.sum(fe_ejecta(vv) * w))
     pcell = np.array(pcell) * a.power / np.sum(pcell)
     if a.decay > 0:
         pcell = pcell + np.array(dcell) * a.decay / np.sum(dcell)
