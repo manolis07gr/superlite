@@ -10,6 +10,7 @@ subroutine sourceenergy
   use groupmod
   use nltextrmod, only:nxt_on,nxt_dtinv,nxt_release,nxt_erel,nxt_prel,nxt_kemis,nxt_tabs,nxt_pkill
   use xraysrcmod, only:xs_on,xs_pow,xs_px
+  use mpimod, only:lmpi0
   implicit none
 !##################################################
 !This subroutine computes the distribution of source particles
@@ -91,13 +92,20 @@ subroutine sourceenergy
         tot_esurf = 0d0
      endif
 !-- (in_lumg_tkill) hybrid: cells at least in_lumg_tkill hot that are not
-!-- thermalized (escape probability above 1e-6, as for in_lumg_thermal) emit
-!-- their thermal emissivity and lose their thermal absorption (T fixed as in
-!-- CMFGEN: a hot thin layer cannot turn the flux that crosses it into its own
-!-- hot spectrum); every other cell keeps the lumg injection, capped at its
-!-- thermal emissivity, the excess (and the injection of the hot cells) going
-!-- to the nearest cells inward with capacity left (the dense shell), so that
-!-- the injected luminosity is conserved there.
+!-- thermalized (escape probability above 1e-6, as for in_lumg_thermal) lose
+!-- their thermal absorption (T fixed as in CMFGEN: a hot thin layer cannot
+!-- turn the flux that crosses it into its own hot spectrum) and inject their
+!-- own share of the luminosity (their lumg injection, capped at their thermal
+!-- emissivity) in their thermal spectrum; the absorption they lose (the tally
+!-- of the last iteration, averaged with the earlier estimate) is injected by
+!-- the other cells, so that the escaping luminosity stays L_bol.  Every other
+!-- cell keeps the lumg injection, capped at its thermal emissivity, the
+!-- excess going to the nearest cells inward with capacity left (the dense
+!-- shell).  (Before: the hot cells emitted their full thermal emissivity and
+!-- the others the rest of L_bol; in model A two thin 35-50 kK layers have
+!-- 1.5 L_bol of emissivity, so they emitted everything, 23% more than L_bol
+!-- escaped, and the spectrum was a 35-50 kK one: twice CMFGEN's 1000-2000 A,
+!-- 10-15% too little in the optical.)
      if(in_lumg_tkill>0d0) then
         allocate(taua(grp_ng),cap(grd_ncell),hot(grd_ncell))
         taua = 0d0
@@ -126,12 +134,9 @@ subroutine sourceenergy
            enddo
            taus = taus + grd_sig(i)*dr
         enddo
-!-- the hot cells' net emission (emissivity less the absorption they lose,
-!-- the tally of the last iteration, averaged with the earlier estimate) is
-!-- part of the injected luminosity: the other cells inject the rest
         ehot = 0d0
         do i=1,grd_ncell
-           if(hot(i)) ehot = ehot + cap(i) - nxt_tabs(i)
+           if(hot(i)) ehot = ehot + nxt_tabs(i)
         enddo
         if(hnet<0d0) then
            hnet = ehot
@@ -140,28 +145,30 @@ subroutine sourceenergy
         endif
         help = sum(grd_emit) + tot_esurf
         if(help>0d0) then
-           fsc = max(0d0, in_L_bol - max(hnet,0d0))/in_L_bol
+           fsc = (in_L_bol + max(hnet,0d0))/in_L_bol
            grd_emit = grd_emit*fsc
            tot_esurf = tot_esurf*fsc
         endif
         excess = 0d0
         do i=grd_ncell,1,-1
            if(hot(i)) then
-              excess = excess + grd_emit(i)
-              grd_emit(i) = cap(i)
               nxt_pkill(i) = 1d0
            else
               nxt_pkill(i) = 0d0
-              grd_emit(i) = grd_emit(i) + excess
-              excess = 0d0
-              if(grd_emit(i)>cap(i)) then
-                 excess = grd_emit(i) - cap(i)
-                 grd_emit(i) = cap(i)
-              endif
+           endif
+           grd_emit(i) = grd_emit(i) + excess
+           excess = 0d0
+           if(grd_emit(i)>cap(i)) then
+              excess = grd_emit(i) - cap(i)
+              grd_emit(i) = cap(i)
            endif
         enddo
 !-- (what reaches the inner boundary stays in the innermost cell)
         if(excess>0d0) grd_emit(1) = grd_emit(1) + excess
+        if(lmpi0) write(6,'(1x,a,i4,6(a,es10.3))') &
+             'lumg hybrid: hot cells',count(hot),', their emissivity',sum(cap,mask=hot), &
+             ', their injection',sum(grd_emit,mask=hot),', absorption lost (averaged)',hnet, &
+             ', injected in all',sum(grd_emit)+tot_esurf,', L_bol',in_L_bol
         deallocate(taua,cap,hot)
      endif
 !-- time-dependent NLTE statistical equilibrium: the power released by the
