@@ -18,3 +18,22 @@ level populations (Mg II, Ca II and the red lines) code against code:
   the SuperLite atom table).
 
 The CMFGEN model is in sl_runs/d22/cmf_u (not in the repository).
+
+## Outcome (CMFGEN at fixed T did not give a usable reference)
+
+- CMFGEN (cur_cmf, the settings in sl_runs/d22/cmf_u/VADAT) ran 23-31 lambda
+  iterations from an LTE start. Full linearization failed: the non-relativistic
+  variation (UP_TX_TVX_V2) raised SIGFPE, the relativistic moments diverged
+  ("RJ blowing up" at the highest frequency; then "Mean intensity blowing
+  up" even in lambda iterations), and with them the BA steps were scaled to
+  1e-13 by trace levels (O III, Ne III-IV, He III, C IV, Fe IV-V, Si V).
+- At SuperLite's temperatures CMFGEN's gas radiates 1.4-2.1e43 erg/s (outer
+  boundary), 15 times SuperLite's 1.15e42 for the same setup and 8 times the
+  power the real model deposits; the shell is stripped (Mg II 0.1-0.2 % of Mg
+  after 23 iterations, < 0.05 % after 31, departure coefficients of Mg II 3s
+  falling from 0.2-1 to 1e-5 relative to Mg III), while Dessart+22 report Mg
+  as a mix of Mg+ and Mg2+ in their converged model. The fixed-T CMFGEN state
+  runs away and says nothing about the red lines.
+- What it shows: at the same T, the two codes' emission from this dense,
+  metal-rich shell differs by an order of magnitude (8 times in the earlier
+  IBNH attempt). A one-cell emissivity benchmark is the next test of that.
