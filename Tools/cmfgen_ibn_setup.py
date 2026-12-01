@@ -15,7 +15,7 @@ import os
 import sys
 
 ABR = {1: 'H', 2: 'He', 6: 'C', 7: 'N', 8: 'O', 10: 'Ne', 11: 'Na', 12: 'Mg', 13: 'Al', 14: 'Sk', 16: 'S',
-       18: 'Ar', 20: 'Ca', 26: 'Fe', 28: 'Nk'}
+       18: 'Ar', 20: 'Ca', 22: 'Tk', 24: 'Cr', 26: 'Fe', 27: 'Co', 28: 'Nk'}
 ROMAN = ['I', '2', 'III', 'IV', 'V', 'SIX', 'SEV', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI']
 
 
