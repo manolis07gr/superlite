@@ -12,3 +12,26 @@ crosses them at 35-50 kK (energy conservation at fixed T), and cells 61-62
 inject 30-70 times their thermal emissivity: the EUV that doubly ionizes He in
 the CSM, unlike CMFGEN (He II). The full CMFGEN-equivalent mode
 (in_lumg_thermal) fixes the CSM but is noisy and its luminosity drifts.
+
+## Corrected energy rule (sourceenergy.f90)
+
+The first version let the hot cells emit their full thermal emissivity and
+gave the others the rest of L_bol. In model A the two hot cells (50 and 34.5
+kK) have 3.6-4.1e43 erg/s of emissivity, 1.5 L_bol: they emitted
+everything, 2.93e43 erg/s escaped (L_bol 2.38e43), twice CMFGEN's 1000-2000 A
+and 9-15% too little in the optical. Now the hot cells inject their own lumg
+share (1.0-1.2e43) in their thermal spectrum and still lose their absorption,
+and the absorption they lose (4.7e42) is injected by the other cells.
+
+Result (runH4: 6 iterations from the old state, then the 12-pass spectrum;
+SuperLite / our CMFGEN's continuum on the same structure):
+
+| | M_V | 3500-4000 | 4000-5000 | 5000-6000 | 6000-7000 | 7000-8000 | 8000-10000 |
+|---|---|---|---|---|---|---|---|
+| CMFGEN | -18.84 | | | | | | |
+| old rule | -18.70 | 0.71 | 0.85 | 0.87 | 0.91 | 0.89 | 0.88 |
+| new rule | -18.93 | 1.00 | 1.05 | 1.08 | 1.09 | 1.07 | 1.00 |
+
+The escaping luminosity settles at 2.27e43 erg/s (Monte Carlo, all
+wavelengths), 1000-2000 A 5.8e42 against CMFGEN's 6.3e42 (was 12.8e42).
+He II 4686 EW 9.7 A (16.7 with the old rule).
