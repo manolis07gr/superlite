@@ -23,7 +23,7 @@ subroutine sourceenergy
   logical,allocatable :: hot(:)
   real*8 :: excess,ehot,fsc
   real*8,save :: hnet = -1d0
-  integer :: ig
+  integer :: ig,k,ios
   ! real*8,dimension(grd_ncell) :: P_adia
   ! real*8,dimension(grp_ng) :: wlm,dwl
 
@@ -140,9 +140,23 @@ subroutine sourceenergy
         enddo
 !-- (no estimate yet, or none but the zero of the first iteration, whose
 !-- tally is empty: take the tally itself)
+!-- (a warm start takes the estimate of the run that wrote its state,
+!-- output.lumg_hnet next to in_nltex_init: without it the first iteration
+!-- of every restart injects too little)
+        if(hnet<0d0 .and. trim(in_nltex_init)/='none') then
+           k = index(in_nltex_init,'/',back=.true.)
+           open(97,file=in_nltex_init(1:k)//'output.lumg_hnet',status='old',action='read',iostat=ios)
+           if(ios==0) then
+              read(97,*,iostat=ios) help
+              if(ios==0 .and. help>0d0) hnet = help
+              close(97)
+              if(lmpi0 .and. hnet>0d0) write(6,'(1x,a,es10.3)') 'lumg hybrid: absorption lost of the warm start',hnet
+           endif
+        endif
         if(hnet<=0d0) then
            hnet = ehot
-        else
+        elseif(ehot>0d0) then
+!-- (the first iteration has no tally: keep the estimate)
            hnet = 0.5d0*(hnet + ehot)
         endif
         help = sum(grd_emit) + tot_esurf
@@ -167,6 +181,11 @@ subroutine sourceenergy
         enddo
 !-- (what reaches the inner boundary stays in the innermost cell)
         if(excess>0d0) grd_emit(1) = grd_emit(1) + excess
+        if(lmpi0) then
+           open(97,file='output.lumg_hnet',status='replace',action='write')
+           write(97,'(es16.8)') hnet
+           close(97)
+        endif
         if(lmpi0) write(6,'(1x,a,i4,6(a,es10.3))') &
              'lumg hybrid: hot cells',count(hot),', their emissivity',sum(cap,mask=hot), &
              ', their injection',sum(grd_emit,mask=hot),', absorption lost (averaged)',hnet, &

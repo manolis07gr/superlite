@@ -128,6 +128,8 @@ for m in $models; do
 # (the adaptive damping history, read next to the state: without it the
 # weights start again from in_nltex_damp and the first iterations jump)
       for f in "$INIT/$m"/output.nltex_dmp_*; do [ -f "$f" ] && cp "$f" "$d/init/"; done
+# (and the lumg hybrid's estimate of the absorption its hot cells lose)
+      [ -f "$INIT/$m/output.lumg_hnet" ] && cp "$INIT/$m/output.lumg_hnet" "$d/init/"
     elif [ -f "$kit/$m/init/output.nltex_state" ]; then
       cp "$kit/$m/init/output.nltex_state" "$d/init/"
       [ -n "$JMC" ] && [ -f "$JMC/$m/output.nltex_jmc" ] && cp "$JMC/$m/output.nltex_jmc" "$d/init/"
