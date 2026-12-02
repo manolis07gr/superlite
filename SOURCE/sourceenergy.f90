@@ -138,7 +138,9 @@ subroutine sourceenergy
         do i=1,grd_ncell
            if(hot(i)) ehot = ehot + nxt_tabs(i)
         enddo
-        if(hnet<0d0) then
+!-- (no estimate yet, or none but the zero of the first iteration, whose
+!-- tally is empty: take the tally itself)
+        if(hnet<=0d0) then
            hnet = ehot
         else
            hnet = 0.5d0*(hnet + ehot)
