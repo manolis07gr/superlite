@@ -35,3 +35,9 @@ SuperLite / our CMFGEN's continuum on the same structure):
 The escaping luminosity settles at 2.27e43 erg/s (Monte Carlo, all
 wavelengths), 1000-2000 A 5.8e42 against CMFGEN's 6.3e42 (was 12.8e42).
 He II 4686 EW 9.7 A (16.7 with the old rule).
+
+Reproducibility: a second run (runH5, 6 more iterations from runH4's state,
+then the 12-pass spectrum) gives M_V -18.932 (runH4: -18.926); its spectrum
+agrees with runH4's to a median 0.5% (5-95%: -1.8% to +2.1%, Monte Carlo
+noise) over 3600-9900 A; the escaping luminosity per iteration follows
+runH4's to within 0.01e43 erg/s at every iteration.
