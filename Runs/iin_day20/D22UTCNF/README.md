@@ -57,3 +57,20 @@ coefficients relative to the next ion: Mg II 3s 100, 3p 100, 4s 72, 4p 24-32,
 5s 7-10, 4d 10-14 (so the 7896, 8234 and 9218 source functions are 0.3-0.4 of
 B); Ca II 4s 21, 3d 23, 4p 4.8 (8542: 0.2 of B), with Ca II only 0.4% of Ca
 although Ca II K has a Sobolev depth of 2e4 (Mg II k 1.5e8).
+
+## With the CSM deposition fixed
+
+The lum column at full precision and no decay power in the CSM (the
+progenitor's wind has no 56Co): the thin CSM settles at 1.9-2.7 kK (it had
+alternated between the 1000 K floor and 1.7-2.0e5 K; with the decay power in
+it, 0.9-1.5e5 K throughout). Last-iteration spectrum, 12 iterations from the
+earlier state (SuperLite / CMFGEN):
+
+| | 1000-3000 | 3000-3500 | 3500-3850 | 3850-4400 | 4400-5000 | 5000-7000 | 7000-10000 |
+|---|---|---|---|---|---|---|---|
+| before | 1.61 | 1.77 | 1.27 | 0.96 | 0.92 | 0.73 | 0.58 |
+| CSM fixed | 1.34 | 1.52 | 1.15 | 0.96 | 0.92 | 0.69 | 0.58 |
+
+Lines: He I 5876 1.22 (was 0.54), 6678 1.11 (0.59), 7065 1.25 (0.25); O I 8446
+0.99; Mg II 7896 0.32 (0.07), 9218 0.46 (0.22), 8234 0.32; Ca II 8542 0.11;
+O II 7320 0.12.
