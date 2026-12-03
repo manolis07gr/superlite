@@ -22,3 +22,17 @@ Made with
       --power 2e42 --decay 5.2563e41 --comp he12p0_uni.comp --comp-csm --dvpow 50
 
 and the Fe-group column split into Ti, Cr, Fe, Co, Ni as above.
+
+## First result (16 iterations, last-iteration spectrum)
+
+Energy: 2.49e42 erg/s escapes per iteration of the 2.526e42 injected.
+Against Dessart+22 Fig. 8 he12p0 (Tools/dessart/fig8_compare.py, 3000 km/s,
+flux scaled): 3000-5000 A 0.98-0.99, 5000-6000 A 0.82, 6000-7000 A 0.95,
+7000-8500 A 1.30, 8500-10000 A 0.91, 1000-3000 A 2.4 (where both are small);
+rms 0.18-0.21. The UV cut-off near 3000 A, the 3500-5500 A plateau and the
+red Mg II and O I features are as in CMFGEN; SuperLite has strong C II
+recombination lines CMFGEN does not (7198 A peak, C II 7231/7236 blueshifted
+by ~1500 km/s, 6.9 times the local continuum; 3900 A, C II 3919/3921; 1748 A,
+C II 1760; also 4720 and 1952 A). The inner, power-deposition half of the
+shell is at 9.2-10.8 kK with carbon 66-94% C III; the outer half at 5.8-7.3
+kK with C II, Mg II and Fe II. See D22U12N for the deposition test.
