@@ -57,7 +57,8 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use gridmod, only:grd_cap,grd_sig,grd_capemit
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
-  use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates
+  use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates,nxt_fhot
+  use inputparmod, only:in_fi_hotscale
   use nlteatommod, only:nxa_nel,nxa_nlin,nxa_lnu,nxa_lel
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
@@ -132,7 +133,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
         bnu = 0d0
         if(x < 700d0) bnu = 2d0*hh*nxt_nug(ig)**3/cc**2/em1(x)
         chi(ig,ic) = grd_cap(ig,ic) + grd_sig(ic)
-        eta(ig,ic) = grd_capemit(ig,ic)*bnu + grd_emnbf(ig,ic)*sb*t**4/pi/nxt_dnug(ig)
+        eta(ig,ic) = (grd_capemit(ig,ic)*bnu + grd_emnbf(ig,ic)*sb*t**4/pi/nxt_dnug(ig))*fhot(ic)
         if(allocated(grd_capsc)) then
            chi(ig,ic) = chi(ig,ic) + grd_capsc(ig,ic)
            eta(ig,ic) = eta(ig,ic) + grd_capsc(ig,ic)*jgx(ig,ic)
@@ -1104,8 +1105,16 @@ contains
     if(nup <= 0d0) return
     rr = nxa_ion(i)%g(u)*nl/(nxa_ion(i)%g(l)*nup) - 1d0
     if(rr <= 0d0) return
-    srcline = 2d0*hh*nul**3/cc**2/rr
+    srcline = 2d0*hh*nul**3/cc**2/rr*fhot(c)
   end function srcline
+!
+  real*8 function fhot(c)
+!-- (in_fi_hotscale) the share of the thermal emission of a hot cell of the
+!-- hybrid that the Monte Carlo injects; 1 elsewhere
+    integer,intent(in) :: c
+    fhot = 1d0
+    if(in_fi_hotscale .and. allocated(nxt_fhot)) fhot = nxt_fhot(c)
+  end function fhot
 !
   integer function lineidx(w,lfirst)
 !-- first active line at or above wavelength w (lfirst), or last at or

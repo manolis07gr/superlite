@@ -8,7 +8,7 @@ subroutine sourceenergy
   use physconstmod
   use inputparmod
   use groupmod
-  use nltextrmod, only:nxt_on,nxt_dtinv,nxt_release,nxt_erel,nxt_prel,nxt_kemis,nxt_tabs,nxt_pkill
+  use nltextrmod, only:nxt_on,nxt_dtinv,nxt_release,nxt_erel,nxt_prel,nxt_kemis,nxt_tabs,nxt_pkill,nxt_fhot
   use xraysrcmod, only:xs_on,xs_pow,xs_px
   use mpimod, only:lmpi0
   implicit none
@@ -181,6 +181,12 @@ subroutine sourceenergy
         enddo
 !-- (what reaches the inner boundary stays in the innermost cell)
         if(excess>0d0) grd_emit(1) = grd_emit(1) + excess
+!-- (the share of their thermal emissivity the hot cells inject: their
+!-- emission in the formal integral with in_fi_hotscale)
+        nxt_fhot = 1d0
+        do i=1,grd_ncell
+           if(hot(i) .and. cap(i)>0d0) nxt_fhot(i) = min(grd_emit(i)/cap(i),1d0)
+        enddo
         if(lmpi0) then
            open(97,file='output.lumg_hnet',status='replace',action='write')
            write(97,'(es16.8)') hnet
