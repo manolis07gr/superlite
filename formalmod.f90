@@ -254,6 +254,9 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
      if(present(nestol)) estol = nestol
      nend = nesp
      ipass = 0
+!-- (spectrum mode: continue from the J of the passes on the coarse grid
+!-- saved in output.fi_jcheck by an interrupted run of the same grid)
+     if(.not.present(jgout) .and. .not.lfine) call jcheck(.false.)
      do
         ipass = ipass + 1
         if(ipass > nend) exit
@@ -316,6 +319,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
            if(lmpi0) write(6,'(1x,a,es9.2,a,i3)') 'formal integral: passes converged to',estol,', last pass',nend
         endif
         lprev = x
+        if(.not.present(jgout) .and. .not.lfine .and. lmpi0) call jcheck(.true.)
      enddo
 !-- (J mode: the group means of the J of the last pass)
      if(present(jgout)) then
@@ -934,6 +938,48 @@ contains
     endif
     call cont(ui,dtau,sc)
   end subroutine contd
+!
+  subroutine jcheck(lwrite)
+!-- checkpoint of the passes on the coarse grid (spectrum mode): the J of the
+!-- last two passes after each pass, so that a run stopped before its end
+!-- (a long full-range spectrum: an hour a pass) continues from its last pass
+    logical,intent(in) :: lwrite
+    integer :: n1,n2,ip,ios
+    real*8 :: lp,w0,w1
+    logical :: lex
+    if(lwrite) then
+       open(7,file='output.fi_jcheck.tmp',form='unformatted',status='replace')
+       write(7) nj,ncell,ipass,lprev,lj0,dlj
+       write(7) jfi
+       write(7) jold
+       close(7)
+       call rename('output.fi_jcheck.tmp','output.fi_jcheck')
+       return
+    endif
+    inquire(file='output.fi_jcheck',exist=lex)
+    if(.not.lex) return
+    open(7,file='output.fi_jcheck',form='unformatted',status='old',iostat=ios)
+    if(ios /= 0) return
+    read(7,iostat=ios) n1,n2,ip,lp,w0,w1
+    if(ios /= 0 .or. n1 /= nj .or. n2 /= ncell .or. abs(w0-lj0) > 1d-9*abs(lj0) .or. &
+         abs(w1/dlj-1d0) > 1d-9 .or. ip >= nend-2) then
+       close(7)
+       if(lmpi0) write(6,'(1x,a)') 'formal integral: output.fi_jcheck of another grid or too late, not used'
+       return
+    endif
+    read(7,iostat=ios) jfi
+    if(ios == 0) read(7,iostat=ios) jold
+    close(7)
+    if(ios /= 0) then
+       call jinit
+       jold = 0d0
+       return
+    endif
+    ipass = ip
+    lprev = lp
+    if(lmpi0) write(6,'(1x,a,i3,a,es11.4,a)') 'formal integral: continues after pass',ip, &
+         ' (output.fi_jcheck), L =',lp,' erg/s'
+  end subroutine jcheck
 !
   subroutine ngacc(a)
 !-- Ng's acceleration (first order) of the J of the passes from the last
