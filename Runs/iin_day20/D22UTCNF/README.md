@@ -74,3 +74,19 @@ earlier state (SuperLite / CMFGEN):
 Lines: He I 5876 1.22 (was 0.54), 6678 1.11 (0.59), 7065 1.25 (0.25); O I 8446
 0.99; Mg II 7896 0.32 (0.07), 9218 0.46 (0.22), 8234 0.32; Ca II 8542 0.11;
 O II 7320 0.12.
+
+## Converged 12-pass spectrum (all power as fast electrons, the deposition of the published models)
+
+One more iteration from the saved state (to regenerate output.nltex_jmc;
+the populations are unchanged), then the formal integral, 10 passes
+(converged to 1e-3 after 8), L = 1.904e42 erg/s.  Against the Zenodo unicomp
+spectrum of Dessart+22 (bands 1000-3000, 3000-3500, 3500-3850, 3850-4400,
+4400-5000, 5000-7000, 7000-10000 Å):
+
+    1.04 1.32 1.02 0.84 0.80 0.66 0.60
+    He I 5876/6678/7065 0.99/0.91/1.01, O I 8446 0.42, Mg II 7896/8234/9218
+    0.37/0.24/0.32, Ca II 8542 0.09, O II 7320 0.11
+
+The single-pass spectra of the iterations (Monte Carlo J in the scattering)
+scatter by up to a factor 2 in the lines between iterations with the same
+populations; the 12-pass spectrum is the reproducible one.
