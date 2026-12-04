@@ -27,3 +27,30 @@ destruction probability of the trapped photons of C II 1335 and Mg II 2800
 (nx_pcont counts the group's absorption opacity and the overlap pairs
 within in_nltex_overlap), against the line forest within their Doppler
 cores.
+
+## After 4 iterations
+
+Red-line fluxes above a linear baseline, SuperLite MC / CMFGEN: Mg II 7896
+0.24 -> 0.16, 8234 0.10 -> 0.05, 9244 0.17 -> 0.26; He I 7065 0.63 -> 0.72.
+No consistent gain: the layer's T_e is not the lever.
+
+## Destruction of the trapped photons of C II 1335 and Mg II 2800
+
+The group absorption opacity (one iteration with in_io_opacdump = 'one'
+from D22SCr's state) against the lines' Sobolev depth
+(Tools/nltex_line_forest.py splits the superlevels by Boltzmann):
+P = Hummer-Rybicki continuum destruction per emission, beta = 1/tau.
+
+| cell (v, T) | line | tau | P/beta |
+|---|---|---|---|
+| 1926 km/s, 6.3 kK | C II 1334.5 | 7e6 | 2.5 |
+| | Mg II 2795.5 | 6e8 | 0.01 |
+| 2002 km/s, 11 kK | C II 1334.5 | 1.5e8 | 0.15 |
+| | Mg II 2795.5 | 1.7e6 | 0.15 |
+| 2104 km/s, 7.6 kK | C II 1334.5 | 6e5 | 0.11 |
+
+At 2800 A the absorption opacity of the Mg-rich layer is ~8e-17 /cm (electron
+scattering 20 times more): Mg II 2800 escapes there. No line of the model
+atoms lies within the Doppler cores (nearest Fe II with tau > 100 at 150-250
+km/s). Without CMFGEN's populations and temperatures for this model these
+numbers cannot say which code is right.
