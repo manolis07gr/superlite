@@ -63,3 +63,16 @@ UV lines of the hot post-shock cells, whose fixed-T emissivity (4.07e43 erg/s,
 of which the hybrid injects 1.00e43 into the Monte Carlo) the formal integral
 emits in full.  CMFGEN's UV of model A is not published, so the UV is not
 checked.
+
+### Where the excess builds up
+
+`in_fi_hotscale = t` (the hot cells of the hybrid emit the share of their
+fixed-T emissivity that the Monte Carlo injects) lowers pass 1 by 2% with
+in_lumg_tkill = 3e4 K (2 cells, 50 and 35 kK) and by 4% with 1.9e4 K (5 cells,
+58-62, whose fixed-T emissivity is 1.45e45 erg/s against 1.86e43 injected).
+Pass 1 agrees with the Monte Carlo (2.0e43 against 1.97e43 in 900 Å-2.5 µm);
+the excess builds up over the electron-scattering passes (2.0 -> 2.58e43),
+and output.fi_jes shows where: J of the passes / Monte Carlo J is 0.84-0.89
+in the dense shell and 1.3-1.7 from the shock front outward (the 18 kK CSM).
+So the 17% is the coupling of the scattering passes to the fixed-T CSM, not
+the hot cells' emission.  Open.
