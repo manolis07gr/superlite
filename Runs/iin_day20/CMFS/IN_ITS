@@ -1,0 +1,5 @@
+30              [NUM_ITS]               !Number of iterations
+T               [DO_LAM_IT]             !Do lambda iterations?
+F               [DO_LAM_AUTO]
+F               [DO_T_AUTO]
+F               [DO_GT_AUTO]

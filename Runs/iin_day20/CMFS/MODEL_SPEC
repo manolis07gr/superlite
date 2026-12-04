@@ -1,0 +1,36 @@
+80          [ND]                !Number of depth points
+10          [NC]                !Number of core rays
+90          [NP]                !Number of impact parameters [ND+NC]
+1           [NUM_BNDS]          !Use 3 for tridiagonal matrix
+500000      [NCF_MAX]           !Total number of frequencies
+500         [MAX_SIM]           !Maximum # of lines whose Doppler profile overlap
+300000      [NLINE_MAX]         !Maximum # of bound-bound transitions
+21          [NLF]               !For CMF option only
+
+51,51       [HeI_NSF]
+30,30       [He2_NSF]
+31,59       [CI_NSF]
+21,39       [C2_NSF]
+21,38       [CIII_NSF]
+24,58       [OI_NSF]
+26,57       [O2_NSF]
+21,37       [OIII_NSF]
+40,40       [NeI_NSF]
+40,40       [Ne2_NSF]
+39,122       [MgI_NSF]
+42,80       [Mg2_NSF]
+20,20       [MgIII_NSF]
+40,40       [SkI_NSF]
+32,62       [Sk2_NSF]
+33,61       [SkIII_NSF]
+40,40       [SI_NSF]
+56,324       [S2_NSF]
+48,98       [SIII_NSF]
+40,40       [CaI_NSF]
+44,77       [Ca2_NSF]
+16,40       [CaIII_NSF]
+44,136       [FeI_NSF]
+209,827       [Fe2_NSF]
+83,698       [FeIII_NSF]
+126,500       [Co2_NSF]
+43,300       [CoIII_NSF]
