@@ -254,9 +254,10 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
      if(present(nestol)) estol = nestol
      nend = nesp
      ipass = 0
-!-- (spectrum mode: continue from the J of the passes on the coarse grid
-!-- saved in output.fi_jcheck by an interrupted run of the same grid)
-     if(.not.present(jgout) .and. .not.lfine) call jcheck(.false.)
+!-- (spectrum mode: continue from the J of the passes saved in
+!-- output.fi_jcheck by an interrupted run of the same grid; not those on
+!-- the grid of the spectrum after the coarse passes)
+     if(.not.present(jgout)) call jcheck(.false.)
      do
         ipass = ipass + 1
         if(ipass > nend) exit
@@ -319,7 +320,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
            if(lmpi0) write(6,'(1x,a,es9.2,a,i3)') 'formal integral: passes converged to',estol,', last pass',nend
         endif
         lprev = x
-        if(.not.present(jgout) .and. .not.lfine .and. lmpi0) call jcheck(.true.)
+        if(.not.present(jgout) .and. .not.lswitch .and. lmpi0) call jcheck(.true.)
      enddo
 !-- (J mode: the group means of the J of the last pass)
      if(present(jgout)) then
