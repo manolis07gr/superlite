@@ -1,9 +1,9 @@
 2.85016416D+05  [RSTAR]            !Inner boundary 1900 km/s x 173.6 d (10^10 cm
-1.36842105    [RMAX]             !Rmax/Rp: 2600/1900
+1.18397661    [RMAX]             !Rmax/Rp: 2250/1900 (outer wing above 3.6 sigma
 F             [DO_HYDRO]
 
 11            [VEL_LAW]          !SN hydro model (SN_HYDRO_DATA)
-2600.0D0      [VINF]             !Outer velocity (km/s)
+2250.0D0      [VINF]             !Outer velocity (km/s)
 5.99D+08      [LSTAR]            !2.296e42 erg/s
 1.62D0        [MASS]             !Mass (Msun)
 

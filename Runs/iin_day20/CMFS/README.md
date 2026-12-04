@@ -27,4 +27,30 @@ why the SuperLite red Mg II / Ca II / O I lines are 3-10x weaker.
   instantaneous 56Co power (2.68e41 erg/s) is deposited. The earlier uniform
   CMFGEN run (D22UCMF) had no decay heating for this reason.
 
-Status: running (fixed-T lambda iterations).
+## First attempt (cmf_s, vmax 2600): not converged, not usable
+
+- 16 iterations with T fixed: 10 lambda iterations, then full linearization
+  (diagonal, NUM_BNDS 1). Then 5 with T free (MAX_LIN 1.3).
+- The depth-49 corrections (2236 km/s) stayed at 1e12-1e14 %. They are excited
+  Mg II, Mg III, S III and Si III levels in the outer wing, where the populations
+  are tiny.
+- CMFGEN scales the whole correction by its worst element. The scale reached
+  3e-6, so the dense shell never moved. After the free-T iterations the
+  temperatures below 2200 km/s still equal SuperLite's to a few K, and the
+  populations stay close to their LTE start.
+- The emergent L of 1.2-1.35e10 Lsun (20x the 6e8 Lsun deposited), and the
+  -1.1e10 Lsun at the inner boundary, belong to that unconverged LTE start.
+  They are not a CMFGEN result. The same doubt applies to the "15x" of the
+  fixed-T uniform comparison (D22UCMF).
+- Cause of the trouble: the starting T had an 8000 K floor above 2350 km/s,
+  against SuperLite's 20-150 kK there. CMFGEN's grid packed 20 of its 80
+  depths into 2341-2354 km/s around that jump.
+
+## Second attempt (cmf_s2)
+
+- Outer boundary at 2250 km/s (RMAX 1.1842): the wing above 3.6 sigma holds
+  < 2e-4 of the shell mass.
+- Smooth starting T from SuperLite (4-20 kK clip).
+- From scratch: fixed-T lambda iterations, then linearization, then free T.
+
+Status: running.
