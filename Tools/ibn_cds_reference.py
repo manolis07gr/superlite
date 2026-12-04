@@ -55,7 +55,8 @@ def main():
     ap.add_argument('--nej', type=float, default=8.0)
     ap.add_argument('--mdot', type=float, default=0.05, help='CSM [Msun/yr]')
     ap.add_argument('--vw', type=float, default=600.0, help='CSM wind speed giving its density [km/s]')
-    ap.add_argument('--vmin', type=float, default=1200.0)
+    ap.add_argument('--vmin', type=float, default=1200.0,
+                    help='inner boundary [km/s]; inside the shell (Dessart+22: 1900) the Gaussian is cut there and renormalized')
     ap.add_argument('--vmax', type=float, default=6000.0)
     ap.add_argument('--power', type=float, default=6e42)
     ap.add_argument('--decay', type=float, default=0.0, help='radioactive decay power [erg/s] added to the '
@@ -143,9 +144,12 @@ def main():
     os.makedirs(a.out, exist_ok=True)
 
     # --- CMFGEN SN_HYDRO_DATA: fine in the shell, outer point first
-    vs = np.unique(np.concatenate([np.geomspace(a.vmin, a.vcds - 6 * a.scds, 60),
-                                   np.linspace(a.vcds - 6 * a.scds, a.vcds + 6 * a.scds, 121),
-                                   np.geomspace(a.vcds + 6 * a.scds, a.vmax, 80)]))[::-1]
+    if a.vmin < a.vcds - 6 * a.scds:
+        vin = np.concatenate([np.geomspace(a.vmin, a.vcds - 6 * a.scds, 60),
+                              np.linspace(a.vcds - 6 * a.scds, a.vcds + 6 * a.scds, 121)])
+    else:   # the grid starts inside the shell (Dessart+22: inner boundary at 1900 km/s)
+        vin = np.linspace(a.vmin, a.vcds + 6 * a.scds, 181)
+    vs = np.unique(np.concatenate([vin, np.geomspace(a.vcds + 6 * a.scds, a.vmax, 80)]))[::-1]
     rs = vs * 1e5 * t
     rho, x = rho_x(vs)
     mu = 1.0 / sum(x[e] / AMASS[e] for e in EL)
@@ -179,10 +183,14 @@ def main():
 
     # --- SuperLite input.str: cells uniform in v away from the shell, fine across it
     nsh = a.ncell // 2
-    edges = np.unique(np.concatenate([np.linspace(a.vmin, a.vcds - 5 * a.scds, (a.ncell - nsh) // 3 + 1),
-                                      np.linspace(a.vcds - 5 * a.scds, a.vcds + 5 * a.scds, nsh + 1),
-                                      np.geomspace(a.vcds + 5 * a.scds, a.vmax,
-                                                   a.ncell - nsh - (a.ncell - nsh) // 3 + 1)]))
+    nin = (a.ncell - nsh) // 3
+    if a.vmin < a.vcds - 5 * a.scds:
+        ein = np.concatenate([np.linspace(a.vmin, a.vcds - 5 * a.scds, nin + 1),
+                              np.linspace(a.vcds - 5 * a.scds, a.vcds + 5 * a.scds, nsh + 1)])
+    else:   # the grid starts inside the shell: its cells go to the shell
+        ein = np.linspace(a.vmin, a.vcds + 5 * a.scds, nsh + nin + 1)
+    edges = np.unique(np.concatenate([ein, np.geomspace(a.vcds + 5 * a.scds, a.vmax,
+                                                        a.ncell - nsh - nin + 1)]))
     cells = []
     psum = 0.0
     pcell = []
