@@ -1,4 +1,4 @@
-2.85D+05      [RSTAR]            !Inner boundary 1900 km/s x 173.6 d (10^10 cm), as Dessart+22 Fig. 4
+2.85016416D+05  [RSTAR]            !Inner boundary 1900 km/s x 173.6 d (10^10 cm
 1.36842105    [RMAX]             !Rmax/Rp: 2600/1900
 F             [DO_HYDRO]
 
@@ -28,13 +28,13 @@ EXPO          [CL_LAW]           !Law to evaluate clumping factors.
 F             [PURE_HUB]         !As model A: avoids the USE_J_REL requirement (
 F             [DO_DDT]           !Steady state (no comoving time derivative)
 173.611111D0  [SN_AGE]           !Age (days)
-T             [INC_RAD_DECAYS]   !56Co (all of the twin Co) and 56Fe: 2.68e41 erg/s of decay power
+T             [INC_RAD_DECAYS]   !56Co (all of the twin Co) and 56Fe: 2.68e41 er
 LOCAL         [GAMRAY_TRANS]
-F             [INS_DEP]
+T             [INS_DEP]
 USE_HYDRO     [SN_T_OPT]         !Starting T from SN_HYDRO_DATA
 T             [JG_W_V]
-T             [TRT_NON_TE]       !Non-thermal electrons: decay and (local change) shock power
-T             [INC_SHOCK_POWER]  !Shock power, all as fast electrons (local change in SE_BA_NON_THERM_V3)
+T             [TRT_NON_TE]       !Non-thermal electrons: decay and (local change
+T             [INC_SHOCK_POWER]  !Shock power, all as fast electrons (local chan
 F             [SCL_PWR_BY_FCL]
 F             [ADD_SHOCK_POWER_SLOWLY]
 2.0D+42       [PRESCRIBED_SHOCK_POWER] !erg/s (Dessart+22 pwr2e42)
@@ -46,7 +46,7 @@ F             [LIN_RD_SN_DATA]
 
 F             [RD_CF_FILE]       !Read in continuum frequencies from file
 3.49897D-3    [MIN_CF]           !Minimum continuum frequency if calculating NU
-75.0D0        [MAX_CF]           !Maximum frequency (10^15 Hz): 40 A; above it RJ blew up in VAR_JREL_V2 (no X-ray source, T <= 24 kK)
+75.0D0        [MAX_CF]           !Maximum frequency (10^15 Hz): 40 A; above it R
 1.10D0        [FRAC_SP]          !Fractional spacing for small frequencies
 1.05D0        [AMP_FAC]          !Amplification factor for large frequency range
 0.10D0        [MAX_BF]           !Maximum frequency spacing close to bf edge
@@ -160,7 +160,7 @@ F             [DIE_AS_LINE]      !Treat dielectronic as non-overlapping lines
 
 F             [FIX_NE]           !Fixed Electron density ?
 T             [FIX_IMP]          !Fix impurity species automatically (trace high
-T             [FIX_T]            !Start: T fixed at the SuperLite D22SCr structure; then free
+T             [FIX_T]            !Start: T fixed at the SuperLite D22SCr structu
 F             [FIX_T_AUTO]       !Automatic variable T
 0.0           [TAU_SCL_T]        !Fix T for this optical depth.
 TRIDIAG       [SOL_METH]
@@ -177,7 +177,7 @@ T             [STORE_BA]
 1.0D-03       [BA_CHK_FAC]
 1.0D-30        [FIX_BA]           !Fix BA if %change smaller
 
-1.0D+15       [LAM_VAL]          !(lambda iterations forced by DO_LAM_IT in IN_ITS: linearization steps were scaled to 1e-13 by trace levels)
+1.0D+15       [LAM_VAL]          !(lambda iterations forced by DO_LAM_IT in IN_I
 1             [NUM_LAM]          !Number of Lambda iteration per full linearizat
 
 F             [RD_SOL]           !Read in solution matrix
@@ -246,7 +246,7 @@ F             [INCL_REL]         !Relativistic terms in the moment equations
 F             [INCL_ADV_TRANS]   !Advection terms in the moment equations
 F             [AUTO_ADD]         !No ions added from a previous model
 F             [STOP_IF_BP]       !As model A: warn, not stop, on the consistency
-!  Trace ions of the 7-8 kK shell held at their lambda-iteration populations in the
+!  Trace ions of the 7-8 kK shell held at their lambda-iteration populations in
 !  linearization (their highly excited levels asked for 1e19-1e24 % corrections)
 21            [FIX_OIII]
 11            [FIX_OIV]

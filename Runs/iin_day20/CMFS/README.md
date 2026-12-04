@@ -22,4 +22,9 @@ why the SuperLite red Mg II / Ca II / O I lines are 3-10x weaker.
   2. With non-thermal electrons on, the shock power was added to the energy
      equation twice. The second addition is now skipped.
 
-Status: setup done, rebuild running; results will be added here.
+- Decay energy: with the hydro age equal to SN_AGE, CMFGEN computes zero decay
+  energy (time step 0). The hydro file age is 0.01 d earlier and INS_DEP = T, so the
+  instantaneous 56Co power (2.68e41 erg/s) is deposited. The earlier uniform
+  CMFGEN run (D22UCMF) had no decay heating for this reason.
+
+Status: running (fixed-T lambda iterations).
