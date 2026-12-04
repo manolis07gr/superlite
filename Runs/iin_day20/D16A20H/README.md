@@ -41,3 +41,25 @@ then the 12-pass spectrum) gives M_V -18.932 (runH4: -18.926); its spectrum
 agrees with runH4's to a median 0.5% (5-95%: -1.8% to +2.1%, Monte Carlo
 noise) over 3600-9900 A; the escaping luminosity per iteration follows
 runH4's to within 0.01e43 erg/s at every iteration.
+
+## Energy check: full-range 12-pass spectrum (900 Å–2.5 µm)
+
+`in_fi_wl1 = 900d-8`, `in_fi_wl2 = 25000d-8`, `in_fi_dv = 100d0` (the totals
+of 30 and 100 km/s agree within 0.01 % pass by pass), warm start from the
+corrected-hybrid state.  Passes converge to 2.5845e43 erg/s (pass 11 → 12:
+−0.01 %).
+
+| band | formal integral [erg/s] |
+|---|---|
+| 900–3500 Å | 1.63e43 (Lyα, C IV, Si IV, C III, O VI lines of the hot layers) |
+| 3500–10000 Å | 8.27e42 (the optical-only run: 8.29e42) |
+| 1–2.5 µm | 1.24e42 |
+| outside, from the Monte Carlo | 3.0e42 (2.85e42 below 912 Å) |
+| **total** | **2.88e43** |
+
+CMFGEN (Dessart+16): 2.47e43; the input luminosity: 2.377e43.  The optical
+agrees with CMFGEN (0–9 %); the total is 17 % above CMFGEN, the excess in the
+UV lines of the hot post-shock cells, whose fixed-T emissivity (4.07e43 erg/s,
+of which the hybrid injects 1.00e43 into the Monte Carlo) the formal integral
+emits in full.  CMFGEN's UV of model A is not published, so the UV is not
+checked.
