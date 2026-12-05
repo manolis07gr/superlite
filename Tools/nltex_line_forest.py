@@ -24,11 +24,11 @@ def readatom(f):
     return lv,ln
 off=0; info=[]
 for z,ns in zip(Z,NS):
-    s=off; k=1
-    while True:
+    s=off
+    for k in range(1,z+2):  # (an element's model atoms may start above the neutral, e.g. Co II)
         f='%s/%s%d.atom'%(atoms,sym[z],k)
-        if not os.path.exists(f): break
-        lv,ln=readatom(f); nsl=max(x[2] for x in lv); info.append((z,k,s,lv,ln)); s+=nsl; k+=1
+        if not os.path.exists(f): continue
+        lv,ln=readatom(f); nsl=max(x[2] for x in lv); info.append((z,k,s,lv,ln)); s+=nsl
     off+=ns
 hc_k=1.4388
 for c in cells:
