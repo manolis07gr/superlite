@@ -53,4 +53,25 @@ why the SuperLite red Mg II / Ca II / O I lines are 3-10x weaker.
 - Smooth starting T from SuperLite (4-20 kK clip).
 - From scratch: fixed-T lambda iterations, then linearization, then free T.
 
-Status: running.
+Outcome, about 16 iterations with T fixed at SuperLite's:
+
+| Iterations | Method | Result |
+|---|---|---|
+| 1-7 | Lambda iterations | Step scale 0.04-0.9. L_out 1.0e10, 7.4e9, 6.3e9, 2.8e9, 5.8e9, 4.6e9, 1.35e10 Lsun: oscillating |
+| 8-9 | Full linearization (diagonal) | Step scale 4e-6, set by He II n=10-17 and O II excited levels at depth 68-75 inside the shell: frozen |
+| 10 | Lambda with MAX_LAM = 2 | Step scale 1.6e-5 (an outer trace level): frozen |
+| 11-16 | Lambda with population averaging (DO_AV) | Step scale 0.3-0.9. L_out 5.9e9, 2.0e10, 8.9e9, 6.8e9, 2.0e10, 2.3e10 Lsun: a 3-iteration cycle that does not damp |
+
+The inner-boundary L tracks L_out with the opposite sign.
+
+## Conclusion
+
+Not converged. CMFGEN scales the whole correction by its worst level. In this
+He-dominated shell with trace metals, some nearly empty excited level either
+freezes the solve (linearization) or lets the populations overshoot (lambda
+iterations).
+
+No CMFGEN T or populations are usable for a comparison. The Dessart+22 Zenodo
+record (8069692) holds only spectra.
+
+The work went back to SuperLite-side tests against the published spectra.

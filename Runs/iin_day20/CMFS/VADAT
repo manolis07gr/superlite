@@ -259,3 +259,6 @@ F             [STOP_IF_BP]       !As model A: warn, not stop, on the consistency
 1             [FIX_SIL]
 1             [FIX_IRON]
 51            [FIX_FeIV]
+T             [DO_AV]            !Average oscillating populations
+2             [NOSC_AV]          !Consecutive oscillations before averaging
+4             [ITS/AV]           !Iterations between averaging
