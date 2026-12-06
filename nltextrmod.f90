@@ -135,6 +135,7 @@ module nltextrmod
 !-- tally of the photons of NLTE lines on IMC steps in the line's group with
 !-- their comoving frequency history (packet%ilem): not incident on the line
   real*8,allocatable,public :: nxt_jlosum(:,:) !(ng,ncell)
+  real*8,allocatable,public :: nxt_jlown(:,:) !(nlin,ncell) a line's own photons still in its group
 !-- (nxo_jzm = 1) J of each group without the photons of its lines (the
 !-- incident intensity of the overlap zones)
   real*8,allocatable :: nxt_jzc(:,:) !(ng,ncell)
@@ -464,8 +465,8 @@ subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
   allocate(nxt_efsum(1,1),nxt_efcnt(1,1))
   nxt_efsum = 0d0
   nxt_efcnt = 0d0
-  allocate(nxt_jxsum(ng,ncell),nxt_jlsum(ncell),nxt_jlosum(ng,ncell))
-  nxt_jxsum = 0d0; nxt_jlsum = 0d0; nxt_jlosum = 0d0; nxt_jwsum = 0d0; nxt_jwsq = 0d0
+  allocate(nxt_jxsum(ng,ncell),nxt_jlsum(ncell),nxt_jlosum(ng,ncell),nxt_jlown(nxa_nlin,ncell))
+  nxt_jxsum = 0d0; nxt_jlsum = 0d0; nxt_jlosum = 0d0; nxt_jlown = 0d0; nxt_jwsum = 0d0; nxt_jwsq = 0d0
   allocate(grd_capnbf(ng,ncell),grd_emnbf(ng,ncell))
   allocate(nxt_xloc(nst,gncell),nxt_neloc(gncell),nxt_nelloc(nxa_nel,gncell),nxt_neothloc(gncell))
   allocate(gas_capnbf(ng,gncell),gas_emnbf(ng,gncell))
@@ -686,7 +687,8 @@ end subroutine nxt_init
 subroutine nxt_dealloc
 !-- free the cell arrays and tables (set up again by nxt_init)
   if(allocated(nxt_x)) deallocate(nxt_x,nxt_nel,nxt_ne,nxt_kq,nxt_beta,nxt_bes,nxt_pc,nxt_jg,nxt_jgc,nxt_jb,nxt_ljb, &
-       nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,grd_capnbf,nxt_xloc,nxt_neloc,nxt_nelloc,nxt_neothloc,gas_capnbf, &
+       nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jlown, &
+       grd_capnbf,nxt_xloc,nxt_neloc,nxt_nelloc,nxt_neothloc,gas_capnbf, &
        grd_emnbf,gas_emnbf,nxt_jwsum,nxt_jwsq,nxt_haem,nxt_haab,nxt_efsum,nxt_efcnt, &
        nxt_lgrp,nxt_isrt,nxt_nug,nxt_dnug,nxt_act,nxt_wlact,nxt_w,nxt_tmact)
   if(allocated(nxt_btab)) deallocate(nxt_btab,nxt_qbq,nxt_bbtab,nxt_jmsum,nxt_fiso)
@@ -1557,6 +1559,7 @@ subroutine nxt_tally_reset
   nxt_jxsum = 0d0
   nxt_jlsum = 0d0
   nxt_jlosum = 0d0
+  nxt_jlown = 0d0
   nxt_jwsum = 0d0
   nxt_jwsq = 0d0
   nxt_haem = 0d0
@@ -1633,14 +1636,18 @@ subroutine nxt_tally_finish(ncell,vol)
 !-----------------------------------------------------------------------
 ! Mean intensity incident on each NLTE line (after nxt_store_jg and
 ! nxt_ldb): the resonance tally (sum of e c/(nu |Q|)) where the line has
-! nxt_njbmin crossings, else the J of the line's group without the photons
-! of its lines that are still to the red of their line in the comoving
-! frame (nxt_jlosum; packet%ilem).  In an expanding flow those only
-! redshift away from it: the Sobolev incident intensity is that of the continuum
-! (CMFGEN's Sobolev option).  The whole group J, which the line's own
-! escaping photons dominate where it is strong (Halpha in the outer wind of
-! a IIn: a few crossings per cell; 4-5 times the continuum in a 1000 km/s
-! group), pumped the upper level.  With nxt_jbwin, first the window
+! nxt_njbmin crossings, else the J of the line's group without the line's
+! own photons that are still to the red of it in the comoving frame
+! (nxt_jlown; packet%ilem).  In an expanding flow those only redshift away
+! from it: the Sobolev incident intensity of an isolated line is that of the
+! continuum (CMFGEN's Sobolev option).  The whole group J, which the line's
+! own escaping photons dominate where it is strong (Halpha in the outer wind
+! of a IIn: a few crossings per cell; 4-5 times the continuum in a 1000 km/s
+! group), pumped the upper level.  The photons of the other lines of the
+! group stay: in a forest (the Fe II and Co II UV of a Ibn shell) most of
+! them redshift into the next lines; without all of the group's line
+! photons (nxt_jlosum) the J of 80-99 % of those lines, which have fewer
+! crossings, was 2-3 times below the formal solution's.  With nxt_jbwin, first the window
 ! estimator (nxt_window_tally) where it has nxt_njbmin effective samples.
 !-----------------------------------------------------------------------
   integer,intent(in) :: ncell
@@ -1662,7 +1669,7 @@ subroutine nxt_tally_finish(ncell,vol)
         if(nxt_ljb(k,i)) cycle
         g = nxt_lgrp(k)
         if(g<1) cycle
-        nxt_jb(k,i) = max(nxt_jgc(g,i) - nxt_jlosum(g,i)/(4d0*pi*vol(i)*nxt_dnug(g)),0d0)
+        nxt_jb(k,i) = max(nxt_jgc(g,i) - nxt_jlown(k,i)/(4d0*pi*vol(i)*nxt_dnug(g)),0d0)
 !-- (nxt_jbbeta: Sobolev's weighting of the anisotropic continuum)
         if(nxt_jbbeta) nxt_jb(k,i) = nxt_jb(k,i)*nxt_bfac(k,i,g)
         nxt_ljb(k,i) = .true.

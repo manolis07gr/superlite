@@ -711,6 +711,23 @@ iterations, and of the formal integral):
   populations dropped from 3.6 to 2.1×10⁴⁰ erg/s (CMFGEN 1.9×10⁴⁰), and
   the formal integral and the Monte Carlo spectrum now agree (Hα 81 and
   82 Å).
+  Later restricted to the line's own photons (`nxt_jlown`): in a line
+  forest the photons of the group's other lines redshift into the next
+  lines. In the Fe II/Co II UV forest of the stratified Ibn twin (D22SCo
+  shell, 1200–2600 Å) 80–99 % of the lines have fewer than 30 crossings,
+  and the fallback without all of the group's line photons was 2.0–3.3
+  times below the formal solution's incident intensity (`in_nltex_fij`
+  extended to 3600 Å), while the resonance estimator of the well-sampled
+  lines agreed with it (0.89–1.05 in the shell core). The share of lines
+  on the fallback falls with the packet count, so the UV of the Ibn twin
+  depended on it: from the same state, 2^18 packets took the Monte Carlo
+  1500–2000 Å band from 1.37 to 1.10 of CMFGEN's in 3 iterations, 2^20
+  to 1.36 in 4. With the line's own photons only, the fallback is within
+  0.71–1.19 of the formal solution in every shell cell, and the Monte
+  Carlo at 2^18 follows the run with the formal-solution J to 3600 Å
+  within 4 % per band (1500–2000 Å: 1.60/1.74 against 1.57/1.68 in two
+  iterations). For Hα the line's own photons are nearly all of the
+  group's line photons, so the IIn result above stands.
 * Remaining in the populations: the outer wind 1.6–2.5 times more
   ionized; He I 5876/10830 stronger. IMC everywhere with local
   detailed balance does not converge in this wind (8–17 % changes per

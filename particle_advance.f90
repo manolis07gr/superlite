@@ -19,7 +19,7 @@ subroutine particle_advance
   use fluxmod
   use sourcemod
   use nltexmod, only:nx_nmub,nx_mub
-  use nltextrmod, only:nxt_on,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_lgrp,nxt_static_tally,nxt_tabs, &
+  use nltextrmod, only:nxt_on,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jlown,nxt_lgrp,nxt_static_tally,nxt_tabs, &
        nxt_jwsum,nxt_jwsq,nxt_window_tally,nxt_haem,nxt_haab,nxt_kha,nxt_efsum,nxt_efcnt,nxt_jmsum
   implicit none
 !
@@ -107,7 +107,7 @@ subroutine particle_advance
 !$omp    vx,vy,vz,help1,help2,vhelp1,vhelp2, &
 !$omp    i,t0,t1,help,tau,labfact,jrad,jmub, &
 !$omp    rndstate,eraddens,eamp,ierr,iomp,jbk,jbval,stl,stk,swl) &
-!$omp reduction(+:grd_tally,grd_jrad,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jmsum, &
+!$omp reduction(+:grd_tally,grd_jrad,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jlown,nxt_jmsum, &
 !$omp    nxt_jwsum,nxt_jwsq,nxt_haem,nxt_haab,nxt_efsum,nxt_efcnt, &
 !$omp    tot_evelo,tot_eout,tot_sflux, &
 !$omp    npckt,nflux, &
@@ -290,7 +290,10 @@ subroutine particle_advance
            if(ptcl%icem/=icold) nxt_jxsum(igold,icold) = nxt_jxsum(igold,icold) + jrad
 !-- (photons of a line still in its group, not incident on it: nxt_tally_finish)
            if(ptcl%ilem>0) then
-              if(nxt_lgrp(ptcl%ilem)==igold) nxt_jlosum(igold,icold) = nxt_jlosum(igold,icold) + jrad
+              if(nxt_lgrp(ptcl%ilem)==igold) then
+                 nxt_jlosum(igold,icold) = nxt_jlosum(igold,icold) + jrad
+                 nxt_jlown(ptcl%ilem,icold) = nxt_jlown(ptcl%ilem,icold) + jrad
+              endif
            endif
         elseif(grd_cap(igold,icold)*dx(ixold) >= trn_taulump) then
 !-- (DDMC in the cell's group lump: shared among its groups by nxt_ldb)
