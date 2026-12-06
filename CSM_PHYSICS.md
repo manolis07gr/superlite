@@ -726,8 +726,18 @@ iterations, and of the formal integral):
   0.71–1.19 of the formal solution in every shell cell, and the Monte
   Carlo at 2^18 follows the run with the formal-solution J to 3600 Å
   within 4 % per band (1500–2000 Å: 1.60/1.74 against 1.57/1.68 in two
-  iterations). For Hα the line's own photons are nearly all of the
-  group's line photons, so the IIn result above stands.
+  iterations). In model A (rerun from the converged state with the new
+  fallback, `runH6`) the populations move by 5 % or less and the formal
+  solution's Hα keeps its shape: peak 1.48 of the continuum (CMFGEN at
+  20 d 1.41, before the change 1.50), blue absorption minimum 0.92 at
+  −2600 km/s (CMFGEN 0.94 at −2000 km/s), and 3500–10 000 Å 8.39×10⁴² erg/s
+  (8.29×10⁴² before). A first formal solution of that state had lost the
+  absorption and broadened the wings; that came from the trapped-photon
+  electron scattering of commit 5e97d40, which the electron-scattering
+  passes already contain (their rays resolve the line profiles, so J in
+  a line approaches S and the passes scatter it). Counting it twice added
+  25 L_bol of gross emission in the dense shell; it is again used only
+  in the single-shot formal solution (5e7a19e).
 * Remaining in the populations: the outer wind 1.6–2.5 times more
   ionized; He I 5876/10830 stronger. IMC everywhere with local
   detailed balance does not converge in this wind (8–17 % changes per
