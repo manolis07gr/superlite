@@ -165,17 +165,18 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   dlt = max(dln,1d-4)
   lext = 0.02d0 + ukmax*maxval(sqrt(2d0*kb/(me*tempinv)))/cc + maxval(abs(vxarr))/cc
   lt0 = log(cc/wl2) - lext
-!-- (also in the passes of the spectrum: the J of the passes starts from
-!-- the Monte Carlo J, which lacks these photons, and the passes scatter
-!-- them further, so no rescat; not in the passes that return J to the
-!-- iterations, whose rates count these photons as lost)
-  if(nxt_estrap .and. .not.(lj .and. present(jgout))) then
+!-- (not with the passes: their rays resolve the line profiles, J inside a
+!-- line approaches its source function, and the passes scatter that J, so
+!-- the trapped photons' scattering is already in the emissivity; adding
+!-- n_u A bes again counted it twice, 25 L_bol of gross emission in the
+!-- dense shell of the IIn model A)
+  if(nxt_estrap .and. .not.lj) then
      nt = int((log(cc/wl1) + lext - lt0)/dlt) + 2
      allocate(etr(nt,ncell))
      call trapped_es(etr)
 !-- (with nxt_esrates the iterations emit these photons, and their further
 !-- scattering is in the electron scattering of the Monte Carlo J)
-     if(.not.nxt_esrates .and. .not.lj) call rescat(etr)
+     if(.not.nxt_esrates) call rescat(etr)
 !-- (its luminosity in the table: 4 pi Int eta dnu dV)
      if(lmpi0) then
         x = 0d0
