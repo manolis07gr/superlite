@@ -228,6 +228,13 @@ c-- + the radiation from elsewhere instead of the Monte Carlo estimate
 c-- (nltextrmod, nxt_ldb).  Default (< 0): 30 when these groups are DDMC
 c-- groups (Lambda* = 1: not in_puretran, in_trn_tauddmc <= 30), else off
       real*8 :: in_nltex_ldb = -1d0
+c-- trapped radiation (lumg, T fixed): cells whose electron-scattering
+c-- depth to the outer boundary times v/c is at least this (the photons
+c-- are advected with the flow faster than they diffuse out, so the
+c-- radiation is the one stored in the hydro model, which the steady-state
+c-- transport of L(r) cannot build up) take J = B(T_e) in the statistical
+c-- equilibrium, groups and lines (nltextrmod nxt_trap; 0: off)
+      real*8 :: in_nltex_jtrap = 0d0
 c-- electron scattering of NLTE line photons trapped in their Sobolev
 c-- resonance zones (nltexmod, nx_bes): microturbulent velocity [km/s] of
 c-- the line profiles at v = 0 and at the outer edge (linear in v; < 0:
@@ -510,7 +517,8 @@ c-- runtime parameter namelist
      & in_nltex_gth,
      & in_nltex_dis,
      & in_nltex_ali,
-     & in_nltex_ldb,in_nltex_vturb,in_nltex_vturbmax,in_nltex_esrates,
+     & in_nltex_ldb,in_nltex_jtrap,
+     & in_nltex_vturb,in_nltex_vturbmax,in_nltex_esrates,
      & in_nltex_esdamp,in_nltex_dopmc,in_nltex_dopz,in_nltex_dopes,
      & in_nltex_overlap,
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
@@ -659,6 +667,7 @@ c
       call insertr(in_xray_q,in_r,ir)
       call insertl(in_nltex_ali,in_l,il)
       call insertr(in_nltex_ldb,in_r,ir)
+      call insertr(in_nltex_jtrap,in_r,ir)
       call insertr(in_nltex_vturb,in_r,ir)
       call insertr(in_nltex_vturbmax,in_r,ir)
       call insertl(in_nltex_esrates,in_l,il)

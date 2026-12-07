@@ -49,6 +49,7 @@ subroutine nltex_gas_update(it)
         if(src_tsh(l)<=0d0) edep(i) = edep(i) + in_nt_lumg*grd_emit(l)/gas_volcl(i)
      endif
   enddo
+  if(nxt_jtrap>0d0 .and. it>1) call nxt_set_trap(grd_ncell,grd_xarr,grd_vxarr,grd_sig,lmpi0)
   if(in_nltex_ali .or. in_nltex_ldb>0d0) then
      call nxt_gas_solve(it,gas_ncell,gas_temp,gas_radtemp,nelv,neoth,qb,qv,gas_icell1,edep, &
           kap=gas_cap,fcl=gas_fcl,dr=dr,vel=vel)
