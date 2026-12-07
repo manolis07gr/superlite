@@ -18,7 +18,11 @@ if has atoms; then
   mkdir -p /home/user/dl/atom
   if [ ! -d /home/user/dl/atom/atomic/HE ]; then
     cd /home/user/dl/atom
-    curl -sS -f -m 3600 -O https://sites.pitt.edu/~hillier/cmfgen_files/atomic_data_21jun23.tar.gz
+    # (the server resets long transfers: resume with -C -)
+    for i in 1 2 3 4 5 6; do
+      curl -sS -f -m 3600 -C - -O https://sites.pitt.edu/~hillier/cmfgen_files/atomic_data_21jun23.tar.gz && break
+      sleep 10
+    done
     tar xzf atomic_data_21jun23.tar.gz && rm -f atomic_data_21jun23.tar.gz
     [ -d atomic/HE ] || { echo "atomic data: expected /home/user/dl/atom/atomic/HE"; exit 1; }
   fi
@@ -30,6 +34,12 @@ if has atoms; then
 fi
 
 if has build; then
+  # (a fresh container may have no Fortran/MPI toolchain and no plotting modules)
+  if ! command -v gfortran > /dev/null || ! command -v mpirun > /dev/null; then
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      gfortran libopenmpi-dev openmpi-bin libopenblas-dev liblapack-dev cmake > /dev/null
+  fi
+  python3 -c 'import numpy, scipy, matplotlib' 2> /dev/null || pip install -q numpy scipy matplotlib
   b=${SL_BUILD:-/home/user/sl_build/mpi6}; mkdir -p $b && cd $b
   cmake -DUSE_MPI=ON -DUSE_OPENMP=OFF -DCMAKE_BUILD_TYPE=Release "$top" > cmake.log
   make -j4 superlite > make.log 2>&1 || { tail -30 make.log; exit 1; }
