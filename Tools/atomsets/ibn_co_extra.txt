@@ -1,0 +1,10 @@
+co2 27 2 COB/II/19apr23  500:f_to_s_252
+co3 27 3 COB/III/19apr23 300:f_to_s_124
+co4 27 4 COB/IV/19apr23   60
+ti2 22 2 TIT/II/19apr23  500:f_to_s_92
+ti3 22 3 TIT/III/19apr23 400:f_to_s_49
+cr2 24 2 CHRO/II/19apr23 500:f_to_s_165
+cr3 24 3 CHRO/III/19apr23 500:f_to_s_110
+ni2 28 2 NICK/II/19apr23 500:f_to_s_88
+ni3 28 3 NICK/III/19apr23 500:f_to_s_64
+ni4 28 4 NICK/IV/19apr23  60
