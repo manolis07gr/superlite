@@ -6,6 +6,8 @@
   `output.fi_spectrum` and CMFGEN `.fl` spectra.
 - `iin_obs.py`: model A (Dessart et al. 2016) at 20 d against SN 1998S and SN 2010jl.
 - `ibn_obs.py`: the he4p0 dense-shell Ibn models (SuperLite and CMFGEN) against SN 2006jc, 2010al, 2011hw, 2015U.
+- `icn_obs.py`: the he12p0 dense-shell Icn model (SuperLite D22U12N, CMFGEN Fig. 8 of Dessart et al. 2022) against SN 2019hgp and SN 2021csp.
+- `wiserep_fetch.sh <name>`: all public WISeREP spectra of an object (into `<name>/`).
 
 Reddening is the Milky Way E(B-V) of the catalog only (SN 1998S 0.15 total); SN 2015U has a large
 host extinction, so only its line morphology is compared. Observed data are not committed.

@@ -29,3 +29,13 @@ def smooth(l,f,R=600,lo=1000,hi=10500):
     ok=np.isfinite(fg); out=np.full_like(fg,np.nan); out[ok]=np.convolve(np.where(ok,fg,0),k,'same')[ok]/np.convolve(ok*1.,k,'same')[ok]
     return g,out
 def norm(l,f,a,b): m=(l>a)&(l<b)&np.isfinite(f); return f/np.median(f[m])
+def wfile(path,z,ebv):
+    """WISeREP ascii/txt: first two numeric columns; rest frame, dereddened"""
+    rows=[]
+    for l in open(path,errors='replace'):
+        t=l.replace(',',' ').split()
+        if len(t)<2: continue
+        try: rows.append((float(t[0]),float(t[1])))
+        except ValueError: continue
+    d=np.array(rows); d=d[np.argsort(d[:,0])]; d=d[np.isfinite(d[:,1])]
+    return d[:,0]/(1+z), d[:,1]*10**(0.4*3.1*ebv*ccm(d[:,0]))
