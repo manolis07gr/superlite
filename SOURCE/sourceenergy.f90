@@ -19,8 +19,10 @@ subroutine sourceenergy
 !##################################################
   integer :: i
   real*8 :: help,emis,dr,wsum,psum,w,ta,ts,pesc,taus,tk,wlm,x
-  real*8,allocatable :: taua(:),cap(:)
-  logical,allocatable :: hot(:)
+  real*8,allocatable :: taua(:),cap(:),pabs(:)
+  logical,allocatable :: hot(:),thz(:)
+  integer :: j
+  real*8 :: r1,r2,r3,r4,r5
   real*8 :: excess,ehot,fsc
   real*8,save :: hnet = -1d0
   integer :: ig,k,ios
@@ -107,7 +109,7 @@ subroutine sourceenergy
 !-- escaped, and the spectrum was a 35-50 kK one: twice CMFGEN's 1000-2000 A,
 !-- 10-15% too little in the optical.)
      if(in_lumg_tkill>0d0) then
-        allocate(taua(grp_ng),cap(grd_ncell),hot(grd_ncell))
+        allocate(taua(grp_ng),cap(grd_ncell),hot(grd_ncell),thz(grd_ncell),pabs(grd_ncell))
         taua = 0d0
         taus = 0d0
         do i=grd_ncell,1,-1
@@ -129,6 +131,7 @@ subroutine sourceenergy
            pesc = 0d0
            if(wsum>0d0) pesc = psum/wsum
            hot(i) = tk>=in_lumg_tkill .and. pesc>=1d-6
+           thz(i) = pesc<1d-6
            do ig=1,grp_ng
               taua(ig) = taua(ig) + grd_cap(ig,i)*dr
            enddo
@@ -187,6 +190,43 @@ subroutine sourceenergy
         do i=1,grd_ncell
            if(hot(i) .and. cap(i)>0d0) nxt_fhot(i) = min(grd_emit(i)/cap(i),1d0)
         enddo
+!-- (in_fi_escale) every other cell that is not thermalized emits in the
+!-- formal integral at most the power its thermal pool receives in the
+!-- Monte Carlo, its injection plus its thermal absorption (the tally of
+!-- the last iteration; in a formal-integral-only run, that of the run that
+!-- wrote the warm start, output.lumg_power next to in_nltex_init): at the
+!-- fixed T of the hydro model a thin layer hotter than its radiative
+!-- equilibrium would otherwise emit more than the energy it has
+        pabs = nxt_tabs
+        if(all(pabs==0d0) .and. trim(in_nltex_init)/='none') then
+           k = index(in_nltex_init,'/',back=.true.)
+           open(97,file=in_nltex_init(1:k)//'output.lumg_power',status='old',action='read',iostat=ios)
+           if(ios==0) then
+              read(97,*,iostat=ios)
+              do i=1,grd_ncell
+                 read(97,*,iostat=ios) j,r1,r2,r3,r4,r5,pabs(i)
+                 if(ios/=0) exit
+              enddo
+              close(97)
+              if(ios/=0) pabs = 0d0
+              if(lmpi0) write(6,'(1x,a,es10.3)') 'lumg hybrid: thermal absorption of the warm start',sum(pabs)
+           endif
+        endif
+        if(in_fi_escale) then
+           do i=1,grd_ncell
+              if(hot(i) .or. thz(i) .or. cap(i)<=0d0) cycle
+              nxt_fhot(i) = min((grd_emit(i)+pabs(i))/cap(i),1d0)
+           enddo
+        endif
+        if(lmpi0) then
+           open(97,file='output.lumg_power',status='replace',action='write')
+           write(97,'(a)') '# cell  T[K]  hot thermalized  thermal emissivity, injection, thermal absorption [erg/s], f_fi'
+           do i=1,grd_ncell
+              write(97,'(i5,es12.4,2i3,3es13.5,f9.5)') i,1d0/grd_tempinv(i),merge(1,0,hot(i)),merge(1,0,thz(i)), &
+                   cap(i),grd_emit(i),pabs(i),nxt_fhot(i)
+           enddo
+           close(97)
+        endif
         if(lmpi0) then
            open(97,file='output.lumg_hnet',status='replace',action='write')
            write(97,'(es16.8)') hnet
@@ -196,7 +236,7 @@ subroutine sourceenergy
              'lumg hybrid: hot cells',count(hot),', their emissivity',sum(cap,mask=hot), &
              ', their injection',sum(grd_emit,mask=hot),', absorption lost (averaged)',hnet, &
              ', injected in all',sum(grd_emit)+tot_esurf,', L_bol',in_L_bol
-        deallocate(taua,cap,hot)
+        deallocate(taua,cap,hot,thz,pabs)
      endif
 !-- time-dependent NLTE statistical equilibrium: the power released by the
 !-- recombining gas (nxt_release) is emitted by macro-atom activation in the

@@ -350,6 +350,10 @@ c-- injects (their injection / emissivity), continuum and lines, so that
 c-- the spectrum carries the energy of the Monte Carlo; f: their full
 c-- thermal emissivity at the fixed T)
       logical :: in_fi_hotscale = .false.
+c-- (with in_lumg_tkill: every other cell that is not thermalized emits in
+c-- the formal integral at most the power of its thermal pool in the Monte
+c-- Carlo, injection plus thermal absorption, continuum and lines)
+      logical :: in_fi_escale = .false.
 c-- the J of the groups between in_nltex_fijwl1 and
 c-- in_nltex_fijwl2 [A] in the rates from the formal solution, every
 c-- iteration after the transport: in_nltex_fijnes electron-scattering
@@ -523,7 +527,7 @@ c-- runtime parameter namelist
      & in_nltex_overlap,
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
-     & in_fi_hotscale,
+     & in_fi_hotscale,in_fi_escale,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
@@ -714,6 +718,7 @@ c
       call insertr(in_fi_nesdv,in_r,ir)
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
+      call insertl(in_fi_escale,in_l,il)
       call inserti(in_nltex_fij,in_i,ii)
       call insertr(in_nltex_fijwl1,in_r,ir)
       call insertr(in_nltex_fijwl2,in_r,ir)

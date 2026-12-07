@@ -58,7 +58,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
   use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates,nxt_fhot
-  use inputparmod, only:in_fi_hotscale
+  use inputparmod, only:in_fi_hotscale,in_fi_escale
   use nlteatommod, only:nxa_nel,nxa_nlin,nxa_lnu,nxa_lel
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
@@ -1118,7 +1118,7 @@ contains
 !-- hybrid that the Monte Carlo injects; 1 elsewhere
     integer,intent(in) :: c
     fhot = 1d0
-    if(in_fi_hotscale .and. allocated(nxt_fhot)) fhot = nxt_fhot(c)
+    if((in_fi_hotscale .or. in_fi_escale) .and. allocated(nxt_fhot)) fhot = nxt_fhot(c)
   end function fhot
 !
   integer function lineidx(w,lfirst)

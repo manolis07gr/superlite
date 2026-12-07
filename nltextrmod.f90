@@ -126,7 +126,7 @@ module nltextrmod
 !-- depth to the outer boundary times v/c of at least nxt_jtrap): J =
 !-- B(T_e) in the statistical equilibrium (nxt_set_trap)
   real*8,public :: nxt_jtrap = 0d0
-  logical,allocatable,public :: nxt_trap(:)   !(ncell)
+  real*8,allocatable,public :: nxt_trap(:)    !(ncell) weight of B(T_e)
   logical,public :: nxt_alion = .true.        !accelerated lambda iteration in the other groups
 !-- (with DDMC, groups that thick are DDMC groups: their radiation is the
 !-- diffusion limit, J = S to second order in 1/tau, with no Monte Carlo
@@ -905,13 +905,20 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
 !-- (trapped radiation, nxt_trap: the radiation of the hydro model, J =
 !-- B(T_e) in every group and as the incident intensity of every line)
      ltrap = .false.
-     if(allocated(nxt_trap)) ltrap = nxt_trap(l) .and. it>1 .and. nxt_have_mc
+     if(allocated(nxt_trap)) ltrap = nxt_trap(l)>1d-3 .and. it>1 .and. nxt_have_mc
      if(ltrap) then
+        w = nxt_trap(l)
         do ig=1,nxt_ng
-           jg(ig) = bplanck(nxt_nug(ig),temp(i))
+           jg(ig) = (1d0-w)*jg(ig) + w*bplanck(nxt_nug(ig),temp(i))
         enddo
+!-- (the lines: their incident J where the transport gave one, else the
+!-- blended J of their group)
         do k=1,nxa_nlin
-           jb(k) = bplanck(nxa_lnu(k),temp(i))
+           if(ljb(k)) then
+              jb(k) = (1d0-w)*jb(k) + w*bplanck(nxa_lnu(k),temp(i))
+           else
+              jb(k) = jg(nxa_lgn(k))
+           endif
         enddo
         ljb = .true.
      endif
@@ -1342,19 +1349,23 @@ subroutine nxt_set_trap(ncell,xarr,vxarr,sig,lprint)
   real*8,intent(in) :: xarr(ncell+1),vxarr(ncell+1),sig(ncell)
   logical,intent(in) :: lprint
   integer :: i
-  real*8 :: tau,dt,v
+  real*8 :: tau,dt,v,x
   if(nxt_jtrap<=0d0) return
   if(.not.allocated(nxt_trap)) allocate(nxt_trap(ncell))
-  nxt_trap = .false.
+  nxt_trap = 0d0
   tau = 0d0
   do i=ncell,1,-1
      dt = sig(i)*(xarr(i+1)-xarr(i))
      v = abs(0.5d0*(vxarr(i)+vxarr(i+1)))
-     nxt_trap(i) = (tau+0.5d0*dt)*v/2.99792458d10 >= nxt_jtrap
+!-- (the weight of B(T_e): 1 - exp(-x/x0), x = tau v/c, smooth across the
+!-- trapping radius instead of a switch)
+     x = (tau+0.5d0*dt)*v/2.99792458d10
+     nxt_trap(i) = 1d0 - exp(-x/nxt_jtrap)
      tau = tau + dt
   enddo
-  if(lprint) write(6,'(1x,a,i4,a,f6.2,a)') 'NLTE trapped radiation (in_nltex_jtrap): J = B(T_e) in', &
-       count(nxt_trap),' cells (tau_es v/c >=',nxt_jtrap,')'
+  if(lprint) write(6,'(1x,a,f6.2,a,i4,a,i4,a)') 'NLTE trapped radiation (in_nltex_jtrap',nxt_jtrap, &
+       '): J = (1-w) J_MC + w B(T_e), w = 1-exp(-tau_es v/c / jtrap); w > 0.5 in',count(nxt_trap>0.5d0), &
+       ' cells, > 0.1 in',count(nxt_trap>0.1d0),' cells'
 end subroutine nxt_set_trap
 !
 !
