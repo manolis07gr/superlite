@@ -106,6 +106,9 @@ module nltextrmod
 !-- (nxt_jbavg: the same for the incident J of the lines, nxt_tally_finish;
 !-- nxt_jbh the average so far)
   real*8,public :: nxt_jbavg = 0d0
+!-- (nxt_tolmin: the state fraction above which a state enters the
+!-- undamped change of the convergence test, in_nltex_tolmin)
+  real*8,public :: nxt_tolmin = 1d-4
   real*8,allocatable :: nxt_jbh(:,:)  !(nlin,ncell)
 !-- (nxt_jfill > 0: the groups of a cell without Monte Carlo flights take
 !-- the mean J over nxt_jfill groups on each side; nxt_jfill_cells)
@@ -1069,7 +1072,7 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
 !-- (states above 1e-4 of their element in both solutions: a state that
 !-- rises from next to nothing, e.g. an ion that switches on, gave ratios
 !-- of 1e148 that hid the convergence of the others)
-              if(x(k) > 1d-4 .and. xold(k) > 1d-4) then
+              if(x(k) > nxt_tolmin .and. xold(k) > nxt_tolmin) then
                  if(abs(x(k)/xold(k) - 1d0) > nxt_resid(l)) then
                     nxt_resid(l) = abs(x(k)/xold(k) - 1d0)
                     kres = k

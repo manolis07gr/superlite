@@ -260,6 +260,7 @@ program superlite
      nxt_accm = max(in_nltex_acc,0)
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
+     nxt_tolmin = in_nltex_tolmin
      nxt_taumin = in_nltex_taumin
      nxt_jfill = in_nltex_jfill
      nxt_fbias = in_nltex_fbias
@@ -742,8 +743,9 @@ subroutine conv_test
   w = r((grd_ncell+1)/2)
   nconv = merge(nconv+1,0,w<in_nltex_tol)
   lstop = nconv>=in_nltex_nconv
-  if(lmpi0) write(6,'(1x,a,es9.2,a,es9.2,a,i2,a,i2,a)') 'NLTE convergence: median undamped change', &
-       w,' (in_nltex_tol',in_nltex_tol,'), below it',nconv,' of',in_nltex_nconv,' iterations'
+  if(lmpi0) write(6,'(1x,a,es9.2,a,es9.2,a,i2,a,i2,a,es8.1,a)') 'NLTE convergence: median undamped change', &
+       w,' (in_nltex_tol',in_nltex_tol,'), below it',nconv,' of',in_nltex_nconv,' iterations (states above', &
+       in_nltex_tolmin,')'
   if(lmpi0 .and. lstop) write(6,'(1x,a)') 'NLTE converged: this iteration is the last'
 end subroutine conv_test
 !
