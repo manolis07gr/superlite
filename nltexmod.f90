@@ -109,6 +109,11 @@ module nltexmod
 !-- from each of its states, charge exchange apart [1/s per particle of
 !-- the element], nx_dflx(1:ns))
   integer,public :: nx_dump_el = 0, nx_dump_st = 0
+!-- (nx_dump_in: the flows of nx_dion and nx_dproc with the populations at
+!-- the start of the step instead of its solution: with one iteration
+!-- (maxit = 1) the rates of a given state, e.g. a saved one, out of
+!-- balance where it is not a solution)
+  logical,public :: nx_dump_in = .false.
   real*8,allocatable,public :: nx_dflx(:)
 !-- and per element and ion stage j: the flows from ion j to ion j+1 (or the
 !-- top state) and back without charge exchange, and the net charge exchange
@@ -2059,8 +2064,11 @@ contains
 !-- per ion stage: flows to the next stage and back (msv: no charge
 !-- exchange), and the net charge exchange to the next stage
     integer :: j,ia,ib,s,t,a1,a2,b1,b2,kk
+    real*8 :: y(size(xn))
     if(.not.allocated(nx_dion)) allocate(nx_dion(3,nxa_maxion,nxa_nel))
     nx_dion(:,:,iel) = 0d0
+    y = xn
+    if(nx_dump_in) y = x
     if(.not.allocated(nx_dproc)) allocate(nx_dproc(8,nxa_maxion,nxa_nel))
     nx_dproc(:,:,iel) = 0d0
     do j=1,nxa_el(iel)%nion
@@ -2077,8 +2085,8 @@ contains
        endif
        do s=a1,a2
           do t=b1,b2
-             nx_dion(1,j,iel) = nx_dion(1,j,iel) + msv(t,s)*xn(s)
-             nx_dion(2,j,iel) = nx_dion(2,j,iel) + msv(s,t)*xn(t)
+             nx_dion(1,j,iel) = nx_dion(1,j,iel) + msv(t,s)*y(s)
+             nx_dion(2,j,iel) = nx_dion(2,j,iel) + msv(s,t)*y(t)
           enddo
        enddo
 !-- (by process: nx_dproc)
@@ -2086,19 +2094,19 @@ contains
           kk = 0
           do t=1,nxa_el(iel)%nlv
              if(nxa_lvs(nxa_el(iel)%lvoff+t) /= s) cycle
-             if(allocated(nx_dgl)) nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + xn(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+             if(allocated(nx_dgl)) nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + y(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
           enddo
-          nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + xn(s)*ne*r%ci(s)
-          nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + xn(s)*nti(s)
-          nx_dproc(7,j,iel) = nx_dproc(7,j,iel) + xn(b1)*ne*(r%ar(s) + r%gst(s))
-          nx_dproc(8,j,iel) = nx_dproc(8,j,iel) + xn(b1)*ne*ne*r%c3(s)
+          nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + y(s)*ne*r%ci(s)
+          nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + y(s)*nti(s)
+          nx_dproc(7,j,iel) = nx_dproc(7,j,iel) + y(b1)*ne*(r%ar(s) + r%gst(s))
+          nx_dproc(8,j,iel) = nx_dproc(8,j,iel) + y(b1)*ne*ne*r%c3(s)
        enddo
        if(present(ncx)) then
           do kk=1,ncx
              if(cxf(kk)>=a1 .and. cxf(kk)<=a2 .and. cxt(kk)>=b1 .and. cxt(kk)<=b2) &
-                  nx_dion(3,j,iel) = nx_dion(3,j,iel) + cxr(kk)*xn(cxf(kk))
+                  nx_dion(3,j,iel) = nx_dion(3,j,iel) + cxr(kk)*y(cxf(kk))
              if(cxf(kk)>=b1 .and. cxf(kk)<=b2 .and. cxt(kk)>=a1 .and. cxt(kk)<=a2) &
-                  nx_dion(3,j,iel) = nx_dion(3,j,iel) - cxr(kk)*xn(cxf(kk))
+                  nx_dion(3,j,iel) = nx_dion(3,j,iel) - cxr(kk)*y(cxf(kk))
           enddo
        endif
     enddo
