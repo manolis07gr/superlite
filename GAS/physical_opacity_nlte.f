@@ -17,7 +17,7 @@ c$    use omp_lib
       use mpimod
       use nlteatommod, only:nxa_nlv,nxa_lvel,nxa_el,nxa_lvc,nxa_lvs,
      &  nxa_lvphi,nxa_lvnu0,nxa_g1,nxa_sgm,nxa_lvcl,nxa_weights,
-     &  nxa_sgo
+     &  nxa_sgo,nxa_lvion
       use nltextrmod, only:nxt_xloc,nxt_nelloc,nxt_neloc,gas_capnbf,
      &  nxt_isel,nxt_elz,nxt_ionzs,nxt_etop,gas_emnbf,nxt_bbext
       use nlteatommod, only:nxa_ion,nxa_nion
@@ -104,7 +104,7 @@ c-- NLTE hydrogen bound-free
       integer :: lv,iel,o,jion
 c-- SL_OPACDUMP=cell,...: per subgroup below 1300 A of those cells, the
 c-- absorption and emission opacity by component and the NLTE bound-free
-c-- opacity and emissivity per element (output.opacdump_<cell>)
+c-- opacity and emissivity per ion (output.opacdump_<cell>)
       integer :: ndmp,dmpc(20),idm,ios
       character(256) :: dmpenv
       real*8,allocatable :: dmc(:,:,:),dme(:,:,:),dmel(:,:,:,:)
@@ -653,7 +653,7 @@ c-- comes from the macro-atom.
         ndmp = k
        enddo
        allocate(dmc(ngsub,ndmp,3),dme(ngsub,ndmp,3))
-       allocate(dmel(ngsub,size(nxa_el),ndmp,2))
+       allocate(dmel(ngsub,nxa_nion,ndmp,2))
        allocate(cprev(ngsub),eprev(ngsub))
        dmc = 0d0; dme = 0d0; dmel = 0d0
        do idm=1,ndmp
@@ -739,8 +739,9 @@ c-- level dissolution: the dissolved continuum below the edge
           endif
          endif
          if(idm>0) then
-          dmel(:,iel,idm,1) = dmel(:,iel,idm,1) + capn - cprev
-          dmel(:,iel,idm,2) = dmel(:,iel,idm,2) + emn - eprev
+          jion = nxa_lvion(lv)
+          dmel(:,jion,idm,1) = dmel(:,jion,idm,1) + capn - cprev
+          dmel(:,jion,idm,2) = dmel(:,jion,idm,2) + emn - eprev
          endif
         enddo !lv
         do igs=1,ngsub
@@ -1053,18 +1054,19 @@ c-- and sum n* exp(-h nu/kT) sigma (eta = 2 h nu^3/c^2 times it)
        write(dmpenv,'(a,i4.4)') 'output.opacdump_',dmpc(idm)
        open(77,file=trim(dmpenv),status='replace')
        write(77,'(a,es13.5,a,i4)') '# T_e',gas_temp(i),
-     &   '  elements',size(nxa_el)
-       write(77,'(a,30i4)') '# Z',(nxa_el(k)%z,k=1,size(nxa_el))
+     &   '  ions',nxa_nion
+       write(77,'(a,99i5)') '# 100Z+stage',(100*nxa_ion(k)%z+
+     &   nxa_ion(k)%stage,k=1,nxa_nion)
        write(77,'(a)') '# wl1 wl2 [A]; cap: pre-NLTE-bf, NLTE bf, ff;'//
-     &   ' capemit: same; line scatt.; per element cap_bf, emn_bf'
+     &   ' capemit: same; line scatt.; per ion cap_bf, emn_bf'
        do igs=1,ngsub
         if(wlsub(igs)>1300d-8) exit
-        write(77,'(2f10.3,1p,7es12.4,60es12.4)') wlsub(igs)*1d8,
+        write(77,'(2f10.3,1p,7es12.4,200es12.4)') wlsub(igs)*1d8,
      &    wlsub(igs+1)*1d8,dmc(igs,idm,1),
      &    dmc(igs,idm,2)-dmc(igs,idm,1),cap(i,igs)-dmc(igs,idm,2),
      &    dme(igs,idm,1),dme(igs,idm,2)-dme(igs,idm,1),
      &    capemit(i,igs)-dme(igs,idm,2),capsc(i,igs),
-     &    (dmel(igs,k,idm,1),dmel(igs,k,idm,2),k=1,size(nxa_el))
+     &    (dmel(igs,k,idm,1),dmel(igs,k,idm,2),k=1,nxa_nion)
        enddo
        close(77)
       enddo
