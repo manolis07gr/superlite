@@ -121,3 +121,19 @@ O II is weak there. CMFGEN's he12p0 shows both lines (9234 at 1.78, 8446 at 1.57
 difference is the shell ionization or temperature: CMFGEN's shell must hold enough C III, which neither the
 power split (U12F) nor convergence (U12g) supplies here. Dessart+22 does not publish the he12p0 ionization
 structure, so it can't be checked directly. The direct test is a CMFGEN run of this twin.
+
+### U12A: fixed atoms (atoms_co2, converter e4217dd), 8 iterations from U12g
+
+The C III→C II recombination coefficient falls 2× (C II ⁴P recombination was 180× too fast). In the shell,
+C III doubles, to 1.4–3.0e-4 in cells 29–37, and T_e falls by 40–300 K. Carbon is still more than 99.9% C II,
+and the spectrum does not change:
+- line peaks: 4650 1.60, C IV 5801 1.09, C II 6580 1.11, C II 7234 1.33, O I 7774 1.08, O I 8446 1.26,
+  9234 1.25;
+- bands: 0.97 0.77 0.90 0.84 1.00 1.01 1.05 0.88;
+- L 2.96e42 erg/s.
+
+Convergence metric: 0.34 → 0.08.
+
+So the missing C III in the Icn shell is not the recombination bug. At 7.2–8.1 kK and n_e ~1e10 the shell
+cannot hold C III with this radiation field. Whether CMFGEN's shell is hotter or more strongly irradiated is the
+open question for the CMFGEN run of this twin (prepared on csm-ibn).
