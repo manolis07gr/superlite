@@ -71,3 +71,24 @@ blue moves 1–5 % further from CMFGEN. Fe and Co stay 96–99 % doubly ionized 
 to 0.62. The populations are not converged: the median undamped change is 0.15–0.19 per
 iteration against a tolerance of 0.02, the same as for D22SCoNi. The difference from CMFGEN
 therefore does not come from the twin's composition.
+
+## Without extension lines (run F4NB, `in_nltex_bbext = f`, 8 iterations from F4's state)
+
+| band (Å), SuperLite / CMFGEN | F4 | F4NB |
+|---|---|---|
+| 1000–1500 | 6.36 | 6.67 |
+| 1500–2000 | 2.67 | 2.66 |
+| 2000–2700 | 1.61 | 1.62 |
+| 2900–4000 | 0.81 | 0.82 |
+| 3800–4500 | 0.86 | 0.85 |
+| 4000–5500 | 0.85 | 0.85 |
+| 5500–8000 | 1.05 | 1.04 |
+| total | 1.00 | 1.00 |
+
+Observed / model with F4NB: SN 2006jc +3 d 1.95 / 1.42 / 1.09 / 0.85, +17 d 2.88 / 2.05 / 1.22 / 0.98,
+SN 2011hw +13 d 1.46 / 1.28 / 1.18 / 1.12.
+
+Removing the extension lines changes no band by more than 5 %, and the ionization and core
+temperature are unchanged (12.03 kK against 12.06 kK in cell 34). On this twin the
+extension lines are not the cause of the UV excess or the faint blue. The median change per
+iteration falls from 0.15–0.19 to 0.10–0.14, still above the tolerance of 0.02.

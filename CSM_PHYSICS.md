@@ -2053,7 +2053,9 @@ twin had about 40 % too little Fe group (it lacked the decay 56Fe). With the cor
 the UV excess at 1000–1500 Å goes from 5.0x to 6.4x CMFGEN, and 3800–5500 Å stays 14–15 % faint
 (run F4, `Runs/iin_day20/D22SF4/README.md`). The ionization is unchanged: Fe and Co are 96–99 %
 doubly ionized from the core outward. The gap to CMFGEN is therefore not a composition effect.
-The A/B test without extension lines (`in_nltex_bbext = f`) on this twin is the next step.
+Without the extension lines (`in_nltex_bbext = f`, run F4NB), no band moves by more than 5 %
+(1000–1500 Å: 6.7x, 3800–5500 Å: 15 % faint). Unlike the dense-wind benchmark of §4.4, the
+extension lines are not the cause here.
 
 ## 5. Running
 
