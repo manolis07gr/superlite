@@ -18,7 +18,12 @@ if has atoms; then
   mkdir -p /home/user/dl/atom
   if [ ! -d /home/user/dl/atom/atomic/HE ]; then
     cd /home/user/dl/atom
-    curl -sS -f -m 3600 -O https://sites.pitt.edu/~hillier/cmfgen_files/atomic_data_21jun23.tar.gz
+# (resumed after a dropped connection: the 1 GB transfer often breaks off)
+    for try in 1 2 3 4 5 6 7 8; do
+      curl -sS -f -m 3600 -C - -O https://sites.pitt.edu/~hillier/cmfgen_files/atomic_data_21jun23.tar.gz \
+        && gzip -t atomic_data_21jun23.tar.gz 2> /dev/null && break
+      echo "atomic data: download interrupted (try $try), resuming"; sleep $((try * 10))
+    done
     tar xzf atomic_data_21jun23.tar.gz && rm -f atomic_data_21jun23.tar.gz
     [ -d atomic/HE ] || { echo "atomic data: expected /home/user/dl/atom/atomic/HE"; exit 1; }
   fi
@@ -30,6 +35,11 @@ if has atoms; then
 fi
 
 if has build; then
+# (a fresh container may have no Fortran compiler or MPI)
+  if ! command -v mpif90 > /dev/null || ! command -v gfortran > /dev/null; then
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      gfortran libopenmpi-dev openmpi-bin liblapack-dev libblas-dev > /dev/null
+  fi
   b=${SL_BUILD:-/home/user/sl_build/mpi6}; mkdir -p $b && cd $b
   cmake -DUSE_MPI=ON -DUSE_OPENMP=OFF -DCMAKE_BUILD_TYPE=Release "$top" > cmake.log
   make -j4 superlite > make.log 2>&1 || { tail -30 make.log; exit 1; }

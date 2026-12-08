@@ -128,7 +128,7 @@ macro-atom are `nltextrmod.f90`; `GAS/nlteh_gas_update.f90` is
 | `in_nltex_ovlz` (default 0: all pairs) | Overlapping lines only in the pairs with a line of an element up to this Z; 2 keeps the pairs with an H or He line (Lyβ and O I 1025.76 Å, the Bowen pumping of O I 8446 Å; He II Lyα and O III 303.80 Å). In the slow, dense CSM of the IIn models all 903 546 pairs within 150 km/s made the NLTE iteration swing between iterations: the metal blends couple the populations of each cell to the noisy Monte Carlo incident intensities of many partners (A4 from the same state, median largest change 672, 21, 411, 18, 60; with the pairs of the lowest five levels, `in_nltex_ovllmax` 5, 11 582 pairs: 11, 4.4, 4.8). With the 9 384 pairs of H and He the iteration runs as without the overlap (A7: 4.2, 0.70 against 4.2, 0.74; A4: 11.4, 14.9, 1.9 against 10.5, 14.3, 1.2), and an A4 iteration takes 4–5 min instead of 20 on 4 ranks. `Runs/iin_day20` uses 2. | `nltexmod.f90` (`nx_ovl_init`) |
 | `in_nltex_ovlsame` (default f) | With `in_nltex_ovlz` > 0, also the overlapping pairs of lines of one element (exchange implicit in its rate matrix). Why the pairs of two metals fail: in A7's cells with the radiation field of the run held fixed (`cell_jtest`, `SL_UNIQ`: the solution from the saved state, from LTE and again from itself) the statistical equilibrium with all 903 546 pairs stops at its iteration limit in 6 of 7 cells, and the three solutions differ by factors of 2 to 10⁴ (cell 15: 1.2 from LTE, 130 from itself after 3000 iterations); rebuilding the zones only at the first iteration does not help (0.8–6). With the pairs of H and He only it converges (cell 55: 37 iterations, 3×10⁻⁶ between the solutions); with the pairs of one element near the saved state it is stable (a solution from itself within 0.2–0.5 %), slow from LTE. The solution goes element after element, and lines of two metals that absorb each other's photons couple the elements through terms lagged by one element step. In A7 (sn3 atoms, H/He and same-element pairs, 564 592 pairs, eight iterations) the median largest change falls as with the pairs of H and He alone: 4.2, 0.77, 0.93, 0.52, 0.51, 0.33, 0.27 (H/He only 4.2, 0.67, 0.78, 0.45, 0.36, ...). The NLTE solution now reports the cells at its iteration limit. `Runs/iin_day20` uses it. What breaks the solution with the pairs of two metals (`cell_jtest`, `SL_TRACE`): the zones' pair probabilities P are made from the populations of their making, every tenth iteration, while the rates take the depths of the moment; when a partner's depth falls between two remakes the stale P over its depth of the moment drives the populations negative (clipped, the largest change stuck at 1), and each remake makes a burst (changes of 10²–10³ at iterations 10, 20, ...). Zones remade at every iteration (`nx_ovl_every` 1) hold a solution to 1–3 % from itself (cell 15: 130 with 10), but cost 0.8 s per remake and cell; scaling P to the absorber's depth of the moment between remakes, P r/(1 + P(r − 1)), made it worse (changes of 10⁷–10¹⁰): the exchange between two elements needs an implicit, simultaneous solution of the coupled elements. That is `nx_ovl_impl` (off): each element's system and the exchange between the lines of two elements, written without the division by the absorber's depth (net rate l_k → u_k = B_lu(k)/(F_k n_b) P(j,k) [K_j S_j − K_j J_zone], linear in the populations of j), in one block system solved by restarted GMRES with the element LUs as preconditioner (≈35 Krylov steps per iteration in A7). It keeps `test_overlap` (LTE limit identical, Bowen pumping of O I 3d ³D within 0.5 %) and shrinks the bursts at the zone remakes from 10²–10³ to 10–50, but the solution with all pairs is still not unique: cell 15 re-solved from itself moves by 25 % (by a factor of 220 with the zones remade at every iteration), cell 55 converges from itself (to 3×10⁻⁴ with zones every iteration) but from LTE ends elsewhere. With consistent zones and the coupled solution the pairs of two metals still give no single solution in these cells, so the Sobolev zones of strong blends of two elements appear to admit several or no stable solutions of the statistical equilibrium; the kit keeps the pairs with H or He and of one element. In the slow cells the static Doppler profiles of the transport (`in_nltex_dopmc`) already let the metal lines of two elements absorb each other's photons in the Monte Carlo. | `nltexmod.f90` (`nx_ovl_init`) |
 | `in_nltex_init` | Warm start: the `output.nltex_state` (written after every iteration, so a run that stops can be continued) of a run on the same structure and model atoms (populations, and T_e with `in_tesolve`, matched by exterior mass as `in_nltex_prev`), and its Monte Carlo radiation field, `output.nltex_jmc` next to it (the J of the groups, averaged over this run's groups, and the incident J of the lines; written with the state). The first iteration keeps the populations instead of solving with J = B(T_R) and makes its macro-atom tables with the saved J, so it is an iteration of the saved state: a rerun with other output settings (formal integral, its line profiles) needs one iteration. Without the J file (runs before it existed) the first iteration's tables have J = B(T_R) and no line incident intensity: the line re-emission of its transport differs and its Monte Carlo J is not that of the state (the Hα electron-scattering wings of a formal integral with it were a third to a half of the converged ones); do not average it into the formal integral. `in_nltex_hold` (diagnostic) keeps the saved populations in every iteration, without statistical equilibrium: the transport and the formal integral on given populations, e.g. those of a CMFGEN model (`Tools/cmfgen2superlite_state.py`: the levels of its POP files summed into the super-levels of SuperLite atoms converted from the same data, averaged over each cell between CMFGEN's depths). That separates the radiative transfer from the rate equations (§4.4). | `nltextrmod.f90` (`nxt_read_init`, `nxt_read_jmc`, `nxt_write_jmc`, `nxt_gas_solve`, `nxt_hold`), `superlite.f90`, `Tools/cmfgen2superlite_state.py` |
-| `in_fi`, `in_fi_wl1`, `in_fi_wl2`, `in_fi_dv`, `in_fi_npc`, `in_fi_navg`, `in_fi_doppler`, `in_fi_nes`, `in_fi_nesdv`, `in_fi_only` | Formal integral of the emergent spectrum after the last iteration, as CMFGEN's `cmf_flux`: noise-free line profiles at the spacing `in_fi_dv` [km/s] between `in_fi_wl1` and `in_fi_wl2` [cm] (`output.fi_spectrum`: λ [Å], L_λ, L_ν). The observer-frame invariant I/ν³ is integrated along rays of impact parameter p through the spherical grid, with the comoving source functions of the last iteration (first order in v/c). Continuum: absorption and thermal emission of the LTE opacities, the recombination emissivity of the NLTE levels, electron scattering of the Monte Carlo J redistributed by the thermal electrons with the angle-averaged kernel of Thomson scattering (isotropic, or dipole with `in_trn_thm_aniso`), the scattering part of the LTE expansion opacity. The Monte Carlo noise of J is that of the scattering emissivity, so of the continuum where electron scattering dominates (≈ 3 % per 100 km/s group with 2¹⁸ packets): `in_fi_navg` averages J over the last iterations of a converged model. NLTE lines: the source function of the level populations (complete redistribution) with Doppler profiles, the thermal width of the ion and the microturbulence of `in_nltex_vturb` (`in_fi_doppler`, default): opacity K/(√π v_D) e^(−x²) per unit length, which gives the Sobolev depth K/\|Q(μ)\| where the flow crosses the profile quickly and, in a slow flow, the depth along the path through the profile (the narrow P-Cygni absorption of a coasting wind, §4.4); a line whose profile a ray crosses within a tenth of the cell width is a point resonance there (fast flows: supernova ejecta, at the cost of the Sobolev integral); with `in_fi_doppler = f` Sobolev resonances wherever the comoving frequency crosses a line. With `in_nltex_vturb` also the electron scattering of the photons trapped in the lines (above), added where they are scattered first. `in_fi_nes` > 0 (with the Doppler profiles) iterates the electron scattering instead, as CMFGEN's `cmf_flux`: the comoving J of each cell on the grid of the spectrum (extended by the kernel and the flow) starts from the Monte Carlo J; each pass integrates the rays of all frequencies with the scattering emissivity of the previous J and tallies the new J along them (parallel rays sample every direction of a spherical shell: J = V⁻¹ Σ_p 2πp dp ∫ I dz, core rays also behind the inner boundary, with V the volume the rays sample, Σ_p 2πp dp times their chords in the cell, so that a uniform I gives J = I: the shell volume differs from it by 0.2–7 %, by 70 % in a thin innermost cell, an excess the scattering amplifies pass by pass). Inside a line J approaches its source function, so the trapped photons and their further scatterings through the flow (with its Doppler shifts) are in J, and the scattering emissivity has no Monte Carlo noise; the trapped-photon terms above are then left out. Each pass costs a formal integral; Ng's extrapolation every third pass; 12 passes converge the H/He IIn wind (τ_es ≈ 5) to 0.07 % of L and 0.05 % of the J of any cell per pass. `output.fi_jes`: per cell the frequency-integrated J of the last pass over the Monte Carlo J. `in_fi_nesdv` [km/s] runs the J and the rays of all passes but the last two on a coarser grid (the scattering emissivity is smooth over the electron kernel) and the last two on the grid of the spectrum: the cost of 10 passes falls by the ratio of the spacings. H/He benchmark with 60 km/s against 20 km/s: L and the continuum within 0.1 %, line cores unchanged, the electron-scattering wings of Hα and Hβ within 5 % (±0.25 Å per bin) — in the slow inner wind a ray samples one comoving frequency, so a coarse grid of rays samples the line cores unevenly, and the wing J of the coarse passes converges too slowly for the last two to correct it: for exploration, not for final spectra. `in_fi_only` computes only the formal integral of the saved state and Monte Carlo J of `in_nltex_init` (no transport; one iteration): a rerun with other spectrum settings, as CMFGEN's `cmf_flux` after a model. Rays through the inner boundary (`in_fi_npc`, uniform in p²) start with the Monte Carlo J of the innermost cell; two per cell outside. L_ν = 8π² ∫ I p dp; the frequencies are shared among the MPI ranks. Line wavelengths are in air above 2000 Å (row 9 of §1), so a CMFGEN observer spectrum (c/ν: vacuum) must be converted to air before profiles are compared (83 km/s at Hα). | `formalmod.f90` |
+| `in_fi`, `in_fi_wl1`, `in_fi_wl2`, `in_fi_dv`, `in_fi_npc`, `in_fi_navg`, `in_fi_doppler`, `in_fi_nes`, `in_fi_nesdv`, `in_fi_only`, `in_fi_lgrid`, `in_fi_ldv`, `in_fi_lcut` | Formal integral of the emergent spectrum after the last iteration, as CMFGEN's `cmf_flux`: noise-free line profiles at the spacing `in_fi_dv` [km/s] between `in_fi_wl1` and `in_fi_wl2` [cm] (`output.fi_spectrum`: λ [Å], L_λ, L_ν). The observer-frame invariant I/ν³ is integrated along rays of impact parameter p through the spherical grid, with the comoving source functions of the last iteration (first order in v/c). Continuum: absorption and thermal emission of the LTE opacities, the recombination emissivity of the NLTE levels, electron scattering of the Monte Carlo J redistributed by the thermal electrons with the angle-averaged kernel of Thomson scattering (isotropic, or dipole with `in_trn_thm_aniso`), the scattering part of the LTE expansion opacity. The Monte Carlo noise of J is that of the scattering emissivity, so of the continuum where electron scattering dominates (≈ 3 % per 100 km/s group with 2¹⁸ packets): `in_fi_navg` averages J over the last iterations of a converged model. NLTE lines: the source function of the level populations (complete redistribution) with Doppler profiles, the thermal width of the ion and the microturbulence of `in_nltex_vturb` (`in_fi_doppler`, default): opacity K/(√π v_D) e^(−x²) per unit length, which gives the Sobolev depth K/\|Q(μ)\| where the flow crosses the profile quickly and, in a slow flow, the depth along the path through the profile (the narrow P-Cygni absorption of a coasting wind, §4.4); a line whose profile a ray crosses within a tenth of the cell width is a point resonance there (fast flows: supernova ejecta, at the cost of the Sobolev integral); with `in_fi_doppler = f` Sobolev resonances wherever the comoving frequency crosses a line. With `in_nltex_vturb` also the electron scattering of the photons trapped in the lines (above), added where they are scattered first. `in_fi_nes` > 0 (with the Doppler profiles) iterates the electron scattering instead, as CMFGEN's `cmf_flux`: the comoving J of each cell on the grid of the spectrum (extended by the kernel and the flow) starts from the Monte Carlo J; each pass integrates the rays of all frequencies with the scattering emissivity of the previous J and tallies the new J along them (parallel rays sample every direction of a spherical shell: J = V⁻¹ Σ_p 2πp dp ∫ I dz, core rays also behind the inner boundary, with V the volume the rays sample, Σ_p 2πp dp times their chords in the cell, so that a uniform I gives J = I: the shell volume differs from it by 0.2–7 %, by 70 % in a thin innermost cell, an excess the scattering amplifies pass by pass). Inside a line J approaches its source function, so the trapped photons and their further scatterings through the flow (with its Doppler shifts) are in J, and the scattering emissivity has no Monte Carlo noise; the trapped-photon terms above are then left out. Each pass costs a formal integral; Ng's extrapolation every third pass; 12 passes converge the H/He IIn wind (τ_es ≈ 5) to 0.07 % of L and 0.05 % of the J of any cell per pass. `output.fi_jes`: per cell the frequency-integrated J of the last pass over the Monte Carlo J. `in_fi_nesdv` [km/s] runs the J and the rays of all passes but the last two on a coarser grid (the scattering emissivity is smooth over the electron kernel) and the last two on the grid of the spectrum: the cost of 10 passes falls by the ratio of the spacings. H/He benchmark with 60 km/s against 20 km/s: L and the continuum within 0.1 %, line cores unchanged, the electron-scattering wings of Hα and Hβ within 5 % (±0.25 Å per bin) — in the slow inner wind a ray samples one comoving frequency, so a coarse grid of rays samples the line cores unevenly, and the wing J of the coarse passes converges too slowly for the last two to correct it: for exploration, not for final spectra. `in_fi_only` computes only the formal integral of the saved state and Monte Carlo J of `in_nltex_init` (no transport; one iteration): a rerun with other spectrum settings, as CMFGEN's `cmf_flux` after a model. Rays through the inner boundary (`in_fi_npc`, uniform in p²) start with the Monte Carlo J of the innermost cell; two per cell outside. L_ν = 8π² ∫ I p dp; the frequencies are shared among the MPI ranks. Line wavelengths are in air above 2000 Å (row 9 of §1), so a CMFGEN observer spectrum (c/ν: vacuum) must be converted to air before profiles are compared (83 km/s at Hα). Speed (§4.8): with `in_fi_lgrid` (default) the NLTE lines of the Doppler profiles are summed once per cell on a comoving frequency grid of spacing `in_fi_ldv` [km/s] (0, default: a sixth of the smallest Doppler width), opacity and emissivity piecewise linear along the rays, consecutive pieces one step while their optical depth stays below 10⁻³ (not in the J mode of `in_nltex_fij`, which keeps each line's profile); `in_fi_lgrid = f` integrates each line's profile along each ray as before. `in_fi_lcut` (10⁻⁶; 0: all lines) leaves out a line in a cell where its opacity at the line centre over the continuum's, times its source function over the continuum's if larger, is below it (lines active elsewhere, absent there). The output line `formal integral: time [s]` gives the wall-clock time of the stages. | `formalmod.f90` |
 | `in_nltex_prev`, `in_nltex_dtprev` (with `lumg`) | Time-dependent statistical equilibrium of the NLTE elements over a sequence of models (Dessart & Hillier 2008, CMFGEN's time-dependent terms). Each model writes the populations of all states per cell (`output.nltex_state`). A later model reads them, matched by exterior mass, which is Lagrangian when both models end at the same mass shell, and solves dx/dt = M x per element as a backward-Euler step over dt: (M − 1/dt) x = −x_prev/dt, with particle conservation exact. Recombination therefore lags behind a falling radiation field, and ionization behind a rising one. The change of ionization and excitation energy, Σ n_el ε_s (x_prev − x)/dt, is part of the cell's injected energy, since the hydro L(r) contains what the gas releases. The macro-atom emits it, activated in the states that empty, so the stored ionization comes out as recombination lines and continua (the Hα of SNe II on the plateau). It is added where it exceeds the injected energy, and taken from that energy where the gas ionizes; the thermal pool heats only on the rest. | `nltexmod.f90`, `nltextrmod.f90`, `SOURCE/sourceenergy.f90`, `SOURCE/interior_source.f90`, `GAS/te_update.f90` |
 
 Validation (`Tests/unit/run_tests.sh` with `SL_ATOMS` = the converted atoms):
@@ -1888,7 +1888,128 @@ against CMFGEN's at 1.5×10¹² cm (inner wind) and 1.2×10¹³–10¹⁴ cm (ou
   0.55 against 0.50 at 1.2×10¹³ cm; O III, C IV, N V, O V, Ca IV within
   25 % of before.
 
-### 4.8 Stratified Ibn twin D22SCoNi: what keeps the shell's iron doubly ionized
+### 4.8 Speed of the formal integral (`in_fi_lgrid`, `in_fi_lcut`)
+
+A full model of the stratified Ibn twin (`D22SCoNi`, 80 cells, 2¹⁸
+packets) took about 4 h, most of it the formal integral after the last
+iteration (96 570 frequencies at 10 km/s over 1000–25000 Å, 180 rays). The
+time of each stage is now in the log (`formal integral: time [s] setup,
+trapped e.s., tables, rays, passes, rest`). Profiled with `perf` on a
+formal integral of the saved state (`in_fi_only`), the rays took all of it,
+and in the rays the Doppler profiles of the lines (`substep_dop`): every
+line within ±4.5 v_D of a substep, at every frequency, integrated along
+the ray in pieces of at most half a Doppler width with exact erf integrals
+(1300–1302 Å, rank 0: 0.76 M substeps with lines, 24 lines each, 12.5
+pieces, 21 lines in each piece: 2×10⁸ erf evaluations).
+
+* **Exact changes** (bit-identical spectra, 1200–1400 Å): the geometry of
+  each ray (its substeps, ν_cmf/ν at their ends) once rather than for
+  every frequency; K, S/ν³ and the element of the active lines per cell
+  in the order of wavelength (the lookups had jumped through the atom
+  arrays for each line of each substep); lookup tables for the line and
+  group searches; the profiles a substep enters kept in order of entry and
+  the ones it is in (instead of a loop over all its lines for each piece),
+  the erf at the start of a piece taken from the end of the previous one;
+  `trapped_es` and `rescat` with the cells shared out among the ranks and
+  the exponentials tabulated; one exp per step of the integration.
+  Together 1.7× (850 → 506 s on 3 ranks).
+* **`in_fi_lcut`** (10⁻⁶): 63 % of the erf evaluations were of lines with
+  a Sobolev depth below 10⁻¹² in that cell (85 % below 10⁻⁸): lines
+  active somewhere in the grid (τ > 10⁻⁴) but absent where the ray is. A
+  line is left out of a cell where its opacity at the line centre over the
+  continuum's, times its source function over the continuum's (the larger
+  of J and the continuum emissivity over opacity) if larger, is below
+  `in_fi_lcut`: 34 % of the line–cell pairs of 1200–1400 Å, 38 % of
+  1000–25000 Å. 1200–1400 Å: 506 → 292 s; largest change of the smoothed
+  (R = 600) spectrum 1.2×10⁻⁴.
+* **`in_fi_lgrid`** (default): the lines on a comoving frequency grid per
+  cell, as CMFGEN's `cmf_flux` puts them on its comoving grid: the sum of
+  K/(√π v_D) e^(−x²) (|x| < 4.5) of all lines, and of the same times
+  S/ν³, at the points ln ν = l₀ + k h, h = min v_D/6 (2.0 km/s for the
+  metal-rich twins, 3.3 km/s for the H-rich IIn model: 5×10⁵ points per
+  cell over 1000–25000 Å, 330 MB per rank). Along a substep ν_cmf is
+  linear, so the line opacity and emissivity are linear between the
+  points it crosses and their mean over each piece is exact; continuum and
+  lines share the source function within a piece as before. Consecutive
+  pieces form one step of the integration while their optical depth stays
+  below 10⁻³ (to first order in the depth the same intensity; in the
+  electron-scattering passes also within a point of the J grid, so the J
+  tallies stay in place). The cost of a substep no longer grows with the
+  number of overlapping lines: 25 grid points of 2 km/s per 50 km/s
+  substep against 12 pieces × 21 erf. The J mode of the rates
+  (`in_nltex_fij`, 5–912 Å, 2.6×10⁶ points per cell) keeps each line's
+  profile (with the tables and `in_fi_lcut`); a grid larger than 1.5 GB per
+  rank falls back to it as well.
+
+Time and agreement against the original code on the same state and Monte
+Carlo J (`in_fi_only`, `Tools/fi_compare.py`: band luminosities, peak and
+peak/continuum of the strongest emission peaks of the R = 600 spectrum,
+the R = 600 spectra pixel by pixel):
+
+| model, range [Å] | formal integral | ranks | original [s] | now [s] | bands, test/orig. | strongest peaks (peak, peak/cont.), largest deviation | R = 600 pixels: largest, 99 % |
+|---|---|---|---|---|---|---|---|
+| D22SCoNi, 1000–25000 | single | 3 | 8012 | 345 (23×) | 0.99956 (2700–2900) … 0.99999; total 0.99989 | −0.21 % (He I 10830; 20 peaks) | 1.0 % (1000–1500), 0.15 % |
+| D22SCoNi, 1200–1400 | single | 3 / 1 | 790 / – | – / 60 (40× in CPU) | 0.99986 | −0.18 % | 0.25 %, 0.22 % |
+| D22SCoNi, 5600–6000 | single | 1 | 133 | 23 (5.8×) | 0.99973 | −0.12 % (He I 5876) | 0.16 %, 0.16 % |
+| D16A20H (IIn), 3500–10000 | single | 3 | 491 | 224 (2.2×) | 0.99988 … 1.00002 | +0.05 % | 0.29 %, 0.12 % |
+| D16A20H, 6000–7200 | 12 passes (60 km/s, `in_fi_nestol` 10⁻³) | 3 | 708 | 265 (2.7×) | 0.99767, 0.99918 | Hα −0.42 % | 1.3 %, 1.3 % |
+| D22U12N (Icn), 1650–1850 | single | 1 | 3365 | 40 (85×) | 1.00144 | +0.17 % | 0.45 %, 0.44 % |
+| D22U12N, 7000–7400 | single | 1 | 128 | 18 (7×) | 0.99986 | −0.05 % (C II 7236) | 0.055 %, 0.054 % |
+| D22U12N, 1000–25000 | single | 1 | – | 1017 | | | |
+
+(original: the run's time less that of the same run with the new code
+outside the formal integral; the states are one warm-start iteration from
+the committed `init/` states.) The full stratified Ibn model (10
+iterations of 4–5 min and the spectrum) now takes under 1 h instead of
+about 4 h. The metal-rich models gain most: the cost no longer grows with
+the line density (UV 40–85×); the H-rich IIn model, with few lines, 2–3×.
+
+The largest deviation, in the 12-pass IIn spectrum, is not the grid's
+resolution (a grid of 1 km/s instead of 3.3 gives the same) and not the
+step merging or `in_fi_lcut` (unchanged without either): the original
+integrates a line whose profile a ray crosses within a tenth of the cell
+width as a Sobolev point resonance, the grid resolves every profile. The
+original path with the point resonances switched off agrees with the grid
+to 0.05 % in every pixel (Hα peak 0.04 %); the passes carry the
+difference of the point resonances into the scattering J (single shot:
+Hα −0.02 %).
+
+Two further checks at the native resolution of the spectrum (10 km/s, not
+smoothed):
+
+* Hα of the IIn model, 6450–6650 Å: single shot largest deviation 0.30 %
+  (line peak; 99 % of pixels 0.11 %); the narrow absorption of the CSM
+  (−190…−130 km/s in this state) to 0.1 %. With the 12 passes the whole
+  window is 0.6 % lower (rms 0.8 %, largest 1.4 % in the continuum at
+  6519 Å) and the notch keeps its depth (0.14 %): the point-resonance
+  difference above, carried by the passes into the continuum; grid against
+  the original without point resonances 0.21 % at most. The grid spacing is
+  a sixth of the smallest Doppler width of any element in any cell, so it
+  holds in the coldest CSM cell by construction (here 20 km/s: the
+  microturbulence dominates the thermal widths; without it the spacing
+  falls to a sixth of the thermal width of Fe and the 1.5 GB limit sends
+  the integral back to each line's profile).
+* D22SCoNi 1000–1500 Å: band 0.99991; native pixels rms 0.13 %, 99 %
+  0.31 %, largest 2.6 % in the trough at 1184 Å (flux 0.18 of the band's
+  median; 1.0 % at R = 600, the only place above 0.5 %, 0.4 % of the
+  pixels); in the brightest peak (1327–1328 Å, 20 times the median, ±10 %
+  structure from pixel to pixel) single pixels differ by up to 1.2 %, the
+  peak at R = 600 by 0.12 %.
+
+The J mode of the rates (`in_nltex_fij`, 5–912 Å at 300 km/s, 3 passes)
+takes 158 s of a 4-minute D22SCoNi iteration and gains little (241 → 237 s
+for the iteration outside the transport): it keeps each line's profile
+(the grid of its band would need 1.7 GB per rank). A coarser or sparse
+grid there is the next step.
+
+The deviations are those of the profile quadrature (the original
+integrates each profile in pieces of half a Doppler width; the grid at a
+sixth, linear between points) and of `in_fi_lcut`; neither is noise: the
+spectrum is the same for any number of ranks. `in_fi_lgrid = f,
+in_fi_lcut = 0` gives the original algorithm (with the exact speed-ups
+above).
+
+### 4.9 Stratified Ibn twin D22SCoNi: what keeps the shell's iron doubly ionized
 
 (`Runs/iin_day20/D22SCoNi/README.md`, branch csm-ibn.) The twin's deposition is CMFGEN's (Dessart
 et al. 2022 Fig. 7: a Gaussian of 50 km/s per unit volume). Fe II, Co II and Ni II are photoionized by
