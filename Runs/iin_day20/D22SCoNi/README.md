@@ -86,3 +86,21 @@ stable: optical bands within 1 % and 1000-1500 A at 4.2-4.4 over the four iterat
 saves two of the three EUV formal-solution passes (about 3.6 min per iteration; passes 2 and 3 changed J
 by 5e-3 and 9e-5). The 2 % tolerance on states above 1e-4 is not reachable with Monte Carlo estimators of
 this size; the spectra are converged to a few per cent.
+
+**Ten more iterations (run L, from the state above).** 2^20 packets, `in_nltex_javg = in_nltex_jbavg = 0.7`,
+`in_nltex_fijnes = 1`, `in_nltex_tolmin = 1d-2` (new: the state threshold of the convergence test;
+default 1e-4 as before); about 9 minutes per iteration. The logged median undamped change over the states
+above 1e-2 of their element: 0.106, 0.043, 0.042, 0.069, 0.075, 0.047, 0.035, 0.038, ... (2 % is not reached).
+Ion fractions above 1e-2 move by a median 2-5 % per iteration with no sign alternation (2 of 2399
+ions alternate): a slow, coherent relaxation (He-layer Si II 0.387 -> 0.344 over three iterations), not
+Monte Carlo noise; the J averaging (weight 0.7: a memory of about three iterations) damps the noise but
+also slows that relaxation. The damping weights are 0.7-0.9. Spectrum (Monte Carlo, SuperLite / CMFGEN):
+the optical bands stay within 1 % over the eight iterations (4000-5500 A 0.804 -> 0.801, 5500-8000
+0.953 -> 0.947); 1000-1500 A still rises about 1 % per iteration (4.27 -> 4.57), 1500-2000 A 2.03 -> 2.09.
+
+**Fe II ionization audit** (`Tools/ibn/fe2_ionization_audit.py`, run C's J and populations). He layer
+(cell 40, 7.5 kK): 75 % of the Fe II photoionization is from the a6D ground and a4F terms (edges
+766-785 A); the ground is ionized by He I 584 A photons (58 % in its group, ~25 % more from them
+redshifted into 586-594 A): the trapped He I resonance photons are destroyed by photoionizing the trace
+metals. Core (cell 34, 12.2 kK): a broad 735-850 A field at about 3 % of B(T), peaking in the groups of
+Ne I 736/744 A, ionizes a4F, a4P and a2G.
