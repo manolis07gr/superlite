@@ -49,6 +49,14 @@ module formalmod
   integer,parameter :: nkt = 350
   real*8,parameter :: ukmax = 7d0
   real*8 :: ktab(0:nkt)
+!-- (the extent of a Doppler profile in units of the Doppler width)
+  real*8,parameter :: xpmaxg = 4.5d0
+!-- (in_fi_lgrid: the optical depth up to which consecutive pieces of a
+!-- substep are one step of the integration)
+  real*8,parameter :: dtmerge = 1d-3
+!-- (the emissivity of the grid in single precision: S/nu^3 ~ 1e-47 in cgs,
+!-- stored times egs)
+  real*8,parameter :: egs = 1d45
 !
 contains
 !
@@ -58,7 +66,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
   use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates,nxt_fhot
-  use inputparmod, only:in_fi_hotscale,in_fi_escale
+  use inputparmod, only:in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv
   use nlteatommod, only:nxa_nel,nxa_nlin,nxa_lnu,nxa_lel
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
@@ -85,8 +93,48 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   real*8,allocatable :: vdc(:,:),vdmax(:),jfi(:,:),jnw(:,:),etj(:,:),vol(:),jold(:,:),jmc0(:,:),lnj(:)
   real*4,allocatable :: etr(:,:)
   logical :: ldop,lj,ldep,lfine,lswitch
+!-- (speed: the geometry of every ray, which does not depend on the
+!-- frequency, once: per substep its cell, ends, the factors nu_cmf/nu at
+!-- its ends and dv/dr; rg_off(j)+1..rg_off(j+1) the substeps of ray j, of
+!-- which the first rg_nbk(j) (core rays) are behind the inner boundary)
+  integer,allocatable :: rg_off(:),rg_nbk(:),rg_c(:)
+  real*8,allocatable :: rg_za(:),rg_zb(:),rg_fa(:),rg_fb(:),rg_dvdr(:),rg_mu(:)
+!-- (and the active lines lt_j1..lt_j2 per cell in the order of
+!-- wavelength: K, the source function over nu^3, the element; contiguous
+!-- in the line index where the original lookups jumped through the atoms)
+  integer :: lt_j1,lt_j2
+  real*8,allocatable :: lt_kq(:,:),lt_sl(:,:)
+  integer,allocatable :: lt_el(:)
+!-- (in_fi_lgrid: the line opacity [1/cm] and
+!-- emissivity (opacity times S/nu^3) per cell at the comoving ln(nu) =
+!-- lg_l0 + k lg_h, k = 0..lg_n)
+  logical :: lg_on
+  integer :: lg_n
+  real*8 :: lg_l0,lg_h
+  real*4,allocatable :: lg_chi(:,:),lg_eta(:,:)
+!-- (a lookup table of the first active line at or above a wavelength,
+!-- uniform in ln(wavelength), for lineidx)
+  integer,parameter :: nlk = 2**18
+  integer :: lk_idx(0:nlk+1)
+  real*8 :: lk_l0,lk_dl
+  logical :: lk_on
+!-- (and of the group of a wavelength, for groupof: gk_idx(b) the group of
+!-- exp(gk_l0 + b gk_dl))
+  integer,parameter :: ngk = 2**16
+  integer :: gk_idx(0:ngk+1)
+  real*8 :: gk_l0,gk_dl
+  logical :: gk_on
+!-- (wall-clock time per stage, written by rank 0)
+  real*8 :: tm0,tm1,tmst(6)
+  integer*8 :: icnt,irate
 !
   ng = grp_ng
+  lk_on = .false.
+  lg_on = .false.
+  gk_on = .false.
+  tmst = 0d0
+  call grouptable
+  tm0 = wtime()
 !-- Doppler widths of the lines per element and cell: thermal and the
 !-- microturbulence
   ldop = .false.
@@ -170,6 +218,9 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
 !-- the trapped photons' scattering is already in the emissivity; adding
 !-- n_u A bes again counted it twice, 25 L_bol of gross emission in the
 !-- dense shell of the IIn model A)
+  tm1 = wtime()
+  tmst(1) = tmst(1) + tm1 - tm0
+  tm0 = tm1
   if(nxt_estrap .and. .not.lj) then
      nt = int((log(cc/wl1) + lext - lt0)/dlt) + 2
      allocate(etr(nt,ncell))
@@ -177,6 +228,9 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
 !-- (with nxt_esrates the iterations emit these photons, and their further
 !-- scattering is in the electron scattering of the Monte Carlo J)
      if(.not.nxt_esrates) call rescat(etr)
+     tm1 = wtime()
+     tmst(2) = tmst(2) + tm1 - tm0
+     tm0 = tm1
 !-- (its luminosity in the table: 4 pi Int eta dnu dV)
      if(lmpi0) then
         x = 0d0
@@ -208,16 +262,28 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
      endif
   enddo
   wp(1) = wp(1) + 0.5d0*p(1)*p(1)
+!-- (speed: the ray geometry and the line tables, once)
+  call raygeom
+  x = 2d0*lext + 2d0*max(dln,1d-4)
+  if(present(nesdv)) x = x + 2d0*nesdv*1d5/cc
+  x = x + 10d0*maxval(vdmax)/cc + 1d-2
+  call linetables(wl1*exp(-x),wl2*exp(x))
+  tm1 = wtime()
+  tmst(3) = tmst(3) + tm1 - tm0
+  tm0 = tm1
 !-- the frequencies of this rank
   lnu = 0d0
   if(.not.lj) then
      do i=impi+1,nnu,nmpi
         lnu0 = 0d0
         do j=1,np
-           lnu0 = lnu0 + wp(j)*ray(p(j),cc/wl(i))
+           lnu0 = lnu0 + wp(j)*ray(j,cc/wl(i))
         enddo
         lnu(i) = 8d0*pi*pi*lnu0
      enddo
+     tm1 = wtime()
+     tmst(4) = tmst(4) + tm1 - tm0
+     tm0 = tm1
   else
 !-- electron scattering with the J of the formal solution (as CMFGEN's
 !-- cmf_flux): comoving J per cell on the grid of the spectrum, extended by
@@ -280,11 +346,14 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
            lnu0 = 0d0
            do j=1,np
               wdep = 2d0*pi*wp(j)
-              lnu0 = lnu0 + wp(j)*ray(p(j),exp(lj0 + (jj-1)*dlj))
+              lnu0 = lnu0 + wp(j)*ray(j,exp(lj0 + (jj-1)*dlj))
            enddo
            lnj(jj) = 8d0*pi*pi*lnu0
         enddo
         ldep = .false.
+        tm1 = wtime()
+        tmst(5) = tmst(5) + tm1 - tm0
+        tm0 = tm1
         call allreduce_sum(nj*ncell,jnw)
         call allreduce_sum(nj,lnj)
         dmax = 0d0
@@ -384,6 +453,10 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
      deallocate(jfi,jnw,etj,vol,jold,jmc0,lnj)
   endif
   if(.not.lj) call allreduce_sum(nnu,lnu)
+  tm1 = wtime()
+  tmst(6) = tmst(6) + tm1 - tm0
+  if(lmpi0) write(6,'(1x,a,6f10.1)') 'formal integral: time [s] setup, trapped e.s., tables, rays, passes, rest', &
+       tmst
 !-- L_lambda [erg/s/A]
   if(lmpi0 .and. .not.present(jgout)) then
      open(4,file='output.fi_spectrum',status='replace')
@@ -398,6 +471,9 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   endif
   deallocate(wl,lnu,chi,eta,lng,p,wp,etes,jgx,vdc,vdmax)
   if(allocated(etr)) deallocate(etr)
+  deallocate(rg_off,rg_nbk,rg_c,rg_za,rg_zb,rg_fa,rg_fb,rg_dvdr,rg_mu)
+  if(allocated(lt_kq)) deallocate(lt_kq,lt_sl,lt_el)
+  if(allocated(lg_chi)) deallocate(lg_chi,lg_eta)
 !
 contains
 !
@@ -457,8 +533,16 @@ contains
     real*4,intent(out) :: et(nt,ncell)
     integer :: c,kl,iel,o,j0,j1,jj
     real*8 :: em,emax,sel,lk,ww,dk
+    real*8,allocatable :: ex(:),et8(:,:)
+!-- (speed: the frequencies of the bins once; the cells shared out among
+!-- the ranks, each cell's sum in the same order as before)
+    allocate(ex(nt))
+    do jj=1,nt
+       ex(jj) = exp(lt0 + (jj-1)*dlt)
+    enddo
     et = 0d0
     do c=1,ncell
+       if(mod(c-1,nmpi) /= impi) cycle
        sel = sqrt(2d0*kb/(me*tempinv(c)))/cc
        emax = 0d0
        do kl=1,nxa_nlin
@@ -476,67 +560,107 @@ contains
           j1 = min(nt,int((lk + ukmax*sel - lt0)/dlt) + 2)
           do jj=j0,j1
              dk = abs(lt0 + (jj-1)*dlt - lk)/sel
-             ww = esk(dk)/(sel*exp(lt0 + (jj-1)*dlt))
+             ww = esk(dk)/(sel*ex(jj))
              et(jj,c) = et(jj,c) + real(em*ww)
           enddo
        enddo
     enddo
+    allocate(et8(nt,ncell))
+    et8 = dble(et)
+    call allreduce_sum(nt*ncell,et8)
+    et = real(et8)
+    deallocate(ex,et8)
   end subroutine trapped_es
 !
-  real*8 function ray(pp,nu)
-!-- observer-frame intensity I_nu of the ray with impact parameter pp
-    real*8,intent(in) :: pp,nu
-    integer :: ie,ne
-    real*8 :: zs(2*ncell+2),ui
+  real*8 function ray(jr,nu)
+!-- observer-frame intensity I_nu of ray jr (impact parameter p(jr)), along
+!-- the substeps of raygeom
+    integer,intent(in) :: jr
+    real*8,intent(in) :: nu
+    integer :: is,i0
+    real*8 :: ui
     ui = 0d0
-!-- crossings with the shell edges, from the back to the front
-    ne = 0
-    if(pp < xarr(1)) then
+    i0 = rg_off(jr)
 !-- core ray: in a pass of the electron-scattering J also its part behind
 !-- the inner boundary, toward it (only tallied: those directions of J)
+    if(rg_mu(jr) > 0d0) then
        if(ldep) then
-          do ie=ncell+1,1,-1
-             ne = ne + 1
-             zs(ne) = -sqrt(xarr(ie)**2 - pp*pp)
+          do is=i0+1,i0+rg_nbk(jr)
+             call substep(ui,nu,p(jr),rg_c(is),rg_za(is),rg_zb(is),nu*rg_fa(is),nu*rg_fb(is),rg_dvdr(is))
           enddo
-          call segments(ui,pp,nu,zs,ne)
-          ui = 0d0
-          ne = 0
        endif
 !-- from the inner boundary on the observer's side
-       ne = 1
-       zs(1) = sqrt(xarr(1)**2 - pp*pp)
-       ui = core_i(zs(1)/xarr(1),nu)
-       do ie=2,ncell+1
-          ne = ne + 1
-          zs(ne) = sqrt(xarr(ie)**2 - pp*pp)
-       enddo
-    else
-       do ie=ncell+1,1,-1
-          if(xarr(ie) <= pp) exit
-          ne = ne + 1
-          zs(ne) = -sqrt(xarr(ie)**2 - pp*pp)
-       enddo
-       ne = ne + 1
-       zs(ne) = 0d0
-       do ie=1,ncell+1
-          if(xarr(ie) <= pp) cycle
-          ne = ne + 1
-          zs(ne) = sqrt(xarr(ie)**2 - pp*pp)
-       enddo
+       ui = core_i(rg_mu(jr),nu)
     endif
-    call segments(ui,pp,nu,zs,ne)
+    do is=i0+rg_nbk(jr)+1,rg_off(jr+1)
+       call substep(ui,nu,p(jr),rg_c(is),rg_za(is),rg_zb(is),nu*rg_fa(is),nu*rg_fb(is),rg_dvdr(is))
+    enddo
     ray = ui*nu**3
   end function ray
 !
-  subroutine segments(ui,pp,nu,zs,ne)
-!-- the intervals between the crossings zs (increasing z), each inside one
-!-- cell, in substeps by the change of the line-of-sight velocity (50 km/s)
-    real*8,intent(inout) :: ui
-    real*8,intent(in) :: pp,nu,zs(ne)
-    integer,intent(in) :: ne
+  subroutine raygeom
+!-- the substeps of every ray (as the integration used to find them anew
+!-- for each frequency): the crossings with the shell edges from the back
+!-- to the front, the intervals between them each inside one cell, in
+!-- substeps by the change of the line-of-sight velocity (50 km/s); nu_cmf
+!-- = nu fa (fb) at their ends
+    integer :: jr,ie,ne,ipass2,n,nbk
+    real*8 :: zs(2*ncell+2),pp
+    allocate(rg_off(np+1),rg_nbk(np),rg_mu(np))
+    do ipass2=1,2
+       n = 0
+       do jr=1,np
+          pp = p(jr)
+          if(ipass2 == 1) rg_off(jr) = n
+          rg_mu(jr) = -1d0
+          nbk = 0
+          ne = 0
+          if(pp < xarr(1)) then
+             do ie=ncell+1,1,-1
+                ne = ne + 1
+                zs(ne) = -sqrt(xarr(ie)**2 - pp*pp)
+             enddo
+             call segs(ipass2,pp,zs,ne,n)
+             nbk = n - rg_off(jr)
+             ne = 1
+             zs(1) = sqrt(xarr(1)**2 - pp*pp)
+             rg_mu(jr) = zs(1)/xarr(1)
+             do ie=2,ncell+1
+                ne = ne + 1
+                zs(ne) = sqrt(xarr(ie)**2 - pp*pp)
+             enddo
+          else
+             do ie=ncell+1,1,-1
+                if(xarr(ie) <= pp) exit
+                ne = ne + 1
+                zs(ne) = -sqrt(xarr(ie)**2 - pp*pp)
+             enddo
+             ne = ne + 1
+             zs(ne) = 0d0
+             do ie=1,ncell+1
+                if(xarr(ie) <= pp) cycle
+                ne = ne + 1
+                zs(ne) = sqrt(xarr(ie)**2 - pp*pp)
+             enddo
+          endif
+          call segs(ipass2,pp,zs,ne,n)
+          if(ipass2 == 1) rg_nbk(jr) = nbk
+       enddo
+       if(ipass2 == 1) then
+          rg_off(np+1) = n
+          allocate(rg_c(n),rg_za(n),rg_zb(n),rg_fa(n),rg_fb(n),rg_dvdr(n))
+       endif
+    enddo
+  end subroutine raygeom
+!
+  subroutine segs(ipass2,pp,zs,ne,n)
+!-- the substeps of the intervals between the crossings zs (increasing z):
+!-- counted (ipass2 = 1) or stored (2) after the n before them
+    integer,intent(in) :: ipass2,ne
+    real*8,intent(in) :: pp,zs(ne)
+    integer,intent(inout) :: n
     integer :: iz,c,ns,is
-    real*8 :: za,zb,zm,ra,rb,rm,dvdr,va,vb,nua,nub,vlos(2)
+    real*8 :: za,zb,zm,ra,rb,rm,dvdr,va,vb,vlos(2)
     do iz=1,ne-1
        za = zs(iz)
        zb = zs(iz+1)
@@ -551,16 +675,128 @@ contains
        vlos(2) = zb/max(rb,1d-300)*vel(c,rb)
        ns = max(2,min(200,int(abs(vlos(2)-vlos(1))/5d6)+1))
        do is=1,ns
+          n = n + 1
+          if(ipass2 == 1) cycle
           va = za + (zb-za)*(is-1)/dble(ns)
           vb = za + (zb-za)*is/dble(ns)
           ra = sqrt(pp*pp + va*va)
           rb = sqrt(pp*pp + vb*vb)
-          nua = nu*(1d0 - va/max(ra,1d-300)*vel(c,ra)/cc)
-          nub = nu*(1d0 - vb/max(rb,1d-300)*vel(c,rb)/cc)
-          call substep(ui,nu,pp,c,va,vb,nua,nub,dvdr)
+          rg_c(n) = c
+          rg_za(n) = va
+          rg_zb(n) = vb
+          rg_fa(n) = 1d0 - va/max(ra,1d-300)*vel(c,ra)/cc
+          rg_fb(n) = 1d0 - vb/max(rb,1d-300)*vel(c,rb)/cc
+          rg_dvdr(n) = dvdr
        enddo
     enddo
-  end subroutine segments
+  end subroutine segs
+!
+  subroutine linetables(wa,wb)
+!-- the active lines with wavelengths in [wa,wb] (all that the rays can
+!-- reach): K and the source function over nu^3 per cell, the element;
+!-- and the lookup table of lineidx
+    use nltextrmod, only:nxt_nact,nxt_act,nxt_wlact,nxt_kq
+    use nlteatommod, only:nxa_lel
+    real*8,intent(in) :: wa,wb
+    integer :: j,k,c,b,g,ka,kb
+    integer*8 :: ncut,nkeep
+    real*8 :: nul,l,r,sref,vd,x
+    lk_on = .false.
+    lt_j1 = 1
+    lt_j2 = 0
+    if(nxt_nact <= 0) return
+!-- (the lookup table over all active lines)
+    lk_l0 = log(nxt_wlact(1))
+    lk_dl = (log(nxt_wlact(nxt_nact)) - lk_l0)/nlk
+    if(lk_dl > 0d0) then
+       lk_idx(0) = 1
+       j = 1
+       do b=1,nlk
+          l = exp(lk_l0 + b*lk_dl)
+          do while(j <= nxt_nact)
+             if(nxt_wlact(j) >= l) exit
+             j = j + 1
+          enddo
+          lk_idx(b) = j
+       enddo
+       lk_idx(nlk+1) = nxt_nact + 1
+       lk_on = .true.
+    endif
+    lt_j1 = lineidx(wa,.true.)
+    lt_j2 = lineidx(wb,.false.)
+    if(lt_j2 < lt_j1) return
+    allocate(lt_kq(lt_j1:lt_j2,ncell),lt_sl(lt_j1:lt_j2,ncell),lt_el(lt_j1:lt_j2))
+    ncut = 0
+    nkeep = 0
+    do j=lt_j1,lt_j2
+       k = nxt_act(j)
+       lt_el(j) = nxa_lel(k)
+       nul = cc/nxt_wlact(j)
+       g = groupof(nul)
+       do c=1,ncell
+          lt_kq(j,c) = nxt_kq(k,c)
+          lt_sl(j,c) = 0d0
+          if(nxt_kq(k,c) <= 0d0) cycle
+          lt_sl(j,c) = srcline(k,c,nul)/nul**3
+!-- (in_fi_lcut: a line negligible against the continuum of its group,
+!-- in opacity at its centre and, if its source function is the larger,
+!-- in emission; source functions as I/nu^3)
+          if(in_fi_lcut > 0d0 .and. g > 0) then
+             if(chi(g,c) > 0d0) then
+                r = nxt_kq(k,c)/(sqrt(pi)*vdc(lt_el(j),c)*chi(g,c))
+                sref = max(jgx(g,c),(eta(g,c) + etes(g,c))/chi(g,c))/nul**3
+                if(r*max(1d0,lt_sl(j,c)/max(sref,1d-300)) < in_fi_lcut) then
+                   lt_kq(j,c) = 0d0
+                   ncut = ncut + 1
+                   cycle
+                endif
+             endif
+          endif
+          nkeep = nkeep + 1
+       enddo
+    enddo
+    if(lmpi0) write(6,'(1x,a,i10,a,i10,a,es9.2,a)') 'formal integral: line-cell pairs',nkeep,' kept,',ncut, &
+         ' below in_fi_lcut (',in_fi_lcut,')'
+!-- (in_fi_lgrid, with the Doppler profiles: the lines on the comoving grid,
+!-- K/(sqrt(pi) v_D) exp(-x^2) for |x| < xpmax at each node)
+!-- (not in the J mode of the rates, in_nltex_fij: its band, 5-912 A, would
+!-- need a grid of 2.6e6 points per cell)
+    if(.not.(in_fi_lgrid .and. ldop) .or. present(jgout)) return
+    lg_h = in_fi_ldv*1d5/cc
+    if(lg_h <= 0d0) lg_h = minval(vdc)/cc/6d0
+    lg_l0 = log(cc/wb)
+    lg_n = int((log(cc/wa) - lg_l0)/lg_h) + 1
+!-- (at most 1.5 GB per rank, else each line's profile)
+    if(8d0*(lg_n+1)*dble(ncell) > 1.5d9) then
+       if(lmpi0) write(6,'(1x,a,i10,a)') 'formal integral: comoving line grid of',lg_n+1, &
+            ' points per cell too large, lines one by one'
+       return
+    endif
+    allocate(lg_chi(0:lg_n,ncell),lg_eta(0:lg_n,ncell))
+    lg_chi = 0.
+    lg_eta = 0.
+    do c=1,ncell
+       do j=lt_j1,lt_j2
+          if(lt_kq(j,c) <= 0d0) cycle
+          vd = vdc(lt_el(j),c)
+          nul = cc/nxt_wlact(j)
+          l = log(nul)
+          ka = max(0,ceiling((l - 1.01d0*xpmaxg*vd/cc - lg_l0)/lg_h))
+          kb = min(lg_n,floor((l + 1.01d0*xpmaxg*vd/cc - lg_l0)/lg_h))
+          r = lt_kq(j,c)/(sqrt(pi)*vd)
+          do b=ka,kb
+             x = (exp(lg_l0 + b*lg_h)/nul - 1d0)*cc/vd
+             if(abs(x) >= xpmaxg) cycle
+             sref = r*exp(-x*x)
+             lg_chi(b,c) = lg_chi(b,c) + real(sref)
+             lg_eta(b,c) = lg_eta(b,c) + real(sref*lt_sl(j,c)*egs)
+          enddo
+       enddo
+    enddo
+    lg_on = .true.
+    if(lmpi0) write(6,'(1x,a,f7.3,a,i9,a)') 'formal integral: lines on a comoving grid of',lg_h*cc*1d-5, &
+         ' km/s (',lg_n+1,' points per cell)'
+  end subroutine linetables
 !
   subroutine rescat(et)
 !-- first-order electron scattering of the trapped-photon emission et:
@@ -569,7 +805,7 @@ contains
 !-- thick layers stays there), then sigma times J redistributed with the
 !-- thermal-electron kernel, added to et
     real*4,intent(inout) :: et(nt,ncell)
-    real*8,allocatable :: jt(:,:),dd(:,:)
+    real*8,allocatable :: jt(:,:),dd(:,:),et8(:,:),kw(:)
     real*8 :: rc(ncell),ra,rb,lj,sel,u,tauo(ncell+1)
     integer :: c,c2,jj,j2,m
     allocate(jt(nt,ncell),dd(ncell,ncell))
@@ -601,20 +837,31 @@ contains
     enddo
 !-- its electron scattering with the thermal-electron kernel (bins of
 !-- width dlt in ln nu; the kernel per unit u = dln(nu)/sel)
+!-- (speed: the kernel weights once per cell; the cells shared out among
+!-- the ranks)
+    allocate(et8(nt,ncell))
+    et8 = 0d0
     do c=1,ncell
+       if(mod(c-1,nmpi) /= impi) cycle
        sel = sqrt(2d0*kb/(me*tempinv(c)))/cc
        m = int(ukmax*sel/dlt) + 1
+       allocate(kw(0:m))
+       do j2=0,m
+          kw(j2) = esk(j2*dlt/sel)
+       enddo
        do jj=1,nt
           lj = 0d0
           do j2=max(1,jj-m),min(nt,jj+m)
              if(jt(j2,c) <= 0d0) cycle
-             u = abs(jj-j2)*dlt/sel
-             lj = lj + esk(u)*jt(j2,c)
+             lj = lj + kw(abs(jj-j2))*jt(j2,c)
           enddo
-          et(jj,c) = et(jj,c) + real(grd_sig(c)*lj*dlt/sel)
+          et8(jj,c) = dble(et(jj,c) + real(grd_sig(c)*lj*dlt/sel))
        enddo
+       deallocate(kw)
     enddo
-    deallocate(jt,dd)
+    call allreduce_sum(nt*ncell,et8)
+    et = real(et8)
+    deallocate(jt,dd,et8)
   end subroutine rescat
 !
   subroutine es_kernel(ldip)
@@ -719,7 +966,11 @@ contains
        if(chi(g,c) > 0d0) sc = (eta(g,c) + esem(num,g,c) + etrap(num,c))/chi(g,c)/num**3
     endif
     if(ldop) then
-       call substep_dop(ui,nu,c,za,zb,nua,nub,ch,sc)
+       if(lg_on) then
+          call substep_grid(ui,nu,c,za,zb,nua,nub,ch,sc)
+       else
+          call substep_dop(ui,nu,c,za,zb,nua,nub,ch,sc)
+       endif
        return
     endif
 !-- active lines with comoving frequency between nua and nub
@@ -769,6 +1020,96 @@ contains
     call contd(ui,ch*ds,sc,c,nua+(nub-nua)*0.5d0*(tprev+1d0),ds)
   end subroutine substep
 !
+  subroutine substep_grid(ui,nu,c,za,zb,nua,nub,ch,sc)
+!-- (in_fi_lgrid) the substep with the line opacity and emissivity of the
+!-- comoving grid, linear between its points: pieces between the points
+!-- that the comoving frequency crosses, each with its exact mean of the
+!-- linear opacity and emissivity and the continuum of the substep;
+!-- consecutive pieces are one step of the integration (constant source
+!-- function) while their optical depth stays below dtmerge (and, in a pass
+!-- of the electron-scattering J, within a point of the J grid): to first
+!-- order in their depth the same intensity
+    real*8,intent(inout) :: ui
+    real*8,intent(in) :: nu,za,zb,nua,nub,ch,sc
+    integer,intent(in) :: c
+    real*8 :: ds,ua,ub,u0,u1,t0,t1,c0,c1,e0,e1,w,dtp,stp,at,ast,ata,num,fmax,rdu
+    integer :: k
+    logical :: lup
+    ds = zb - za
+    ua = (log(nua) - lg_l0)/lg_h
+    ub = (log(nub) - lg_l0)/lg_h
+!-- (outside the grid: each line's profile)
+    if(min(ua,ub) < 0d0 .or. max(ua,ub) >= dble(lg_n)) then
+       call substep_dop(ui,nu,c,za,zb,nua,nub,ch,sc)
+       return
+    endif
+    lup = ub > ua
+    rdu = 0d0
+    if(ub /= ua) rdu = 1d0/(ub - ua)
+!-- (the largest span of a step in comoving frequency [dln nu] in a pass)
+    fmax = 1d99
+    if(ldep) fmax = dlj
+    k = int(ua)
+    w = ua - k
+    c0 = (1d0-w)*lg_chi(k,c) + w*lg_chi(k+1,c)
+    e0 = (1d0-w)*lg_eta(k,c) + w*lg_eta(k+1,c)
+    u0 = ua
+    t0 = 0d0
+    at = 0d0
+    ast = 0d0
+    ata = 0d0
+    do
+!-- the next grid point, or the end of the substep
+       if(lup) then
+          u1 = dble(int(u0) + 1)
+          if(u1 >= ub) u1 = ub
+       else
+          u1 = dble(ceiling(u0) - 1)
+          if(u1 <= ub) u1 = ub
+       endif
+       if(ub /= ua) then
+          t1 = (u1 - ua)*rdu
+       else
+          t1 = 1d0
+       endif
+       if(u1 == ub) t1 = 1d0
+       k = min(int(u1),lg_n-1)
+       w = u1 - k
+       c1 = (1d0-w)*lg_chi(k,c) + w*lg_chi(k+1,c)
+       e1 = (1d0-w)*lg_eta(k,c) + w*lg_eta(k+1,c)
+!-- the piece: continuum and lines (opacity in the observer frame: times
+!-- nu_cmf/nu)
+       num = nua + (nub - nua)*0.5d0*(t0 + t1)
+       w = (t1 - t0)*ds
+       dtp = ch*w
+       stp = dtp*sc
+       if(c0 + c1 > 0.) then
+          w = 0.5d0*w*num/nu
+          dtp = dtp + (c0 + c1)*w
+          stp = stp + (e0 + e1)*w*(1d0/egs)
+       endif
+!-- (the steps so far, then this piece, unless it joins them)
+       if(at > 0d0 .and. (at + dtp > dtmerge .or. abs(t1 - ata)*abs(nub - nua) > fmax*nua)) then
+          num = nua + (nub - nua)*0.5d0*(ata + t0)
+          call contd(ui,at,ast/at,c,num,(t0 - ata)*ds)
+          at = 0d0
+          ast = 0d0
+       endif
+       if(at <= 0d0) ata = t0
+       at = at + dtp
+       ast = ast + stp
+       if(t1 >= 1d0) exit
+       t0 = t1
+       u0 = u1
+       c0 = c1
+       e0 = e1
+    enddo
+    if(at > 0d0) then
+       num = nua + (nub - nua)*0.5d0*(ata + 1d0)
+       call contd(ui,at,ast/at,c,num,(1d0 - ata)*ds)
+    endif
+  end subroutine substep_grid
+!
   subroutine substep_dop(ui,nu,c,za,zb,nua,nub,ch,sc)
 !-- the substep with Doppler line profiles: opacity K/(sqrt(pi) v_D)
 !-- exp(-x^2) per unit length, x = (nu_cmf/nu_l - 1) c/v_D (over the whole
@@ -788,10 +1129,11 @@ contains
     integer,intent(in) :: c
     integer,parameter :: mxl = 400
     real*8,parameter :: xpmax = 4.5d0, dxp = 0.5d0, fsob = 0.1d0
-    integer :: ja,jb,j,k,nl,il,ns,is,m
-    real*8 :: numin,numax,nul,vd,xa,xb,ds,t0,t1,dtc,dtl,st,x0,x1,w,dcell
+    integer :: ja,jb,j,k,nl,il,ns,is,m,npd,na,ia
+    real*8 :: numin,numax,nul,vd,xa,xb,ds,t0,t1,dtc,dtl,st,x0,x1,w,dcell,kq,sl,e0,e1
     real*8 :: lxa(mxl),lxb(mxl),lsl(mxl),lkv(mxl),lta(mxl),ltb(mxl),ldt(mxl)
-    real*8 :: stk(mxl),sttau(mxl),stsl(mxl)
+    real*8 :: stk(mxl),sttau(mxl),stsl(mxl),lt1(mxl),lerf(mxl)
+    integer :: ip(mxl),iact(mxl)
     numin = min(nua,nub)
     numax = max(nua,nub)
     ds = zb - za
@@ -802,10 +1144,22 @@ contains
        ja = lineidx(cc/(numax*(1d0 + xpmax*vdmax(c)/cc)),.true.)
        jb = lineidx(cc/(numin*(1d0 - xpmax*vdmax(c)/cc)),.false.)
        do j=max(ja,1),jb
-          k = nxt_act(j)
-          if(nxt_kq(k,c) <= 0d0) cycle
-          nul = cc/nxt_wlact(j)
-          vd = vdc(nxa_lel(k),c)
+!-- (K, the source function and the element from the tables; the lookups
+!-- through the atoms for lines outside them)
+          if(j >= lt_j1 .and. j <= lt_j2) then
+             kq = lt_kq(j,c)
+             if(kq <= 0d0) cycle
+             sl = lt_sl(j,c)
+             vd = vdc(lt_el(j),c)
+             nul = cc/nxt_wlact(j)
+          else
+             k = nxt_act(j)
+             kq = nxt_kq(k,c)
+             if(kq <= 0d0) cycle
+             nul = cc/nxt_wlact(j)
+             sl = srcline(k,c,nul)/nul**3
+             vd = vdc(nxa_lel(k),c)
+          endif
           xa = (nua/nul - 1d0)*cc/vd
           xb = (nub/nul - 1d0)*cc/vd
           if(min(xa,xb) >= xpmax .or. max(xa,xb) <= -xpmax) cycle
@@ -816,8 +1170,8 @@ contains
                 if(w < 0d0 .or. w >= 1d0 .or. ns == mxl) cycle
                 ns = ns + 1
                 stk(ns) = w
-                sttau(ns) = nxt_kq(k,c)*ds/(vd*abs(xb - xa))
-                stsl(ns) = srcline(k,c,nul)/nul**3
+                sttau(ns) = kq*ds/(vd*abs(xb - xa))
+                stsl(ns) = sl
                 cycle
              endif
           endif
@@ -825,8 +1179,8 @@ contains
           nl = nl + 1
           lxa(nl) = xa
           lxb(nl) = xb
-          lsl(nl) = srcline(k,c,nul)/nul**3
-          lkv(nl) = nxt_kq(k,c)/vd
+          lsl(nl) = sl
+          lkv(nl) = kq/vd
 !-- (the part of the substep within the profile, and the step in it)
           if(abs(xb - xa) > 1d-12) then
              x0 = (-xpmax - xa)/(xb - xa)
@@ -856,30 +1210,83 @@ contains
        enddo
        stk(m+1) = w; sttau(m+1) = x0; stsl(m+1) = x1
     enddo
+!-- (speed: the profiles in the order in which the substep enters them,
+!-- ip; those it is in, iact, in the order of il, so that the sums are
+!-- those of a loop over all lines; erf at the start of a piece is that at
+!-- the end of the line's previous piece)
+    if(nub < nua) then
+       do il=1,nl
+          ip(il) = il
+       enddo
+    else
+       do il=1,nl
+          ip(il) = nl + 1 - il
+       enddo
+    endif
+    do il=2,nl
+       m = ip(il)
+       w = lta(m)
+       ia = il - 1
+       do while(ia >= 1)
+          if(lta(ip(ia)) <= w) exit
+          ip(ia+1) = ip(ia)
+          ia = ia - 1
+       enddo
+       ip(ia+1) = m
+    enddo
+    lt1(1:nl) = -1d0
+    npd = 1
+    na = 0
     is = 1
     t0 = 0d0
     do while(t0 < 1d0)
+!-- (the profiles entered by t0, then those left by t0 out)
+       do while(npd <= nl)
+          m = ip(npd)
+          if(lta(m) > t0) exit
+          ia = na
+          do while(ia >= 1)
+             if(iact(ia) < m) exit
+             iact(ia+1) = iact(ia)
+             ia = ia - 1
+          enddo
+          iact(ia+1) = m
+          na = na + 1
+          npd = npd + 1
+       enddo
+       m = 0
+       do ia=1,na
+          if(ltb(iact(ia)) <= t0) cycle
+          m = m + 1
+          iact(m) = iact(ia)
+       enddo
+       na = m
 !-- the end of this piece
        t1 = 1d0
        if(is <= ns) t1 = stk(is)
-       do il=1,nl
-          if(ltb(il) <= t0) cycle
-          if(lta(il) > t0) then
-             t1 = min(t1,lta(il))
-          else
-             t1 = min(t1,t0+ldt(il),ltb(il))
-          endif
+       if(npd <= nl) t1 = min(t1,lta(ip(npd)))
+       do ia=1,na
+          il = iact(ia)
+          t1 = min(t1,t0+ldt(il),ltb(il))
        enddo
        if(t1 > t0) then
           dtc = ch*(t1 - t0)*ds
           dtl = 0d0
           st = dtc*sc
-          do il=1,nl
-             if(ltb(il) <= t0 .or. lta(il) >= t1) cycle
+          do ia=1,na
+             il = iact(ia)
              x0 = lxa(il) + (lxb(il) - lxa(il))*t0
              x1 = lxa(il) + (lxb(il) - lxa(il))*t1
              if(abs(x1 - x0) > 1d-6) then
-                w = 0.5d0*(erf(x1) - erf(x0))/(x1 - x0)
+                if(lt1(il) == t0) then
+                   e0 = lerf(il)
+                else
+                   e0 = erf(x0)
+                endif
+                e1 = erf(x1)
+                lt1(il) = t1
+                lerf(il) = e1
+                w = 0.5d0*(e1 - e0)/(x1 - x0)
              else
                 w = exp(-(0.5d0*(x0+x1))**2)/sqrt(pi)
              endif
@@ -907,13 +1314,18 @@ contains
   subroutine cont(ui,dtau,sc)
     real*8,intent(inout) :: ui
     real*8,intent(in) :: dtau,sc
+    real*8 :: e
     if(dtau <= 0d0) return
     if(dtau > 50d0) then
        ui = sc
     elseif(dtau < 1d-8) then
        ui = ui + (sc - ui)*dtau
-    else
+    elseif(dtau < 1d-5) then
        ui = ui*exp(-dtau) - sc*em1(-dtau)
+    else
+!-- (em1(-dtau) = exp(-dtau) - 1 here: one exp)
+       e = exp(-dtau)
+       ui = ui*e - sc*(e - 1d0)
     endif
   end subroutine cont
 !
@@ -1130,6 +1542,22 @@ contains
     integer :: a,b,m
     a = 0
     b = nxt_nact + 1
+!-- (the bracket from the lookup table, if it holds)
+    if(lk_on) then
+       m = int(min(max((log(w) - lk_l0)/lk_dl,0d0),dble(nlk)))
+       a = lk_idx(m) - 1
+       b = lk_idx(m+1)
+       if(a > 0) then
+          if(nxt_wlact(a) >= w) a = -1
+       endif
+       if(b <= nxt_nact .and. a >= 0) then
+          if(nxt_wlact(b) < w) a = -1
+       endif
+       if(a < 0) then
+          a = 0
+          b = nxt_nact + 1
+       endif
+    endif
     do while(b-a>1)
        m = (a+b)/2
        if(nxt_wlact(m) < w) then
@@ -1149,6 +1577,26 @@ contains
     endif
   end function lineidx
 !
+  subroutine grouptable
+!-- the lookup table of groupof: the group of each point of a grid uniform
+!-- in ln(wavelength) over the groups
+    integer :: b,g
+    real*8 :: w
+    gk_l0 = log(grp_wl(1))
+    gk_dl = (log(grp_wl(ng+1)) - gk_l0)/ngk
+    if(.not.(gk_dl > 0d0)) return
+    g = 1
+    do b=0,ngk+1
+       w = exp(gk_l0 + b*gk_dl)
+       do while(g < ng)
+          if(grp_wl(g+1) > w) exit
+          g = g + 1
+       enddo
+       gk_idx(b) = g
+    enddo
+    gk_on = .true.
+  end subroutine grouptable
+!
   integer function groupof(nuc)
 !-- group of comoving frequency nuc (0: outside the grid)
     real*8,intent(in) :: nuc
@@ -1159,6 +1607,17 @@ contains
     if(w < grp_wl(1) .or. w >= grp_wl(ng+1)) return
     a = 1
     b = ng + 1
+!-- (the bracket from the lookup table gk_idx, if it holds: grp_wl(a) <= w
+!-- < grp_wl(b))
+    if(gk_on) then
+       m = int(min(max((log(w) - gk_l0)/gk_dl,0d0),dble(ngk)))
+       a = gk_idx(m)
+       b = gk_idx(m+1) + 1
+       if(grp_wl(a) > w .or. grp_wl(b) <= w) then
+          a = 1
+          b = ng + 1
+       endif
+    endif
     do while(b-a>1)
        m = (a+b)/2
        if(grp_wl(m) <= w) then
@@ -1185,6 +1644,12 @@ contains
     enddo
     cellof = a
   end function cellof
+!
+  real*8 function wtime()
+!-- wall-clock time [s]
+    call system_clock(icnt,irate)
+    wtime = dble(icnt)/dble(max(irate,1_8))
+  end function wtime
 !
   real*8 function vel(c,r)
 !-- velocity at radius r in cell c (linear in r)

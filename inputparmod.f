@@ -183,6 +183,9 @@ c-- weight of the previous iterations in the Monte Carlo group J of the
 c-- NLTE rates (exponential average against the noise of thin cells; 0:
 c-- none)
       real*8 :: in_nltex_javg = 0d0
+c-- the same for the incident J of the lines (resonance estimators and
+c-- their fallback; the formal-solution band of in_nltex_fij excepted)
+      real*8 :: in_nltex_jbavg = 0d0
 c-- the transport steps at the Sobolev resonances of the lines whose depth
 c-- exceeds this in some cell (active lines); the others are left out
       real*8 :: in_nltex_taumin = 1d-4
@@ -354,6 +357,18 @@ c-- (with in_lumg_tkill: every other cell that is not thermalized emits in
 c-- the formal integral at most the power of its thermal pool in the Monte
 c-- Carlo, injection plus thermal absorption, continuum and lines)
       logical :: in_fi_escale = .false.
+c-- (speed) the formal integral leaves out a line in a cell where its
+c-- opacity over the continuum's at the line centre, times its source
+c-- function over the continuum's if larger, is below in_fi_lcut (lines
+c-- that are active elsewhere but absent here); 0: all lines
+      real*8 :: in_fi_lcut = 1d-6
+c-- (speed) the NLTE lines of the formal integral (Doppler profiles) as
+c-- opacity and emissivity per cell on a comoving frequency grid of
+c-- spacing in_fi_ldv [km/s] (0: a sixth of the smallest Doppler width),
+c-- piecewise linear along the rays; f: each line's profile along each
+c-- ray (exact erf integrals, steps of half a Doppler width)
+      logical :: in_fi_lgrid = .true.
+      real*8 :: in_fi_ldv = 0d0
 c-- the J of the groups between in_nltex_fijwl1 and
 c-- in_nltex_fijwl2 [A] in the rates from the formal solution, every
 c-- iteration after the transport: in_nltex_fijnes electron-scattering
@@ -513,6 +528,7 @@ c-- runtime parameter namelist
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
      & in_nltex_bbext,in_nltex_cdest,in_nltex_jbbeta,in_nltex_jbwin,
      & in_nltex_dmpsec,in_nltex_acc,in_nltex_javg,in_nltex_taumin,
+     & in_nltex_jbavg,
      & in_nltex_jfill,
      & in_nltex_fbias,in_nltex_fwl1,in_nltex_fwl2,in_nltex_ldbse,
      & in_nltex_auger,in_nltex_ovllmax,in_nltex_ovlz,in_nltex_ovljz,
@@ -527,7 +543,7 @@ c-- runtime parameter namelist
      & in_nltex_overlap,
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
-     & in_fi_hotscale,in_fi_escale,
+     & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
@@ -682,6 +698,7 @@ c
       call insertl(in_nltex_dmpsec,in_l,il)
       call inserti(in_nltex_acc,in_i,ii)
       call insertr(in_nltex_javg,in_r,ir)
+      call insertr(in_nltex_jbavg,in_r,ir)
       call insertr(in_nltex_taumin,in_r,ir)
       call inserti(in_nltex_jfill,in_i,ii)
       call insertr(in_nltex_fbias,in_r,ir)
@@ -719,6 +736,9 @@ c
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
       call insertl(in_fi_escale,in_l,il)
+      call insertr(in_fi_lcut,in_r,ir)
+      call insertl(in_fi_lgrid,in_l,il)
+      call insertr(in_fi_ldv,in_r,ir)
       call inserti(in_nltex_fij,in_i,ii)
       call insertr(in_nltex_fijwl1,in_r,ir)
       call insertr(in_nltex_fijwl2,in_r,ir)
@@ -951,6 +971,8 @@ c
       if(in_nt_lumg<0d0.or.in_nt_lumg>1d0) stop 'in_nt_lumg: [0,1]'
       if(in_nltex_javg<0d0.or.in_nltex_javg>=1d0)
      &  stop 'in_nltex_javg: [0,1)'
+      if(in_nltex_jbavg<0d0.or.in_nltex_jbavg>=1d0)
+     &  stop 'in_nltex_jbavg: [0,1)'
       if(in_nobfopac) in_nltex_auger = .false.
       if(in_xray_q<0d0.or.in_xray_q>=1d0) stop 'in_xray_q: [0,1)'
       if(in_nltex_tol<0d0.or.in_nltex_nconv<1)
