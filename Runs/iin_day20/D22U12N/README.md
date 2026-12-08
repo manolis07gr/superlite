@@ -137,3 +137,36 @@ Convergence metric: 0.34 → 0.08.
 So the missing C III in the Icn shell is not the recombination bug. At 7.2–8.1 kK and n_e ~1e10 the shell
 cannot hold C III with this radiation field. Whether CMFGEN's shell is hotter or more strongly irradiated is the
 open question for the CMFGEN run of this twin (prepared on csm-ibn).
+
+### CMFGEN at the SuperLite state (one fixed-T iteration, csm-ibn 8db31e3)
+
+Setup: CMFGEN started from U12g's ionization, matched within 5% per stage in cells 29–37, T fixed at U12g's
+T_e, with Na, Ti and Cr dropped. One iteration. CMFGEN depths 74/68/63/58/52 correspond to cells
+29/31/33/35/37.
+
+**EUV J.** 4π∫J dν agrees with U12g to within about 10% in every cell:
+
+| Cell | CMFGEN 228–504 Å | U12g 228–504 Å | CMFGEN 504–912 Å | U12g 504–912 Å |
+|---|---|---|---|---|
+| 29 | 17 | 17.3 | 1.8e5 | 1.89e5 |
+| 31 | 46 | 43.9 | 6.3e5 | 5.88e5 |
+| 33 | 73 | 71.9 | 1.06e6 | 1.06e6 |
+| 35 | 55 | 54.0 | 2.8e5 | 2.46e5 |
+| 37 | 13 | 13.4 | 1.3e4 | 1.22e4 |
+
+**C II ⇄ C III balance.** CMFGEN's net rate at SuperLite's populations is only 14–24% ionizing (cell 37:
+34% recombining). Its α(C III→C II) is 3.7–3.9e-12 at 7.4–8.4 kK, consistent with atoms_co2. After the
+iteration CMFGEN's C III is 1.15–1.5 times SuperLite's, so it does not hold several times more C III at this state.
+
+**C II 9234.** The upper level is 5s ²S. Its departure coefficient and b(5s)/b(4p) agree within 10–15% in
+cells 29–33 (cell 35: −40%).
+
+**Oxygen.** CMFGEN recombines O II at SuperLite's state, and its O III is 0.1–0.25 of SuperLite's. O I agrees within 4%.
+
+**Cooling.** At SuperLite's T and Fe-group II populations, CMFGEN cools 3–6 times faster than the heating
+(Co II, Fe II, Ni II collisional cooling). With variable T it would cool the shell further.
+
+At the same state, the EUV transport, the carbon ionization rates and the 9234 upper level agree with CMFGEN.
+Remaining Icn differences against Dessart+22's he12p0 spectrum therefore come from the converged state
+(T, n_e, structure), not from rate physics at this state. O II ionization is the exception: SuperLite's is
+5–8× higher, which is still open. A variable-T CMFGEN continuation is running to find CMFGEN's own shell state.
