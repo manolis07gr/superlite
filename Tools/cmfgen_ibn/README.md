@@ -5,6 +5,9 @@ Inputs and helpers for a CMFGEN run (cur_cmf_18jun25) of the D22SCoNi shell on t
 
 - `snhydro_d22sconi.py <SuperLite state> <out>`: SN_HYDRO_DATA on the CMFS grid with D22SCoNi's
   composition (N and Ni included; Ti, Cr, Na dropped and renormalized) and the starting T of the state.
+  With `--ne-state` (third argument) also the state's n_e. CMFGEN builds DC_METH R populations with the
+  n_e of SN_HYDRO_DATA, so without this option the populations are not the state's. In the core, CMFS's
+  n_e is 0.53-0.79 times SuperLite's; the GENCOOL run below used it (5.84e9 against 7.95e9 at 2000 km/s).
 - `superlite2cmfgen_dc.py <SuperLite state> <out dir>`: XzV_IN departure-coefficient files (for
   `DC_METH = R`) from a SuperLite state: each level's share of its super-level by Boltzmann, over its
   LTE population relative to the next ion's ground super-level. From the LTE start the first
