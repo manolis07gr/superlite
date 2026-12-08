@@ -729,10 +729,12 @@ subroutine conv_test
 !-- (in_nltex_tol) the median over the cells of the undamped change of the
 !-- populations of this iteration's solve; below in_nltex_tol in
 !-- in_nltex_nconv consecutive iterations, this iteration is the last
-  real*8 :: r(grd_ncell),w
-  integer :: i,k
+  real*8 :: r(grd_ncell),w,r0(grd_ncell),em(grd_ncell),wm,wr,wo,emt,ec
+  integer :: i,k,n90,o(grd_ncell),i1,i2
+  logical :: in90(grd_ncell)
   r = nxt_resid
   call allreduce_sum(grd_ncell,r)
+  r0 = r
   do i=2,grd_ncell
      w = r(i)
      k = i - 1
@@ -749,8 +751,71 @@ subroutine conv_test
   if(lmpi0) write(6,'(1x,a,es9.2,a,es9.2,a,i2,a,i2,a,es8.1,a)') 'NLTE convergence: median undamped change', &
        w,' (in_nltex_tol',in_nltex_tol,'), below it',nconv,' of',in_nltex_nconv,' iterations (states above', &
        in_nltex_tolmin,')'
+!-- (report only, the test above is unchanged) the same change by region,
+!-- weighted by each cell's thermal emission of the last tables (k-packet
+!-- emissivity x clump volume, nxt_kemis): its emission-weighted median,
+!-- the median over the fewest cells that hold 90 % of the emission (the
+!-- line-forming region) and over the other cells
+  em = 0d0
+  if(allocated(nxt_kemis)) em = max(0d0,nxt_kemis*grd_vol*grd_fcl)
+  emt = sum(em)
+  if(lmpi0 .and. emt>0d0) then
+     o = cv_order_desc(em)
+     in90 = .false.
+     ec = 0d0
+     n90 = 0
+     do k=1,grd_ncell
+        in90(o(k)) = .true.
+        n90 = n90 + 1
+        ec = ec + em(o(k))
+        if(ec >= 0.9d0*emt) exit
+     enddo
+     i1 = findloc(in90,.true.,1)
+     i2 = findloc(in90,.true.,1,back=.true.)
+     o = cv_order_desc(-r0)
+     ec = 0d0
+     wm = r0(o(grd_ncell))
+     do k=1,grd_ncell
+        ec = ec + em(o(k))
+        if(ec >= 0.5d0*emt) then
+           wm = r0(o(k))
+           exit
+        endif
+     enddo
+     wr = cv_median(pack(r0,in90))
+     wo = 0d0
+     if(n90<grd_ncell) wo = cv_median(pack(r0,.not.in90))
+     write(6,'(1x,a,es9.2,a,i4,a,i4,a,i4,a,es9.2,a,es9.2)') 'NLTE convergence by region: emission-weighted median', &
+          wm,'; the',n90,' cells with 90 % of the emission (',i1,' -',i2,') median',wr,'; the other cells median',wo
+  endif
   if(lmpi0 .and. lstop) write(6,'(1x,a)') 'NLTE converged: this iteration is the last'
 end subroutine conv_test
+!
+function cv_order_desc(a) result(ix)
+!-- indices of a in decreasing order (insertion sort; ncell is small)
+    real*8,intent(in) :: a(:)
+    integer :: ix(size(a)),m,j,t
+    ix = [(m,m=1,size(a))]
+    do m=2,size(a)
+       t = ix(m)
+       j = m - 1
+       do while(j>=1)
+          if(a(ix(j)) >= a(t)) exit
+          ix(j+1) = ix(j)
+          j = j - 1
+       enddo
+       ix(j+1) = t
+    enddo
+end function cv_order_desc
+function cv_median(a) result(md)
+    real*8,intent(in) :: a(:)
+    real*8 :: md
+    integer :: ix(size(a))
+    md = 0d0
+    if(size(a)==0) return
+    ix = cv_order_desc(-a)
+    md = a(ix((size(a)+1)/2))
+end function cv_median
 !
 subroutine fij_update
 !-- (in_nltex_fij) the J of the groups between in_nltex_fijwl1 and
