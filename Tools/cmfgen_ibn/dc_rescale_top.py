@@ -29,13 +29,19 @@ def num(s):
 
 
 def read_in(fn):
-    """header tokens, list of (depth header tokens, b array)"""
-    toks = open(fn).read().split()
+    """header tokens, list of (depth header tokens, b array); with a '!Format date' line the
+    depth headers have 7 values, else 4"""
+    lines = open(fn).read().splitlines()
+    fmt = any('!Format date' in l for l in lines[:10])
+    if fmt:
+        lines = lines[next(i for i, l in enumerate(lines) if '!Format date' in l) + 1:]
+    toks = ' '.join(lines).split()
+    nh = 7 if fmt else 4
     hdr = toks[:4]
     nlev, nd = int(float(hdr[2])), int(float(hdr[3]))
     out, p = [], 4
     for _ in range(nd):
-        h = toks[p:p + 4]; p += 4
+        h = toks[p:p + nh][:4]; p += nh
         b = np.array([num(t) for t in toks[p:p + nlev]]); p += nlev
         out.append((h, b))
     return hdr, out
@@ -43,9 +49,11 @@ def read_in(fn):
 
 def write_in(fn, hdr, recs):
     with open(fn, 'w') as f:
+        # with '!Format date' (see superlite2cmfgen_dc.py): no b-1 guess by CMFGEN, 7-value depth records
+        f.write('                 24-FEB-2004              !Format date\n')
         f.write(' %s %s %s %s\n' % tuple(hdr))
         for h, b in recs:
-            f.write(' %s\n' % ' '.join(h))
+            f.write(' %s 0.0 0.0 1.0\n' % ' '.join(h[:4]))
             for i in range(0, len(b), 8):
                 f.write(' ' + ' '.join('%.5e' % x for x in b[i:i + 8]) + '\n')
             f.write('\n')
