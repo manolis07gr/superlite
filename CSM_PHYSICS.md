@@ -1974,6 +1974,28 @@ to 0.05 % in every pixel (Hα peak 0.04 %); the passes carry the
 difference of the point resonances into the scattering J (single shot:
 Hα −0.02 %).
 
+Two further checks at the native resolution of the spectrum (10 km/s, not
+smoothed):
+
+* Hα of the IIn model, 6450–6650 Å: single shot largest deviation 0.30 %
+  (line peak; 99 % of pixels 0.11 %); the narrow absorption of the CSM
+  (−190…−130 km/s in this state) to 0.1 %. With the 12 passes the whole
+  window is 0.6 % lower (rms 0.8 %, largest 1.4 % in the continuum at
+  6519 Å) and the notch keeps its depth (0.14 %): the point-resonance
+  difference above, carried by the passes into the continuum; grid against
+  the original without point resonances 0.21 % at most. The grid spacing is
+  a sixth of the smallest Doppler width of any element in any cell, so it
+  holds in the coldest CSM cell by construction (here 20 km/s: the
+  microturbulence dominates the thermal widths; without it the spacing
+  falls to a sixth of the thermal width of Fe and the 1.5 GB limit sends
+  the integral back to each line's profile).
+* D22SCoNi 1000–1500 Å: band 0.99991; native pixels rms 0.13 %, 99 %
+  0.31 %, largest 2.6 % in the trough at 1184 Å (flux 0.18 of the band's
+  median; 1.0 % at R = 600, the only place above 0.5 %, 0.4 % of the
+  pixels); in the brightest peak (1327–1328 Å, 20 times the median, ±10 %
+  structure from pixel to pixel) single pixels differ by up to 1.2 %, the
+  peak at R = 600 by 0.12 %.
+
 The J mode of the rates (`in_nltex_fij`, 5–912 Å at 300 km/s, 3 passes)
 takes 158 s of a 4-minute D22SCoNi iteration and gains little (241 → 237 s
 for the iteration outside the transport): it keeps each line's profile
