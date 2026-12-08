@@ -1888,6 +1888,23 @@ against CMFGEN's at 1.5×10¹² cm (inner wind) and 1.2×10¹³–10¹⁴ cm (ou
   0.55 against 0.50 at 1.2×10¹³ cm; O III, C IV, N V, O V, Ca IV within
   25 % of before.
 
+### 4.8 Stratified Ibn twin D22SCoNi: what keeps the shell's iron doubly ionized
+
+(`Runs/iin_day20/D22SCoNi/README.md`, branch csm-ibn.) The twin's deposition is CMFGEN's (Dessart
+et al. 2022 Fig. 7: a Gaussian of 50 km/s per unit volume). Fe II, Co II and Ni II are photoionized by
+the O I recombination continuum (860-910 A; 91-96 % of their ionization in the core and the He layer);
+in the dense core those groups are optically thick and in local detailed balance, J = B(T)/b(O I).
+Forcing the Fe group to singly ionized, with or without a 9000 K core, and scaling the rate J at
+504-1700 A returns the core to 99 % Fe III within one solve: there is no second, Fe II-rich solution,
+and the core's Fe ionization is set locally by T_e (the thermostat of the collisional coupling to the
+trapped line radiation, root 10.6-12 kK) and the O I balance. The Fe-group ionization is the lever of
+the UV excess: with the shell's Fe group singly ionized the Monte Carlo spectrum has 1000-1500 A at
+1.55 of CMFGEN (4.1 otherwise), 4000-5500 A at 0.91 (0.81).
+Convergence: the logged median change is set by trace states near 1e-4 of their element; ion fractions
+move 4-8 % per iteration and the spectrum 1-3 %. `in_nltex_jbavg` (new, off by default) averages the
+incident line J over iterations as `in_nltex_javg` does the group J; with both at 0.5 and 2^19 packets the
+logged median fell from 0.46-0.74 to 0.30-0.43.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
