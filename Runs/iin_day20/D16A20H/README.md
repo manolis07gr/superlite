@@ -141,9 +141,12 @@ Negative results:
   reason for the value): C III and He II go to 0.96 / 1.05 but the optical
   continuum collapses to 3.7e42 and Hα to 1.64.
 - NLTE convergence with jtrap from the 20-iteration state: the median
-  largest change per cell is 0.42, 0.98, 1.92 over iterations 2-4 (the
-  hard switch: 13, 4.3, 0.92): the cells near the threshold still move.
-  More iterations are needed before the line ratios are final.
+  largest change per cell grew, 0.42, 0.98, 1.92 over iterations 2-4 (the
+  hard switch: 13, 4.3, 0.92), carried by the cells of partial weight
+  (24-33: changes of 2-20; the cells with w ≈ 1 moved by < 0.3). The ALI was
+  off there, a plain lambda iteration on the Monte Carlo share of J. With
+  the ALI kept and Λ* scaled by 1 - w (J = (1-w)(J_MC + Λ*ΔS) + w B) the
+  median falls: 0.86, 0.44, 0.16 (cells 24-33: 0.6-1.1).
 
 Narrow Hα: a structural limit of model A, not of the line physics. What
 decides an absorption is the line source function against the intensity
