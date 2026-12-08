@@ -525,6 +525,10 @@ program superlite
         call nxt_tally_finish(grd_ncell,grd_vol)
 !-- (experimental) the J of a starved band from the formal solution
         if(in_nltex_fij>0) call fij_update
+!-- (diagnostics, SL_JSCALE=wl1,wl2,f: the group J of the rates and of the
+!-- thermal balance between wl1 and wl2 [A] times f; a sensitivity test of
+!-- the populations to a band of the radiation field, not physics)
+        call jscale_test
 !-- formal integral of the emergent spectrum with the radiation field of the
 !-- last in_fi_navg iterations
         if(in_fi .and. (it>in_niter-max(in_fi_navg,1) .or. lstop)) then
@@ -686,6 +690,35 @@ subroutine xray_emnbf
   enddo
   deallocate(em)
 end subroutine xray_emnbf
+!
+subroutine jscale_test
+  character(256) :: env
+  integer :: ios,ig,l
+  real*8 :: v(3),wl
+  logical,save :: linit = .false., lon = .false.
+  real*8,save :: js(3) = 0d0
+  if(.not.linit) then
+     linit = .true.
+     call get_environment_variable('SL_JSCALE',env,status=ios)
+     if(ios==0 .and. len_trim(env)>0) then
+        read(env,*,iostat=ios) v
+        if(ios==0) then
+           lon = .true.
+           js = v
+           if(lmpi0) write(6,'(1x,a,2f10.1,a,es10.3)') 'SL_JSCALE: group J of the rates between',js(1),js(2), &
+                ' A times',js(3)
+        endif
+     endif
+  endif
+  if(.not.lon) return
+  do ig=1,grp_ng
+     wl = 0.5d8*(grp_wl(ig)+grp_wl(ig+1))
+     if(wl<js(1) .or. wl>js(2)) cycle
+     do l=1,grd_ncell
+        nxt_jg(ig,l) = js(3)*nxt_jg(ig,l)
+     enddo
+  enddo
+end subroutine jscale_test
 !
 subroutine conv_test
 !-- (in_nltex_tol) the median over the cells of the undamped change of the
