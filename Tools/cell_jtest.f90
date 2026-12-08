@@ -561,6 +561,17 @@ contains
           enddo
        enddo
     endif
+    if(allocated(nx_dlv)) then
+       write(lu,'(a)') '# per level: #l Z stage level threshold [Hz] photoionization, electron-impact ionization of its state '// &
+            '(first level only) [1/s per particle of the element]'
+       do kk=1,nxa_nel
+          if(nxa_el(kk)%z < 26) cycle
+          do jj=nxa_el(kk)%lvoff+1,nxa_el(kk)%lvoff+nxa_el(kk)%nlv
+             write(lu,'(a,3i5,3es12.4)') '#l',nxa_el(kk)%z,nxa_ion(nxa_lvion(jj))%stage,jj-nxa_el(kk)%lvoff, &
+                  nxa_lvnu0(jj),nx_dlv(:,jj)
+          enddo
+       enddo
+    endif
     close(lu)
   end subroutine dump
   function quoted(l) result(q)
