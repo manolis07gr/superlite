@@ -2098,48 +2098,78 @@ on from C, with the populations re-solved).
     coefficients).
   - The total-cooling verdict above (CMFGEN cools less than SuperLite at SuperLite's state)
     carries the same caveat in the core.
-- **Matched n_e (cmfs3_ne).** The SN_HYDRO_DATA of the CMFGEN start can carry SuperLite's
-  n_e (`snhydro_d22sconi.py --ne-state`), giving 8.77e9 against SuperLite's 8.96e9 at depth 56
-  (cell 34) and 1.91e9 against 2.02e9 at depth 38 (cell 40). This does not keep the ionization.
-  `DC_METH R` does not read the ion density of the top stage from the XzV_IN files. Comparing
-  the `Ion Density` row of every XzVPRRR with the density SuperLite intended shows that the
-  higher stages relax toward LTE at (T, n_e):
-  - In the He layer (cell 40, 7.5 kK, 98 % He) He II is 4.0e5 cm^-3 against SuperLite's 2.0e9;
-    SuperLite has the He about 47 % ionized there. C III is 22 against 3.4e4, and every III
-    stage is short by 1e-5 to 1e-20.
-  - The He-layer agreement claimed above (depth 40) is therefore not a test either: CMFGEN's He
-    there was almost neutral, and its n_e was not its own.
-  - In the core (cell 34, 12.2 kK) the dominant stages agree within 0.6–1.3. C III is high by
-    1.9, Fe IV by 2.4, Si IV by 2.6 and Ni IV by 2.2, and every top stage is near zero.
-  - Multiplying the top stage's departure coefficients by intended/used
-    (`dc_rescale_top.py`) did not change this (He II 4.0e5 again). The populations of that
-    iteration are not set by the departure coefficients alone, and the step that sets them is
-    still open.
+- **Matched n_e (cmfs3_ne): a bad start.** The SN_HYDRO_DATA of the CMFGEN start can carry
+  SuperLite's n_e (`snhydro_d22sconi.py --ne-state`): 8.77e9 against 8.96e9 at depth 56 (cell
+  34). That run still did not keep SuperLite's ionization. In the He layer (cell 40) CMFGEN's He
+  II was 4.0e5 cm^-3 against 2.0e9, and every III stage was short by 1e-5 to 1e-20.
+  - The cause is the file format, not the method. Without a `!Format date` line,
+    `REGRID_LOG_DC_V1` takes an XzV_IN file whose last value is below 0.2 for b-1 and adds 1
+    to every departure coefficient. Small departure coefficients then become about 1, i.e. an
+    LTE start. `DC_METH R` does read the ion density of each depth record.
+  - Scaling the top stage alone (`dc_rescale_top.py`) cannot help: CMFGEN renormalizes each
+    species, and that cancels it.
+  - The fix: `superlite2cmfgen_dc.py` now writes the format line and 7-value depth records.
+    `dc_fix_ionization.py` then matches the ratio of each stage to the next to SuperLite's,
+    with a `NUM_ITS = 0` CMFGEN run (about a minute) as the test bench
+    (`Tools/cmfgen_ibn/README.md`). After three passes every stage at cells 34 and 40 is within
+    10 % of SuperLite (run cmfs3_clean). For the Icn twin it takes three passes and gives 5 %
+    in cells 29–37.
+  - All CMFGEN-side numbers above that came from cmfs3_ne or earlier starts are suspect. That
+    includes the n_e caveat for C, N, O and Mg and the He-layer agreement. The comparisons
+    below come from cmfs3_clean: one CMFGEN iteration at SuperLite's T, n_e and ionization
+    (SuperLite run C, the old atoms with the C II bug below).
+- **Collisional cooling from the clean start** (bound-bound, erg/s/cm^3, SuperLite / CMFGEN
+  GENCOOL; cell 34 / depth 56 at 12.2 kK, cell 40 / depth 38 at 7.5 kK):
 
-  With that caveat, collisional cooling at cell 34 / depth 56 (erg/s/cm^3, SuperLite / CMFGEN):
-  total 1.01e-4 / 8.0e-5; C 1.20, N 1.14, O 2.6, Mg 1.6, Si 0.92, Fe 0.93, Co 1.17, Ni 0.96. In
-  the core the light-ion collision data are not the difference. O and Mg are the exceptions,
-  and their ion densities match (O III 0.93, Mg III 1.21).
-- **Fe II ionization (cell 34).** CMFGEN ionizes Fe II, Co II and Ni II about twice as fast as
-  SuperLite: Fe II 2.2e4 against 1.1e4 cm^-3 s^-1. CMFGEN's Fe II and Fe III densities there
-  are within 1.2 of SuperLite's. Split by process:
-  - Collisional ionization is negligible in both (0.06 and 0.05). Charge exchange is not in
-    SuperLite's Fe flows and does not appear in CMFGEN's Fe2PRRR.
-  - In both codes about 90 % is photoionization from the ground term and the even metastables
-    below 4 eV (3d7 a4F, a4P, b2F, a2H and 3d6 4s a4D), whose edges lie at 766–1010 Å.
-    CMFGEN: 1.87e4 from edges below 912 Å, 2.8e3 from 912–1600 Å, 7e2 longward. SuperLite:
-    9.7e3, 1.6e3 and 1.3e2. Per level: ground term 3.1e3 / 1.5e3, a4F9/2 2.7e3 / 1.4e3,
-    a4P5/2 2.8e3 / 0.9e3.
-  - The cross-sections are the same: SuperLite's Fe II atom is converted from the same
-    `phot_data_A`, with the same points per level (217 for a6D, 240 for a4F).
-  - The difference is the radiation field at 504–912 Å. In the single-cell test with CMFGEN's
-    J at all wavelengths (`SL_EXTLYC=t`; by default the test keeps SuperLite's own J below
-    911.76 Å), SuperLite's Fe II photoionization rises from 1.1e4 to 3.6e4. Its 504–912 Å rate
-    rises 3.2-fold, C II's 4-fold and He I's below 504 Å 2.3-fold.
-  - CMFGEN's J at depth 56 is 0.06–0.17 of B(T_e) from 504 to 912 Å; SuperLite's Monte Carlo
-    J there is about three times lower.
-  - That CMFGEN J was computed from CMFGEN's start populations, whose higher stages are wrong
-    (above). The EUV J is still to be confirmed from a start that keeps SuperLite's ionization.
+  | | total | He | C | N | O | Mg | Si | Fe | Co | Ni |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | cell 34 | 1.01e-4 / 1.24e-4 | 1.1e-6 / 1.4e-6 | 6.1e-5 / 7.6e-5 | 1.2e-5 / 1.1e-5 | 8.2e-6 / 9.8e-6 | 1.5e-5 / 1.8e-5 | 1.3e-5 / 1.7e-5 | -5.3e-6 / -5.6e-6 | -1.7e-6 / -2.0e-6 | -9.9e-7 / -1.2e-6 |
+  | cell 40 | 4.6e-7 / 5.6e-7 | 7.4e-9 / 9.7e-9 | 1.4e-7 / 1.5e-7 | 1.5e-7 / 1.6e-7 | 9.3e-10 / 1.0e-9 | 5.7e-7 / 6.7e-7 | 1.4e-7 / 1.6e-7 | -2.5e-7 / -2.8e-7 | -1.4e-7 / -1.9e-7 | -1.0e-7 / -1.2e-7 |
+
+  CMFGEN's element densities at depth 56 are 1.13–1.21 times SuperLite's cell 34 (interpolation
+  across the density gradient), and 1.01–1.03 times at depth 38. Per unit element density the
+  two codes agree within 10–15 % for every element in both cells, signs included (Co in cell
+  40: 25 %). The collision data and the collisional cooling are therefore not a difference
+  between the codes. The earlier O and Mg factor of 1.6–2.6 came from the bad start.
+- **Ionization rates from the clean start (cell 34, per volume).** SuperLite's own J against
+  CMFGEN:
+  - Fe II ionization: 1.09e4 / 1.15e4 cm^-3 s^-1.
+  - Co II: 1.37e4 / 0.94e4; Ni II: 3.3e3 / 4.2e3.
+  - He I: 2.25e7 / 2.48e7; O I: 1.61e6 / 1.59e6; Mg II: 3.0e5 / 3.6e5.
+  - The earlier "CMFGEN ionizes Fe II twice as fast" came from a CMFGEN J computed with the
+    bad start's populations; from the clean start Fe II agrees within 6 %.
+  - C II ionization is 6.6e6 / 3.9e6. With the old atoms, SuperLite's C II has the spurious
+    quartet cross-section (next item).
+- **EUV J from the clean start.** CMFGEN's J/B(T_e) at depth 56 is 0.020 (228–504 Å), 0.028
+  (504–600), 0.031 (600–700), 0.039 (700–800) and 0.061 (800–912). SuperLite's at cell 34 is
+  0.037–0.083 over 504–912 Å, about 1.3 times higher.
+  - The bad start's CMFGEN J was 0.065–0.17, which made SuperLite look three times low.
+  - In the Icn twin (U12g, shell cells 29–37, 7.4–8.4 kK, CMFGEN at SuperLite's state)
+    4π∫J dν agrees within about 10 % in both 228–504 and 504–912 Å.
+  - The C II C III→C II balance agrees within 15–25 % there. So does the departure
+    coefficient of the C II 9234 upper level (4p ²P° – 5s ²S; 5s within 10–15 % in cells
+    29–33).
+- **C II quartet cross-section bug (fixed in the atoms_co2 set).** CMFGEN's `phot_data_A`
+  gives the C II quartets (2s2p² ⁴P, 2p³ ⁴S°, 2s2p(³P°)3s ⁴P°) σ = 0 from the edge up to
+  u = 1.31, 1.90 and 2.64, then a step. The converter's `np.unique` turned the step into a ramp
+  and its edge fill (`sig[0] = sig[1]`) overwrote the zero.
+  - That gave a spurious ~10 Mb cross-section at the ⁴P edge near 650 Å. The ⁴P
+    recombination came out 180 times CMFGEN's, and the total C III→C II α twice CMFGEN's
+    (6.07e-12 against 3.18e-12 at 12.2 kK; 3.16e-12 after the fix).
+  - `cmfgen2superlite_atom.py` now keeps tabulated zero-edge steps. `Tools/atomsets/scan_zero_edge.py`
+    lists the levels concerned.
+  - Effect on the Ibn twin (run F4C, F4 continued with the fixed atoms) is small:
+    - The bands move by up to 6 % (1000–1500 Å: 6.4 to 6.0 times CMFGEN; 3800–5500 Å: 0.853
+      to 0.849).
+    - The core ionization barely changes: cell 34 C III 0.199 to 0.188.
+    - C III doubles only where the EUV is thin (cell 40: 0.015 to 0.028).
+    - Untested explanation: in the thick core the false ⁴P photoionization undid most of the
+      false ⁴P recombination.
+  - The convergence is unchanged: the median change per solve is still 0.08–0.14.
+- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates
+  and the collisional cooling. The 15 % blue deficit and the UV excess of the Ibn twin
+  therefore do not come from a rate or transfer difference at a given state. They come from
+  where SuperLite's iteration settles (T, n_e, ionization), or from its non-convergence.
 
 ## 5. Running
 
