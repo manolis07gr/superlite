@@ -35,6 +35,9 @@ subroutine te_update(it)
 !-- (diagnostics: cells whose balance function is tabulated, from the
 !-- environment variable SL_TESCAN, a comma-separated list of cell numbers)
   integer,allocatable,save :: iscan(:)
+!-- (diagnostics: T_e held at a fixed value in a range of cells, from the
+!-- environment variable SL_TEHOLD = first cell,last cell,T_e [K])
+  real*8,save :: thold(3) = [0d0,-1d0,0d0]
   character(256) :: env
   integer :: lu,n,ios
 !
@@ -52,6 +55,13 @@ subroutine te_update(it)
      if(n > 0) read(env,*,iostat=ios) iscan
      if(ios /= 0) deallocate(iscan)
      if(.not.allocated(iscan)) allocate(iscan(0))
+     call get_environment_variable('SL_TEHOLD',env,status=ios)
+     if(ios == 0 .and. len_trim(env) > 0) then
+        read(env,*,iostat=ios) thold
+        if(ios /= 0) thold = [0d0,-1d0,0d0]
+        if(lmpi0 .and. ios == 0) write(6,'(1x,a,2i5,f10.1)') 'SL_TEHOLD: T_e held in cells', &
+             nint(thold(1)),nint(thold(2)),thold(3)
+     endif
   endif
   lout = it==in_niter
   if(lout) then
@@ -136,6 +146,7 @@ subroutine te_update(it)
      else
         call te_step(gas_temp(i),tsol,dprev(i),dloc(i),tnew)
      endif
+     if(l >= nint(thold(1)) .and. l <= nint(thold(2))) tnew = thold(3)
      if(ierr/=0) nfail = nfail + 1
      if(te_lastunc) nunc = nunc + 1
      if(lout) then

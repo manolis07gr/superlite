@@ -34,3 +34,13 @@ Inputs and helpers for a CMFGEN run (cur_cmf_18jun25) of the D22SCoNi shell on t
   for 1e7-1e15 % corrections and iteration 7 (after T was freed) gave NaN. Not converged; no
   CMFGEN T or populations for a cell-by-cell comparison.
 - Linearized iterations take about 30 min (35 ions, MAX_CF 1000, 3 threads), lambda iterations 10 min.
+
+## GENCOOL at SuperLite's state (`gencool_read.py`)
+
+A single CMFGEN iteration (FIX_T, DC_METH R from SuperLite run C's departure coefficients) writes
+GENCOOL. It does so after the transfer and the rate evaluation and before the population solve
+(`cmfgen_sub.f`), so the terms are CMFGEN's rates and J for SuperLite's T and populations.
+Volume-integrated: bound-free -3.9e41 (net heating), collisional +6.7e41, free-free +1.5e41, a total
+cooling of 4.3e41 erg/s against 2.0e42 shock + 2.7e41 decay heating. The emergent L of that
+iteration (6.2e42 erg/s) is not thermal: it comes from populations out of statistical equilibrium
+in CMFGEN's field. Per depth: `gencool_read.py GENCOOL 2000 2105`.

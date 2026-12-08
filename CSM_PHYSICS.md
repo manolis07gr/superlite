@@ -2053,6 +2053,27 @@ move 4-8 % per iteration and the spectrum 1-3 %. `in_nltex_jbavg` (new, off by d
 incident line J over iterations as `in_nltex_javg` does the group J; with both at 0.5 and 2^19 packets the
 logged median fell from 0.46-0.74 to 0.30-0.43. Ten more iterations with 2^20 packets and both weights at 0.7, counting the states above 1e-2 (`in_nltex_tolmin`, new; default 1e-4): 0.04-0.08, with no sign alternation (a slow relaxation, which the J averaging also slows); the optical bands stay within 1 % and 1000-1500 A rises 1 % per iteration. In the He layer Fe II is photoionized mostly from its ground term by He I 584 A photons (`Tools/ibn/fe2_ionization_audit.py`). A bounded CMFGEN reference (`Tools/cmfgen_ibn/`) did not converge. `in_nltex_ng` (experimental, off by default): Ng extrapolation of each cell's last four damped solves (log populations). From the same state and random numbers the plain extrapolation raised the median change over the states above 1e-2 from 0.035-0.058 (no Ng) to 0.63, 0.30, 0.33 in the solves after it: it extrapolates the Monte Carlo noise. It now applies only when the sequence contracts and the coefficients stay below 3, each state's step limited to twice its last step (not yet validated). `output.emitchan` has the bands 912-1500, 1500-2000 and 2000-3000 A: in D22SCoNi the escaping 912-1500 A light was last emitted by lines of Fe (29 %), Co (23 %), Cr (10 %), Si (8 %), C (8 %), Ni (8 %), Ti (6 %).
 
+CMFGEN's cooling at SuperLite's state (`Tools/cmfgen_ibn/gencool_read.py`): one CMFGEN iteration with T fixed and
+SuperLite's departure coefficients writes GENCOOL after its transfer and rate evaluation, before the
+population solve, so these are CMFGEN's rates and J for SuperLite's T and populations. It cools less than
+SuperLite, not more: 4.3e41 erg/s in total (bound-free -3.9e41, i.e. net heating; collisional +6.7e41;
+free-free +1.5e41) against 2.27e42 of heating. The emergent L of that iteration, 6.2e42 erg/s (2.7 times
+the deposition), is 14 times its thermal cooling: SuperLite's populations are out of statistical
+equilibrium in CMFGEN's field. The earlier "3x L" was this inconsistency, not a missing cooling term.
+Per volume [erg/s/cm^3]:
+
+| | core (2000 km/s, 12.2 kK) SuperLite / CMFGEN | He layer (2105 km/s, 7.6 kK) SuperLite / CMFGEN |
+|---|---|---|
+| heating | 1.15e-4 / 1.35e-4 | 8.7e-7 / 1.73e-6 |
+| collisional net | 9.6e-5 / 4.9e-5 (C II 3.2e-5; Fe III -5.4e-6, Co III -1.9e-6, Ni III -1.4e-6) | 6.2e-7 / 2.9e-7 (Mg II 5.3e-7; Fe II -1.7e-7, Co II -7.9e-8, Ni II -5.6e-8) |
+| bound-free net | +2.8e-6 / -2.7e-5 (He I -1.6e-5, C II -8.5e-6) | -4.4e-7 / -2.2e-8 |
+| LTE opacity (SuperLite) / free-free | 1.7e-5 / 1.1e-5 | 5.9e-7 / 9.6e-9 |
+| total cooling | = heating / 3.3e-5 | = heating / 2.8e-7 |
+
+The SuperLite column is from run R (T within 1.4 % of the state given to CMFGEN). In CMFGEN's field, the Fe-group III (core) and II (He layer) lines
+heat the gas (J above their source function). SuperLite's LTE-opacity term includes the extension
+lines (`in_nltex_bbext`), which CMFGEN with the same atoms does not have.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
