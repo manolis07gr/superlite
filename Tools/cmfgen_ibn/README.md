@@ -20,3 +20,17 @@ Inputs and helpers for a CMFGEN run (cur_cmf_18jun25) of the D22SCoNi shell on t
   `D` archives make treats existing members as missing); flags `-fallow-argument-mismatch -std=legacy`.
   The two local changes of Runs/iin_day20/CMFS/README.md; for the second, EVAL_SHOCK_POWER itself adds
   the shock power to STEQ_T, so the whole call is skipped when non-thermal electrons are on.
+
+## Outcome (bounded attempt, about 2 h)
+
+- From LTE (`DC_METH LTE`): iteration-1 luminosity 1e17-1e26 L_sun, then "Mean intensity blowing up"
+  (MAX_LAM 1e4) or a 1000 % J(mom)/J(ray) mismatch at the outer boundary.
+- From SuperLite run C's populations (`DC_METH R`) with PURE_HUB, the relativistic and advection
+  terms, NEG_OPAC_OPT SRCE_CHK, METHOD LOGMON, MAX_CF 1000, shock power as heat (TRT_NON_TE F):
+  L = 1.62e9 L_sun at iteration 1 with zero flux at the inner boundary (sane; 2.7 times the deposited
+  6e8 L_sun at SuperLite's fixed T), then 1.62, 1.79, 2.05, 2.17, 2.17e9 L_sun over iterations 2-6 at fixed T.
+  With SCALE_OPT MAJOR the first linearization (corrections up to 1.2e5 % at the outer boundary) gave
+  NaN in iteration 2; with SCALE_OPT NONE and MAX_LIN 2 the run went on, but trace levels kept asking
+  for 1e7-1e15 % corrections and iteration 7 (after T was freed) gave NaN. Not converged; no
+  CMFGEN T or populations for a cell-by-cell comparison.
+- Linearized iterations take about 30 min (35 ions, MAX_CF 1000, 3 threads), lambda iterations 10 min.
