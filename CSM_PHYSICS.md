@@ -609,6 +609,21 @@ are far from the -370 to -480 km/s minimum of SN 1998S. A cooler CSM (at its rad
 temperature) raised the narrow emission (peak 1.61 → 1.83). A structural limit of the
 model; a 1998S-like variant needs a more extended CSM at about 400 km/s.
 
+Hα core of the same twin, an open difference with CMFGEN: by region (`in_fi_mask`)
+the ejecta are hidden behind the dense shell, the shell absorbs, and the CSM makes all
+of Hα's emission, a core of FWHM 260 km/s at 1.30 of the continuum at 8 Å (1.67 native)
+against CMFGEN's 1.06 (1.14 native, their Fig. 6 calibrated on Fig. 5): 4-5 times its
+line flux, on the paper's own CSM (structure, velocities, hydro T held fixed as in
+CMFGEN). In the CSM b₂ = 3-7, b₃ = 1.6-3, τ(Hα) = 70-90, S(Hα) ≈ 0.45 B(T_e); its net Hα
+is 0.1 of Case B for the same gas (thick-line emission beyond the shell's disc, not
+over-recombination). Excluded: the resolution of the comparison (at 40 Å still 1.105
+against 1.026), the structure, the slow-cell line treatment (H and He with Sobolev
+resonances in the slow cells, `in_nltex_dopz = 3`, raise b₂, b₃ 1.4-1.9 times and Hα
+to 1.46), the Lyα escape (Sobolev β ≈ 10⁻³ against a static escape of ≈ 10⁻⁴ for
+τ₀ = 0.8-1.9×10³: a static treatment traps more), a weak Balmer continuum (the CSM's J is
+1.6-2.8 times the diluted emergent continuum). Settling it needs CMFGEN's populations of
+the CSM of model A.
+
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
 CMFGEN models computed for this comparison (CMFGEN 2023 with the 21jun23
