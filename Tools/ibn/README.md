@@ -10,3 +10,4 @@
 - `atom_alpha_total.py <atom>`: total recombination coefficient into an ion (Milne, from the atom's cross-sections).
 - `bands_vs_cmfgen.py <spectrum> ...`: band ratios against the CMFGEN he4p0 stratified spectrum.
 - `obs_bands.py <spectrum> ...`: obs/model band ratios against SN 2006jc and SN 2011hw (as `Tools/obs/ibn_obs.py`).
+- `bf_budget.py <state> <cell>`: bound-free opacity by ion at sample wavelengths (levels share their super-level by Boltzmann).

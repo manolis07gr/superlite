@@ -711,13 +711,14 @@ subroutine jscale_test
      endif
   endif
   if(.not.lon) return
+  l = 0
   do ig=1,grp_ng
      wl = 0.5d8*(grp_wl(ig)+grp_wl(ig+1))
      if(wl<js(1) .or. wl>js(2)) cycle
-     do l=1,grd_ncell
-        nxt_jg(ig,l) = js(3)*nxt_jg(ig,l)
-     enddo
+     nxt_jg(ig,:) = js(3)*nxt_jg(ig,:)
+     l = l + 1
   enddo
+  if(lmpi0) write(6,'(1x,a,i6,a,2es11.3)') 'SL_JSCALE: groups scaled',l,'; grid [A]',grp_wl(1)*1d8,grp_wl(grp_ng+1)*1d8
 end subroutine jscale_test
 !
 subroutine conv_test
