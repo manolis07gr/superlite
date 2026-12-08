@@ -305,6 +305,16 @@ module nltextrmod
 !-- and their residuals (output - input; the states above 1e-4), the
 !-- number of them kept, and the norm of the last residual
   integer,public :: nxt_accm = 0
+!-- Ng acceleration (nxt_ngacc > 0, in_nltex_ng): per cell, the log
+!-- populations after the last damped solves; with nxt_ngacc of them
+!-- the Ng extrapolation of the last four (Ng 1956; Auer 1987), on the
+!-- states above 1e-6 in all of them, if the sequence contracts and the
+!-- coefficients are below 3, each state's step limited to twice its last
+!-- step, and the history starts again (nxt_ngacc)
+  integer,public :: nxt_ngacc = 0
+  real*8,allocatable :: nxt_ngh(:,:,:)                 !(nst,4,ncell)
+  integer,allocatable :: nxt_ngn(:)                    !(ncell)
+  integer,public :: nxt_ngcnt = 0                      !cells extrapolated in the last solve
   real*8,allocatable :: nxt_acu(:,:,:),nxt_acf(:,:,:)  !(nst,m,ncell)
   integer,allocatable :: nxt_acn(:)                    !(ncell)
   real*8,allocatable :: nxt_acr(:)                     !(ncell)
@@ -868,6 +878,7 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
   nfail = 0
   nlim = 0
   nnan = 0
+  nxt_ngcnt = 0
   nc = 0
   nwc = 0
   if(nxt_dmpsec .and. .not.allocated(nxt_dmpu)) then
@@ -1108,6 +1119,7 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
            x = max(xold,1d-300)**(1d0-w)*x**w
         endif
         call renorm(x)
+        if(nxt_ngacc>0) call ngacc(l,x)
      endif
      nxt_xloc(:,i) = x
      nxt_neloc(i) = neoth(i) + free_el(nelv(:,i),x)
@@ -1298,6 +1310,50 @@ contains
     enddo
     ok = all(g==g)
   end subroutine solve_small
+  subroutine ngacc(lc,xx)
+!-- (nxt_ng) Ng acceleration of cell lc's damped solves in log populations
+    integer,intent(in) :: lc
+    real*8,intent(inout) :: xx(nxa_nst)
+    real*8 :: y(nxa_nst,4),q1(nxa_nst),q2(nxa_nst),q3(nxa_nst),a11,a12,a22,b1,b2,det,aa,bb,yn(nxa_nst)
+    logical :: msk(nxa_nst)
+    integer :: kk,n
+    if(.not.allocated(nxt_ngh)) then
+       allocate(nxt_ngh(nxa_nst,4,nxt_ncell),nxt_ngn(nxt_ncell))
+       nxt_ngn = 0
+    endif
+    n = min(nxt_ngn(lc),3)
+    if(n==3) nxt_ngh(:,1:3,lc) = nxt_ngh(:,2:4,lc)
+    n = n + 1
+    nxt_ngh(:,n,lc) = log(max(xx,1d-300))
+    nxt_ngn(lc) = nxt_ngn(lc) + 1
+    if(nxt_ngn(lc) < max(nxt_ngacc,4)) return
+!-- the last four solves, y(:,4) the newest
+    y = nxt_ngh(:,1:4,lc)
+    msk = minval(y,2) > log(1d-6)
+    q1 = merge(y(:,4) - 2d0*y(:,3) + y(:,2),0d0,msk)
+    q2 = merge(y(:,4) - y(:,3) - y(:,2) + y(:,1),0d0,msk)
+    q3 = merge(y(:,4) - y(:,3),0d0,msk)
+    a11 = sum(q1*q1); a12 = sum(q1*q2); a22 = sum(q2*q2)
+    b1 = sum(q1*q3); b2 = sum(q2*q3)
+    det = a11*a22 - a12*a12
+    nxt_ngn(lc) = 0
+    if(abs(det) <= 1d-12*max(a11*a22,1d-300)) return
+    aa = (b1*a22 - b2*a12)/det
+    bb = (b2*a11 - b1*a12)/det
+!-- (safeguards against the Monte Carlo noise: the sequence must contract,
+!-- |x4 - x3| < |x3 - x2|, the coefficients stay moderate, and no state
+!-- moves by more than twice its last step)
+    if(sum(q3*q3) >= sum(merge(y(:,3)-y(:,2),0d0,msk)**2)) return
+    if(abs(aa) > 3d0 .or. abs(bb) > 3d0) return
+    yn = (1d0 - aa - bb)*y(:,4) + aa*y(:,3) + bb*y(:,2)
+    do kk=1,nxa_nst
+       if(.not.msk(kk)) cycle
+       xx(kk) = exp(y(kk,4) + max(min(yn(kk) - y(kk,4),2d0*abs(q3(kk))),-2d0*abs(q3(kk))))
+    enddo
+    call renorm(xx)
+    nxt_ngcnt = nxt_ngcnt + 1
+  end subroutine ngacc
+!
   subroutine renorm(xx)
     real*8,intent(inout) :: xx(nxa_nst)
     integer :: je,jo,ns
