@@ -145,11 +145,21 @@ Negative results:
   hard switch: 13, 4.3, 0.92): the cells near the threshold still move.
   More iterations are needed before the line ratios are final.
 
-Narrow Hα: the CSM (cells 62-90, 160-230 km/s, T fixed at 13-18.6 kK) has
-τ(Hα) 1-110, but b₃/b₂ ≈ 0.5 against Jb/B 0.02-0.18: S/J = 3-20, and the
-absorption is filled in. The CSM emits only 1% of Hα (Sobolev escape: ejecta
-68%, dense shell 18%, hot cells 13%). CMFGEN's Fig. 5 trace (3.7 Å
-sampling) resolves no narrow component, so only SN 1998S tests it. Open.
+Narrow Hα: a structural limit of model A, not of the line physics. What
+decides an absorption is the line source function against the intensity
+behind the gas, not S/J: with I_c ≈ B(13.5 kK) at Hα, the CSM next to the
+dense shell (cells 62-71, 18 kK, τ(Hα) 70-90) has S/I_c = 0.73-0.82, the
+outer CSM (cells 75-87, τ 1-70) 0.2-0.5, so the outer CSM can absorb. At
+the native 20 km/s spacing the narrow component is a blue-shifted emission
+peak (1.63 at -100 to -140 km/s, the red side flat at 1.2: the receding CSM
+hidden by the dense shell) with no trough: the CSM lies just outside the
+shell (1.6-2.4e15 cm against 1.59e15), and its emission beyond the disc
+fills the absorption of the small column in front of it. The narrow
+absorption of SN 1998S (8 Å smoothing) has its minimum at -370 to -480 km/s,
+depth 0.88; model A's CSM moves at 110-230 km/s and has no gas at those
+velocities in front of the shell. A cooler CSM only raises its emission (the
+sensitivity test below). A 1998S-like variant would need a more extended
+CSM at about 400 km/s: a structural option for later, not built.
 
 Sensitivity test (not a fix): the unshocked CSM (cells 62-120) at its
 radiation temperature (12.3 kK at cell 62 to 4.2 kK at the edge, against
