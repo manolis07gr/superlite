@@ -62,3 +62,24 @@ single-element effects do not add: the lines overlap). The mask does not touch
 H and He (Sobolev resonances), so He II 4686 is untested. The excess against
 CMFGEN is thus Fe-group emission in the blue, while the Ibn twin has too little
 of it (D22SCoNi, D22SF4).
+
+### U12g: 10 more iterations from U12nb (bbext=f, 2^21 packets, nes=12 final spectrum)
+
+Median population change per iteration: 0.175, 0.088, 0.061, 0.091, 0.072, 0.064, 0.064, 0.051, 0.067.
+The metric stops falling after iteration 3 and wanders between 0.05 and 0.09. That is the Monte Carlo noise
+floor at 2^21 packets, not a slow drift. The spectrum confirms it: U12g and U12nb agree to within 0.09
+in every line peak and 6% in every band.
+
+| Peak / continuum | 4650 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | C II 9234 |
+|---|---|---|---|---|---|---|---|
+| CMFGEN | 1.19 | 0.92 | 1.24 | 1.54 | 1.02 | 1.57 | 1.78 |
+| U12nb | 1.58 | 1.08 | 1.08 | 1.46 | 1.11 | 1.20 | 1.25 |
+| U12g | 1.61 | 1.08 | 1.09 | 1.37 | 1.08 | 1.22 | 1.25 |
+
+U12g bands relative to CMFGEN, normalized at 5500–6500 Å (3500–4000 … 8500–9500 Å):
+0.99 0.78 0.91 0.85 1.00 1.02 1.06 0.87. L(1000–2000)/L(5500–6500) = 0.009 (U12nb 0.010).
+
+U12g is the reference state for this epoch. The remaining differences from CMFGEN are not convergence errors:
+- the 4650 Fe-group blend is too strong;
+- the red C II and O I 8446 lines are too weak;
+- the 4000–4500 Å band is 20% low.
