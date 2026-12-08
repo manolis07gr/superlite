@@ -2057,22 +2057,47 @@ Without the extension lines (`in_nltex_bbext = f`, run F4NB), no band moves by m
 (1000–1500 Å: 6.7x, 3800–5500 Å: 15 % faint). Unlike the dense-wind benchmark of §4.4, the
 extension lines are not the cause here.
 
-**Collisional term per element, core (cell 34, 12.2 kK, `SL_TESCAN`, from run C's state, iteration 2)
-against GENCOOL (depth 57, 12.15 kK)**, erg/s/cm³ (positive = cooling):
+**Collisional term per element, core (cell 34, 12.2 kK) against GENCOOL (depth 57, 12.15 kK)**,
+bound-bound, erg/s/cm³, positive = cooling. Sources: `Tools/cell_jtest.f90` with
+`SL_LINECMP=t` on run C (the state CMFGEN was given); `SL_TESCAN` in run CS2 (one iteration
+on from C, with the populations re-solved).
 
-| | C | N | O | Mg | Si | Fe | Co | Ni | total |
-|---|---|---|---|---|---|---|---|---|---|
-| SuperLite | 4.8e-5 | 1.0e-5 | 6.4e-6 | 1.4e-5 | 1.2e-5 | **+3.8e-6** | -1.8e-6 | -1.1e-6 | 9.0e-5 |
-| CMFGEN | 3.3e-5 | 5.8e-6 | 3.0e-6 | 5.3e-6 | 1.1e-5 | **-5.2e-6** | -1.5e-6 | -1.2e-6 | 4.9e-5 |
+| populations | C | N | O | Mg | Si | Fe | Co | Ni |
+|---|---|---|---|---|---|---|---|---|
+| SuperLite, C's saved state | 6.1e-5 | 1.2e-5 | 8.2e-6 | 1.5e-5 | 1.3e-5 | -5.3e-6 | -1.7e-6 | -1.0e-6 |
+| SuperLite, re-solved, own J | 5.2e-5 | 1.1e-5 | 7.3e-6 | 1.3e-5 | 1.1e-5 | +6.5e-7 | +3e-8 | -3.8e-7 |
+| SuperLite, re-solved, CMFGEN's J | 5.0e-5 | 1.0e-5 | 7.3e-6 | 8.6e-6 | 8.3e-6 | +5.2e-6 | +2.8e-6 | +5.6e-7 |
+| SuperLite, CS2 (`SL_TESCAN`) | 4.8e-5 | 1.0e-5 | 6.4e-6 | 1.4e-5 | 1.2e-5 | +3.8e-6 | -1.8e-6 | -1.1e-6 |
+| CMFGEN (GENCOOL) | 3.3e-5 | 5.8e-6 | 3.0e-6 | 5.3e-6 | 1.1e-5 | -5.2e-6 | -1.5e-6 | -1.2e-6 |
 
-Only Fe changes sign. Co and Ni (both 99 % doubly ionized) heat in both codes, by the same amount.
-The 4.1e-5 excess of SuperLite's collisional cooling divides into C 1.5e-5, Fe 9e-6, Mg 8e-6,
-N 5e-6 and O 4e-6. The Fe-III sign is consistent with a lower line-incident J in SuperLite's Fe III
-lines. Only 22 % of the excess is Fe, however: most of it is light-ion line cooling that is 1.5–2.6
-times CMFGEN's. In the He layer (cell 40, 7.5 kK) the terms agree in sign and to within a factor
-of two: Fe -2.7e-7 / -1.7e-7, Co -1.3e-7 / -7.9e-8, Ni -1.2e-7 / -5.6e-8, Mg 5.8e-7 / 5.3e-7. The LTE
-term in the core is emission above 3000 Å (1.6e-5 emitted against 8e-7 absorbed); below 912 Å it is
-negligible.
+- **Fe, Co and Ni.** At the same populations they agree with GENCOOL to 3–30 %, including the
+  sign. The Fe sign flip seen in CS2 comes from re-solving the populations, not from the
+  collision data or the radiation field. C's state is not a fixed point of the statistical
+  equilibrium: one solve with its own J moves Fe III so that its collisional term changes sign.
+  This is the non-convergence of §4.9 (a median change of 0.15–0.35 per iteration).
+- **J in the lines.** Solving the populations with CMFGEN's J instead of SuperLite's lowers
+  the total collisional cooling by only 7 %, and makes Fe cool more, not less. A lower
+  line-incident J in SuperLite is therefore not the cause of the over-cooling.
+  - Isolated resonance lines agree in J_b/S (Mg II 2796: 0.057 against CMFGEN's 0.067, with
+    CMFGEN's J taken 5 Doppler widths to the blue).
+  - In the UV forest CMFGEN's J there is 2–40 times higher (Si III 1892, N II 2143, Fe III
+    1435–1895 Å). Both are far below S, and the escape probabilities are small, so the net
+    radiative rates of the main cooling lines differ by at most 30 %. Pair sums of hν × net:
+    C II 2326 3.4e-5 / 2.3e-5, Mg II 2796 1.19e-5 / 1.18e-5, N II 2143 8.9e-6 / 7.9e-6,
+    Si III 1892 5.0e-6 / 4.8e-6, O II 2471 equal.
+  - All of these lines have the resonance estimator, not the group fallback.
+- **C, N, O and Mg** cool 1.8–2.8 times more than in GENCOOL at the same departure coefficients,
+  but CMFGEN's populations then have a different n_e. DC_METH R gives CMFGEN 0.73 times
+  SuperLite's n_e at depth 57: 5.85e9 against 8.03e9 from the departure-coefficient file. The
+  ratio across the shell ranges from 0.53 to 1.29, so the ionization is not SuperLite's.
+  Collisional cooling scales with n_e times the ion density. In the He layer (depth 40), where
+  the two n_e agree (ratio 1.03), the codes agree: Mg 5.7e-7 / 5.3e-7, Fe -2.5e-7 / -1.7e-7
+  (Fe II), Co -1.4e-7 / -7.9e-8, Ni -1.0e-7 / -5.6e-8.
+  - The GENCOOL comparison in the core therefore does not test the collision data of the light
+    ions. For that, CMFGEN needs SuperLite's n_e (populations rather than departure
+    coefficients).
+  - The total-cooling verdict above (CMFGEN cools less than SuperLite at SuperLite's state)
+    carries the same caveat in the core.
 
 ## 5. Running
 

@@ -53,7 +53,7 @@ program cell_jtest
   real*8 :: qb,qv,ne,nu1,nu2,s,w,nu0,dr,xo(2),wlmax,ovl,vturb,fcl
   logical :: lg,ll,ldmp,cdest
   integer :: mxit,ierr1,nit1
-  logical :: luniq
+  logical :: luniq,llcmp
   real*8,allocatable :: xa(:),xb(:)
 !
 !-- (SL_OVLZ: nx_ovl_zmax, the overlap pairs with a line up to this Z, as
@@ -82,6 +82,13 @@ program cell_jtest
   if(ios==0 .and. trim(arg)=='t') nx_ovl_remake = .false.
   call get_environment_variable('SL_UNIQ',arg,status=ios)
   luniq = ios==0 .and. trim(arg)=='t'
+!-- (SL_LINECMP=t: to cell_jtest_lines_<cell>, the collisional cooling per
+!-- element at the saved state and at both solutions, and for C, N, O, Mg,
+!-- Si and Fe the pairs of states with the largest collisional cooling, with
+!-- the J/S and net radiative rates of their lines in the own and the
+!-- external J, at the populations and escape probabilities of each solution)
+  call get_environment_variable('SL_LINECMP',arg,status=ios)
+  llcmp = ios==0 .and. trim(arg)=='t'
 !-- (SL_MAXIT: iteration limit of the statistical equilibrium, default 300)
   mxit = 300
   call get_environment_variable('SL_MAXIT',arg,status=ios)
@@ -295,6 +302,7 @@ program cell_jtest
            ljb(k) = nxt_ljb(k,ic)
         endif
      enddo
+     if(llcmp) call linecmp(0,xs(:,ic),hdr(5,ic))
      do iv=1,2
         x = xs(:,ic)
         nx_dis = 0d0
@@ -319,6 +327,7 @@ program cell_jtest
            call nxt_ali_off
         endif
         if(ldmp) call dump(iv)
+        if(llcmp) call linecmp(iv,x,ne)
      enddo
      write(*,'(i5,es12.4,4es15.4,a,2i2,a,2i6)') ic,0.5d0*(str(1,ic)+str(2,ic)),xo(1),x(1),xo(2),x(2),'  ierr',ierr1,ierr, &
           '  its',nit1,nx_nits
@@ -369,6 +378,90 @@ contains
     enddo
     close(u)
   end subroutine ions_out
+  subroutine linecmp(jv,xx,nee)
+!-- (SL_LINECMP) collisional cooling per element and per pair of states at
+!-- the populations xx (jv 0: the saved state; 1, 2: the solutions with the
+!-- own and the external J), and the lines of the largest pairs
+    integer,intent(in) :: jv
+    real*8,intent(in) :: xx(:),nee
+    integer,parameter :: ztop(6) = [6,7,8,12,14,26]
+    integer :: lu,je,o,ns,s1,s2,kk,kd,ip,jj,zz
+    character(64) :: fn
+    real*8 :: wlv(nxa_nlv),pl,pu,jo,je_,sl,no,nx_,cp,tot(nxa_nel),am_,eo,ex
+    real*8,allocatable :: cq(:,:),eup(:,:),edn(:,:),cil(:),c3l(:),pc(:,:)
+    write(fn,'(a,i0)') 'cell_jtest_lines_',ic
+    if(jv==0) then
+       open(newunit=lu,file=trim(fn),status='replace')
+       write(lu,'(a,i5,a,es11.4,a)') '##### cell',ic,'  T',hdr(4,ic),'  (erg/s/cm^3; + = cooling)'
+    else
+       open(newunit=lu,file=trim(fn),position='append')
+    endif
+    write(lu,'(a,a,a,es11.4)') '## populations: ',trim(merge('saved state         ', &
+         merge('solution, own J     ','solution, external J',jv==1),jv==0)),'  n_e',nee
+    call nxa_weights(hdr(4,ic),wlv)
+    tot = 0d0
+    do je=1,nxa_nel
+       o = nxa_el(je)%xoff
+       ns = nxa_el(je)%ns
+       allocate(cq(ns,ns),eup(ns,ns),edn(ns,ns),cil(nxa_el(je)%nlv),c3l(nxa_el(je)%nlv),pc(ns,ns))
+       call nxa_coll_el(je,hdr(4,ic),cq,eup,edn,cil,c3l)
+       pc = 0d0
+       do s1=1,ns
+          do s2=s1+1,ns
+             pc(s1,s2) = nee*nel(je)*(xx(o+s1)*(eup(s1,s2)-edn(s1,s2)) + xx(o+s2)*(eup(s2,s1)-edn(s2,s1)))
+          enddo
+       enddo
+       tot(je) = sum(pc)
+       zz = nxa_el(je)%z
+       if(jv>0 .and. any(ztop==zz)) then
+          write(lu,'(a,i3,a,es11.3,a)') '# Z',zz,'  bound-bound collisional',tot(je), &
+               ': pairs (states l u), coll, line of largest n_u A: ion, lambda [A], ljb(own), beta, '// &
+               'J_own/S, J_ext/S; pair sums of h nu x net radiative u->l, own and external J'
+          do ip=1,6
+             kk = maxloc(reshape(abs(pc),[ns*ns]),1) - 1
+             s1 = mod(kk,ns) + 1
+             s2 = kk/ns + 1
+             cp = pc(s1,s2)
+             if(cp == 0d0) exit
+             pc(s1,s2) = 0d0
+             kd = 0
+             am_ = 0d0
+             eo = 0d0
+             ex = 0d0
+             do kk=1,nxa_nlin
+                if(nxa_lel(kk) /= je) cycle
+                if(.not.((nxa_lsl(kk)==s1 .and. nxa_lsu(kk)==s2) .or. (nxa_lsl(kk)==s2 .and. nxa_lsu(kk)==s1))) cycle
+                pl = nel(je)*xx(o+nxa_lsl(kk))*wlv(nxa_llv(kk))
+                pu = nel(je)*xx(o+nxa_lsu(kk))*wlv(nxa_luv(kk))
+                jo = nx_jline(kk,ng,nxt_nug,nxt_jg(:,ic),nxt_jb(kk,ic),nxt_ljb(kk,ic))
+                je_ = nx_jline(kk,ng,nxt_nug,jg,jb(kk),ljb(kk))
+                no = beta(kk)*(pu*nxa_la(kk) - (pl*nxa_lblu(kk) - pu*nxa_lbul(kk))*jo)
+                nx_ = beta(kk)*(pu*nxa_la(kk) - (pl*nxa_lblu(kk) - pu*nxa_lbul(kk))*je_)
+                eo = eo + 6.62607015d-27*nxa_lnu(kk)*no
+                ex = ex + 6.62607015d-27*nxa_lnu(kk)*nx_
+                if(pu*nxa_la(kk) > am_) then
+                   am_ = pu*nxa_la(kk)
+                   kd = kk
+                endif
+             enddo
+             if(kd == 0) then
+                write(lu,'(a,2i5,es11.3,a)') '#   ',s1,s2,cp,'   (no line)'
+                cycle
+             endif
+             pl = nel(je)*xx(o+nxa_lsl(kd))*wlv(nxa_llv(kd))
+             pu = nel(je)*xx(o+nxa_lsu(kd))*wlv(nxa_luv(kd))
+             sl = pu*nxa_la(kd)/max(pl*nxa_lblu(kd) - pu*nxa_lbul(kd),1d-300)
+             jo = nx_jline(kd,ng,nxt_nug,nxt_jg(:,ic),nxt_jb(kd,ic),nxt_ljb(kd,ic))
+             je_ = nx_jline(kd,ng,nxt_nug,jg,jb(kd),ljb(kd))
+             write(lu,'(a,2i5,es11.3,1x,a8,f11.2,l3,3es11.3,2es12.3)') '#   ',s1,s2,cp,nxa_ion(nxa_lion(kd))%name, &
+                  cl/nxa_lnu(kd)*1d8,nxt_ljb(kd,ic),beta(kd),jo/sl,je_/sl,eo,ex
+          enddo
+       endif
+       deallocate(cq,eup,edn,cil,c3l,pc)
+    enddo
+    write(lu,'(a,99(1x,i2,es11.3))') '# bound-bound collisional per element (Z):',(nxa_el(je)%z,tot(je),je=1,nxa_nel)
+    close(lu)
+  end subroutine linecmp
   subroutine dump(jv)
 !-- the flows of the last solution (nx_dump, as SL_RATEDUMP)
     integer,intent(in) :: jv
