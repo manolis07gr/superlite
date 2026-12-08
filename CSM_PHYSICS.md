@@ -2024,7 +2024,7 @@ the UV excess: with the shell's Fe group singly ionized the Monte Carlo spectrum
 Convergence: the logged median change is set by trace states near 1e-4 of their element; ion fractions
 move 4-8 % per iteration and the spectrum 1-3 %. `in_nltex_jbavg` (new, off by default) averages the
 incident line J over iterations as `in_nltex_javg` does the group J; with both at 0.5 and 2^19 packets the
-logged median fell from 0.46-0.74 to 0.30-0.43.
+logged median fell from 0.46-0.74 to 0.30-0.43. Ten more iterations with 2^20 packets and both weights at 0.7, counting the states above 1e-2 (`in_nltex_tolmin`, new; default 1e-4): 0.04-0.08, with no sign alternation (a slow relaxation, which the J averaging also slows); the optical bands stay within 1 % and 1000-1500 A rises 1 % per iteration. In the He layer Fe II is photoionized mostly from its ground term by He I 584 A photons (`Tools/ibn/fe2_ionization_audit.py`). A bounded CMFGEN reference (`Tools/cmfgen_ibn/`) did not converge.
 
 ## 5. Running
 
