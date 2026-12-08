@@ -170,3 +170,21 @@ At the same state, the EUV transport, the carbon ionization rates and the 9234 u
 Remaining Icn differences against Dessart+22's he12p0 spectrum therefore come from the converged state
 (T, n_e, structure), not from rate physics at this state. O II ionization is the exception: SuperLite's is
 5–8× higher, which is still open. A variable-T CMFGEN continuation is running to find CMFGEN's own shell state.
+
+### CMFGEN continuation (lambda iterations, T fixed) and emergent line ratios
+
+The 5 further CMFGEN iterations were lambda iterations (DO_LAM_IT), so T stayed fixed. Their trace-ion
+populations still changed by 1e3–1e9 % per iteration and are not used. CMFGEN's own shell T_e needs full
+linearization: with this model's 5,405 levels the BA matrix needs about 19 GB, more than the 16 GB available.
+So CMFGEN's converged shell state is not determined here.
+
+Emergent peak over the local continuum (peak within ±60 Å over the median at 80–200 Å, unsmoothed):
+
+| Line | CMFGEN, first iteration at the SuperLite state | U12g | U12A |
+|---|---|---|---|
+| C II 7234 | 2.49 | 1.92 | 1.80 |
+| O I 8446 | 1.53 | 1.28 | 1.35 |
+| C II 9234 | 1.34 | 1.25 | 1.26 |
+
+CMFGEN's model spans only 1900–2250 km/s with a diffusion inner boundary, so its continuum lies lower and its
+peak ratios higher. The ratios have the same sign and order, and C II 9234 tracks C III, as a recombination line should.
