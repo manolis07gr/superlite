@@ -104,3 +104,22 @@ the optical bands stay within 1 % over the eight iterations (4000-5500 A 0.804 -
 redshifted into 586-594 A): the trapped He I resonance photons are destroyed by photoionizing the trace
 metals. Core (cell 34, 12.2 kK): a broad 735-850 A field at about 3 % of B(T), peaking in the groups of
 Ne I 736/744 A, ionizes a4F, a4P and a2G.
+
+**Where the 1000-1500 A excess comes from.** SuperLite is 4-6 times CMFGEN over all of 1000-2000 A as a
+pseudo-continuum (1000-1100 6.1, 1100-1200 6.4, 1200-1250 6.6, 1250-1300 4.0, 1300-1350 6.2, 1350-1400
+3.8, 1400-1500 3.6; C II 1335 and Si III] 1892 on top; the absorption features line up with CMFGEN's).
+The escaping light by last emitter (`output.emitchan`, run R): 912-1500 A (1.9e40 erg/s) Fe lines
+29 %, Co 23 %, Cr 10 %, Si 8 %, C 8 %, Ni 8 %, Ti 6 %; 2000-3000 A Fe 1.1e41, Co 5.9e40, Cr 4.9e40,
+Ni 1.9e40 erg/s: Fe-group line emission of the hot, doubly ionized core.
+
+**Ti and Cr (test, not adopted).** Ti 2.4e-5 and Cr 1.1e-4 are the uniform twin's mass averages in
+every cell, about 13 times the uniform twin's own Cr/Fe-group ratio in the solar-Fe He layer and core.
+With Ti = 7.2e-4 and Cr = 3.4e-3 times the Fe group per cell (as D22STCN; the difference to He), five
+iterations from R (`Runs` not changed): 1000-1500 A 4.77 -> 5.68, 2700-2900 1.33 -> 1.56, 4000-5500
+0.801 -> 0.785; against SN 2011hw (3800-4500 A) 1.34 -> 1.33. The Cr of the hot layers blankets more UV
+than it emits: less metal-line opacity means more UV. The UV excess is a deficit of line opacity in the
+UV against CMFGEN, consistent with the doubly ionized Fe group of SuperLite's core.
+
+**Ng acceleration (`in_nltex_ng`, experimental, off).** Paired runs from L's state (same random numbers):
+without Ng the median change over the states above 1e-2 was 0.180, 0.053, 0.031, 0.039, 0.035, 0.048,
+0.058; with the plain extrapolation after the fourth solve 0.631, 0.304, 0.325 instead of 0.035-0.058.
