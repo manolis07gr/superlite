@@ -12,7 +12,13 @@ for l in open(src).read().split('\n'):
     blocks[cur]+=[float(x) for x in l.split()]
 B={k:np.array(v) for k,v in blocks.items()}
 v=B['Velocity (km/s)']; n=len(v)
-a=np.loadtxt('/home/user/superlite/Runs/iin_day20/D22SCoNi/input.str',comments='#'); vc=0.5*(a[:,2]+a[:,3])/1e5
+import os
+# SL_STR: the model's input.str (default D22SCoNi); with --rho-str the density is that of input.str
+# (cell mass over volume, interpolated in log at the CMFS velocities) instead of CMFS's
+a=np.loadtxt(os.environ.get('SL_STR','/home/user/superlite/Runs/iin_day20/D22SCoNi/input.str'),comments='#'); vc=0.5*(a[:,2]+a[:,3])/1e5
+if '--rho-str' in sys.argv[3:]:
+    rhoc=a[:,4]/(4/3*np.pi*(a[:,1]**3-a[:,0]**3))
+    B['Density (gm/cm^3)']=np.exp(np.interp(v,vc,np.log(rhoc)))
 cols=['he','c','n','o','ne','na','mg','si','s','ca','ti','cr','fe','co','ni']
 X={c:np.interp(v,vc,a[:,8+i]) for i,c in enumerate(cols)}
 name={'he':'HE','c':'CARB','n':'NIT','o':'OXY','ne':'NEON','mg':'MAG','si':'SIL','s':'SUL','ca':'CAL','fe':'IRON','co':'COB','ni':'NICK'}
