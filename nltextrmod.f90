@@ -1357,14 +1357,17 @@ subroutine nxt_set_trap(ncell,xarr,vxarr,sig,lprint)
   do i=ncell,1,-1
      dt = sig(i)*(xarr(i+1)-xarr(i))
      v = abs(0.5d0*(vxarr(i)+vxarr(i+1)))
-!-- (the weight of B(T_e): 1 - exp(-x/x0), x = tau v/c, smooth across the
-!-- trapping radius instead of a switch)
+!-- (the weight of B(T_e): 1 - exp(-(x/x0)^2), x = tau v/c, a smooth step
+!-- across the trapping radius instead of a switch: 0.63 at x = x0, 0.98 at
+!-- 2 x0, below 0.02 where x < x0/8 (the dense shell and the hot layers
+!-- outside it, whose radiation is not trapped; a tail 1 - exp(-x/x0) gave
+!-- them w ~ 0.1 and raised their He II 4686 by a tenth of the continuum))
      x = (tau+0.5d0*dt)*v/2.99792458d10
-     nxt_trap(i) = 1d0 - exp(-x/nxt_jtrap)
+     nxt_trap(i) = 1d0 - exp(-(x/nxt_jtrap)**2)
      tau = tau + dt
   enddo
   if(lprint) write(6,'(1x,a,f6.2,a,i4,a,i4,a)') 'NLTE trapped radiation (in_nltex_jtrap',nxt_jtrap, &
-       '): J = (1-w) J_MC + w B(T_e), w = 1-exp(-tau_es v/c / jtrap); w > 0.5 in',count(nxt_trap>0.5d0), &
+       '): J = (1-w) J_MC + w B(T_e), w = 1-exp(-(tau_es v/c / jtrap)^2); w > 0.5 in',count(nxt_trap>0.5d0), &
        ' cells, > 0.1 in',count(nxt_trap>0.1d0),' cells'
 end subroutine nxt_set_trap
 !
