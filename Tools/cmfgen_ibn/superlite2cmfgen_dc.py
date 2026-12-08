@@ -3,14 +3,17 @@ import sys,re,numpy as np
 sys.argv_s=sys.argv[:]; sys.argv=['x','table']; exec(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'../ibn/nltex_ions_conv.py')).read().split("ROM=")[0])
 st,out=sys.argv_s[1],sys.argv_s[2]
 Z,NS,H,X=rd(st)
-d=np.loadtxt('/home/user/superlite/Runs/iin_day20/D22SCoNi/input.str',comments='#')
+# SL_STR: the model's input.str (default D22SCoNi); SL_VRANGE: the cells written (km/s)
+import os
+d=np.loadtxt(os.environ.get('SL_STR','/home/user/superlite/Runs/iin_day20/D22SCoNi/input.str'),comments='#')
 r=0.5*(d[:,0]+d[:,1]); v=0.5*(d[:,2]+d[:,3])/1e5
-cells=[c for c in range(len(d)) if 1895<v[c]<2265][::-1]   # outer first
+v1,v2=map(float,os.environ.get('SL_VRANGE','1895,2265').split(','))
+cells=[c for c in range(len(d)) if v1<v[c]<v2][::-1]   # outer first
 cols=['he','c','n','o','ne','na','mg','si','s','ca','ti','cr','fe','co','ni']; A=dict(he=4.0026,c=12.011,n=14.007,o=15.999,ne=20.18,na=22.99,mg=24.305,si=28.085,s=32.06,ca=40.078,ti=47.867,cr=51.996,fe=55.845,co=58.933,ni=58.693)
 CM={2:'He',6:'C',7:'N',8:'O',10:'Ne',12:'Mg',14:'Sk',16:'S',20:'Ca',26:'Fe',27:'Co',28:'Nk'}
 RN=['I','2','III','IV','V','SIX']
 h=6.62607e-27;k=1.380649e-16;me=9.10938e-28;c_=2.99792458e10
-want=open('superlite_atoms.txt').read().split()
+want=open(os.environ.get('SL_ATOMLIST','superlite_atoms.txt')).read().split()
 off=0
 for z,ns in zip(Z,NS):
     fs=sorted([a for a in atl if re.fullmatch(SYM[z]+r'\d+\.atom',a)],key=lambda a:int(re.findall(r'\d+',a)[0]))
