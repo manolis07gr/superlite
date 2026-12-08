@@ -369,6 +369,12 @@ c-- piecewise linear along the rays; f: each line's profile along each
 c-- ray (exact erf integrals, steps of half a Doppler width)
       logical :: in_fi_lgrid = .true.
       real*8 :: in_fi_ldv = 0d0
+c-- (diagnostic) the NLTE lines with air wavelengths in [wl1,wl2] [A] in
+c-- the cells c1..c2 of the formal integral: 'wl1 wl2 c1 c2 mode [Z]',
+c-- mode 0 removed (no opacity, no emission), 1 pure absorbers (source
+c-- function 0); Z > 0: only that element. Attribution of a line to the
+c-- regions that make it; needs in_fi_doppler. ' ': off
+      character(256) :: in_fi_mask = ' '
 c-- the J of the groups between in_nltex_fijwl1 and
 c-- in_nltex_fijwl2 [A] in the rates from the formal solution, every
 c-- iteration after the transport: in_nltex_fijnes electron-scattering
@@ -551,6 +557,7 @@ c-- runtime parameter namelist
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
      & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
+     & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,
@@ -968,6 +975,8 @@ c
      &  stop 'in_tion: hydr|elec|nebu'
       if(in_tion=='nebu'.and..not.in_nltex) stop 'in_tion: NLTE ions'
       if(in_te_damp<=0d0.or.in_te_damp>1d0) stop 'in_te_damp: (0,1]'
+      if(len_trim(in_fi_mask)>0.and..not.in_fi_doppler)
+     &  stop 'in_fi_mask: needs in_fi_doppler'
       if(trim(in_nltex_prev)/='none') then
        if(in_srctype/='lumg') stop 'in_nltex_prev: needs lumg'
        if(len_trim(in_nltex_atoms)==0) stop 'in_nltex_prev: no atoms'

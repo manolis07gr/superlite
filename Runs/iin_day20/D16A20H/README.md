@@ -186,3 +186,75 @@ with each line's profile (`f`; 26 min): He I 3889 1.133 / 1.128, C III 1.129 /
 1.126, He II 1.102 / 1.099, He I 5876 1.008 / 1.007, Hα 1.266 / 1.270,
 L(3600-7000 Å) 6.509e42 / 6.535e42; the exact path reproduces the pre-merge
 run to 1e-5.
+
+## Where Hα and He I 3889 + H8 form: the formal integral by region
+
+`in_fi_mask` (formal integral of the converged state with the lines of a
+wavelength range taken out of a cell range; 5800-7200 and 3700-4100 Å, the
+same range and rank count for each pair). Ejecta: cells 1-56; dense shell
+and hot cells: 57-61; CSM: 62-120. Peak over continuum at 8 Å:
+
+| lines taken out | Hα (6550-6580 Å) | He I 3889 + H8 (3885-3895 Å) |
+|---|---|---|
+| none | 1.305 | 1.088 |
+| ejecta | 1.305 (spectrum within 0.17 %) | 1.087 |
+| inner ejecta (1-32) | 1.305 | |
+| shell + hot cells | 1.352 | 1.062 |
+| shell, He only / H only | | 1.087 / 1.077 |
+| CSM | 0.930 | 1.110 |
+| all lines at 3600-4200 Å, all cells | | 1.019 |
+
+(He I 3889 + H8 with the continuum windows of `Tools/obs/iin_lines.py`
+since 92cbd3b, 3850-3870 and 3905-3920 Å; the first windows put H9 and
+Ca II K into the continuum and read 1.040 on the spectrum without lines.
+The CSM rows of a first version of this table, 0.890 and 1.198, came from
+a diagnostic build that wrote the mask past the last cell, corrupting the
+line tables; `in_fi_mask` clips the cell range.)
+
+The ejecta are hidden behind the dense shell (optically thick) and add
+nothing; the shell absorbs Hα (its broad P-Cygni trough, 0.90 at
+-2000 km/s, matches SN 1998S's 0.90); the CSM makes all of Hα's emission
+(without it Hα is an absorption, net -3.4e39 erg/s against +8.9e39).
+Profile over the continuum at 8 Å, v = -2000 / -1000 / -300 / 0 / +300 /
++1000 km/s: CMFGEN 0.985 / 1.007 / 1.040 / 1.050 / 1.038 / 1.011, SN 1998S
++20 d 0.895 / 0.891 / 0.938 / 1.092 / 1.067 / 1.015, the model 0.900 /
+0.959 / 1.182 / 1.290 / 1.128 / 1.045: the excess is the core (|v| < 600
+km/s, FWHM 260 km/s, 1.67 at the native 20 km/s), not the broad line.
+Against CMFGEN's vector Hα of model A at 20 d (their Fig. 6,
+`../D16A20/modelA_halpha_cmfgen.npz`, its scale calibrated on Fig. 5 at
+|v| = 800-5000 km/s, rms 0.004): CMFGEN's core is 1.14 native (1.11-1.20
+for ±30 % in the scale) and 1.06 at 8 Å; at 40 Å the model is still 1.105
+against 1.026. The core's line flux is 4-5 times CMFGEN's; not a matter
+of resolution. The CSM is the paper's (their Fig. 3 at 20 d: dense to a
+sharp edge at 2.4e15 cm, then an r^-2 wind; 233-150 km/s; their hydro T,
+which CMFGEN also held fixed), so the difference is in the line physics
+of the CSM, not open yet:
+- In the CSM b2 = 3-7, b3 = 1.6-3, τ(Hα) = 70-90, S(Hα) ≈ 0.45 B(T_e);
+  its net Hα (+1.2e40 erg/s) is a tenth of Case B for the same gas: thick
+  line emission of the CSM outside the shell's disc, not over-recombination.
+- Not the slow-cell line treatment: H and He with Sobolev resonances in the
+  slow cells (`in_nltex_dopz = 3`, the code default; 4 iterations from the
+  converged state) raise b2 and b3 of the CSM 1.4-1.9 times and Hα to 1.457
+  (narrow peak 1.82), continuum and other lines unchanged (L 6.617e42):
+  `dopz = 1` stays.
+- Not the Lyα escape: line-centre τ(Lyα) to the edge of the dense CSM is
+  0.8-1.9e3 (static escape ≈ 1e-4) against the Sobolev escape of the run
+  ≈ 1e-3; a static treatment would trap Lyα more, as `dopz = 3` does.
+- Not a weak Balmer continuum: the Monte Carlo J of the CSM at 3400-6000 Å
+  is 1.6-2.8 times the diluted emergent continuum (τ_es of the CSM).
+- Not the ejecta's H I: b3 = 0.92-0.95 in cells 40-56, Lyβ thick with
+  S ≈ J ≈ 0.2 B, x(O I) ≤ 2e-6 (no Bowen overlap); and hidden anyway.
+
+He I 3889 + H8 (1.088 against CMFGEN's 1.007 and SN 1998S's 1.013 with
+the new windows; 1.070 before jtrap): 0.019 of it is the continuum under
+the measure, the shell's He I contributes nothing, H8 0.011, the shell's
+other lines 0.015, and the CSM absorbs 0.022.
+
+Caveats of the narrow-range runs: their 12 electron-scattering passes do
+not converge (L +33 % over the passes at 5800-7200 Å, -24 % at 3700-4100 Å;
+the full range of the final formal integral changes by 0.2-0.3 % per pass
+at the end); the peak/continuum agrees with the full range (Hα 1.305
+against 1.298, He I 3889 1.166 against 1.164), so the pairs are relative
+tests. The formal integral does not depend on the number of MPI ranks (the same
+masked run on 1 and 3 ranks is bit-identical).
+

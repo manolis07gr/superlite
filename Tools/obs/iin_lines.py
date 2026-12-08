@@ -8,7 +8,10 @@
 import sys, glob, numpy as np
 here = __file__.rsplit('/', 1)[0]
 c = 2.998e5
-feats = [('HeI3889+H8', (3875, 3905), (3835, 3860), (3915, 3935)),
+# (He I 3889 + H8: continuum windows between H9 3835 and H8 and between H8 and Ca II K 3934;
+# the first version, 3835-3860 and 3915-3935, put H9 and Ca II K into the continuum: on the
+# model without any lines it read 1.040, with these 1.019)
+feats = [('HeI3889+H8', (3875, 3905), (3850, 3870), (3905, 3920)),
          ('CIII4650', (4632, 4662), (4560, 4600), (4740, 4780)),
          ('HeII4686', (4676, 4698), (4560, 4600), (4740, 4780)),
          ('HeI5876', (5860, 5895), (5780, 5830), (5930, 5980)),
