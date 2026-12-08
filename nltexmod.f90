@@ -127,6 +127,9 @@ module nltexmod
 !-- nx_dgl: the band photoionization rates of the levels of the element)
   real*8,allocatable,public :: nx_dproc(:,:,:)  !(8,nxa_maxion,nxa_nel)
   real*8,allocatable :: nx_dgl(:,:)             !(4,nxa_nlv)
+!-- nx_dlv: per level, photoionization (all bands) and, on the first level of
+!-- each state, electron-impact ionization [1/s per particle of the element]
+  real*8,allocatable,public :: nx_dlv(:,:)      !(2,nxa_nlv)
 !-- level dissolution (nltedismod), set by the caller per cell: the cell's
 !-- parameters (nxd_cell; nx_dis(1) = 0: none)
   real*8,public :: nx_dis(3) = 0d0
@@ -2071,6 +2074,8 @@ contains
     if(nx_dump_in) y = x
     if(.not.allocated(nx_dproc)) allocate(nx_dproc(8,nxa_maxion,nxa_nel))
     nx_dproc(:,:,iel) = 0d0
+    if(.not.allocated(nx_dlv)) allocate(nx_dlv(2,size(nxa_lvs)))
+    nx_dlv(:,nxa_el(iel)%lvoff+1:nxa_el(iel)%lvoff+nxa_el(iel)%nlv) = 0d0
     do j=1,nxa_el(iel)%nion
        ia = nxa_el(iel)%ion(j)
        a1 = nxa_ion(ia)%soff + 1
@@ -2094,7 +2099,12 @@ contains
           kk = 0
           do t=1,nxa_el(iel)%nlv
              if(nxa_lvs(nxa_el(iel)%lvoff+t) /= s) cycle
-             if(allocated(nx_dgl)) nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + y(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+             if(allocated(nx_dgl)) then
+                nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + y(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+                nx_dlv(1,nxa_el(iel)%lvoff+t) = y(s)*r%w(t)*sum(nx_dgl(:,nxa_el(iel)%lvoff+t))
+             endif
+             if(kk==0) nx_dlv(2,nxa_el(iel)%lvoff+t) = y(s)*ne*r%ci(s)
+             kk = 1
           enddo
           nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + y(s)*ne*r%ci(s)
           nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + y(s)*nti(s)

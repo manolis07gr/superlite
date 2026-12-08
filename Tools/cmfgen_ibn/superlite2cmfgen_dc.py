@@ -47,9 +47,13 @@ for z,ns in zip(Z,NS):
             b=np.clip(n/np.maximum(nstar,1e-300),1e-30,1e30)
             rows.append((r[c]/1e10,di,ne,T/1e4,b))
         with open('%s/%s_IN'%(out,name),'w') as f:
+            # '!Format date' line: without it CMFGEN's REGRID_LOG_DC_V1 adds 1 to every departure
+            # coefficient when the last value read is below 0.2 (it takes the file for b-1); with it the
+            # depth records carry 7 values (R, ion density, n_e, T, two unused, clumping factor)
+            f.write('                 24-FEB-2004              !Format date\n')
             f.write(' %.4e %.4e %d %d\n'%(0.0,0.0,nl,len(rows)))
             for R,di,ne,T,b in rows:
-                f.write(' %.8e %.6e %.6e %.6e\n'%(R,di,ne,T))
+                f.write(' %.8e %.6e %.6e %.6e 0.0 0.0 1.0\n'%(R,di,ne,T))
                 for q in range(0,nl,8): f.write(''.join(' %.5e'%x for x in b[q:q+8])+'\n')
         print(name,'levels',nl,'b range %.1e-%.1e'%(min(rw[4].min() for rw in rows),max(rw[4].max() for rw in rows)))
     off+=ns

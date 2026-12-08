@@ -47,3 +47,22 @@ Volume-integrated: bound-free -3.9e41 (net heating), collisional +6.7e41, free-f
 cooling of 4.3e41 erg/s against 2.0e42 shock + 2.7e41 decay heating. The emergent L of that
 iteration (6.2e42 erg/s) is not thermal: it comes from populations out of statistical equilibrium
 in CMFGEN's field. Per depth: `gencool_read.py GENCOOL 2000 2105`.
+
+### Keeping SuperLite's ionization in a DC_METH R start
+
+CMFGEN's `REGRID_LOG_DC_V1` checks whether an XzV_IN file has a `!Format date` line. If it does
+not, and the last value read is below 0.2, it treats the file as b − 1 and adds 1 to every
+departure coefficient. The files written here before the fix had no such line, so every small b
+(He I ground in the He shell, C II, every III stage) became about 1, i.e. LTE. In the 7–8 kK He
+shell this started CMFGEN with He II at 4e5 cm^-3 against SuperLite's 2e9. The writers
+(`superlite2cmfgen_dc.py`, `dc_rescale_top.py`) now put a `!Format date` line first, with 7-value
+depth records.
+
+With that, a `NUM_ITS = 0` run (it writes the start populations to the POPxxx files in about a
+minute) gives stage fractions within a factor of 2 of SuperLite's. The rest comes from interpolating
+in r between SuperLite cells and from CMFGEN's n_e and T at its depths.
+`dc_fix_ionization.py <IN dir> <NUM_ITS=0 run dir> <SuperLite output.nltex> <out dir>` multiplies
+each stage's departure coefficients by (n_j / n_j+1)_SuperLite / (n_j / n_j+1)_CMFGEN. After one
+pass every stage that holds more than 0.1 % of its element is within 10 % at the depths of cells 34
+and 40 (Mg IV 0.78). `dc_rescale_top.py`, the earlier attempt that rescaled only the top stage,
+cannot work: CMFGEN renormalizes each species, and the chain of ratios fixes the ionization.

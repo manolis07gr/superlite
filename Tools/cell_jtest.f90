@@ -51,6 +51,7 @@ program cell_jtest
   real*4,allocatable :: kap(:)
   logical,allocatable :: ljb(:)
   real*8 :: qb,qv,ne,nu1,nu2,s,w,nu0,dr,xo(2),wlmax,ovl,vturb,fcl
+  logical :: extlyc = .false.
   logical :: lg,ll,ldmp,cdest
   integer :: mxit,ierr1,nit1
   logical :: luniq,llcmp
@@ -87,6 +88,9 @@ program cell_jtest
 !-- Si and Fe the pairs of states with the largest collisional cooling, with
 !-- the J/S and net radiative rates of their lines in the own and the
 !-- external J, at the populations and escape probabilities of each solution)
+!-- SL_EXTLYC=t: the external J also below 911.76 A (default: own MC J there)
+  call get_environment_variable('SL_EXTLYC',arg,status=ios)
+  if(ios==0 .and. trim(arg)=='t') extlyc = .true.
   call get_environment_variable('SL_DUMPIN',arg,status=ios)
   if(ios==0 .and. trim(arg)=='t') nx_dump_in = .true.
   call get_environment_variable('SL_LINECMP',arg,status=ios)
@@ -277,7 +281,7 @@ program cell_jtest
         nu1 = cl/wlg(ig+1)
 !-- (every group with Lyman-continuum opacity: one that straddles the edge
 !-- holds n_1 at the external J's S_LyC as firmly as the continuum itself)
-        if(wlg(ig) < 911.76d-8) then
+        if(wlg(ig) < 911.76d-8 .and. .not.extlyc) then
            jg(ig) = nxt_jg(ig,ic)
            cycle
         endif
@@ -558,6 +562,17 @@ contains
        do kk=1,nxa_nel
           do jj=1,nxa_el(kk)%nion
              write(lu,'(a,2i4,8es12.4)') '#p',nxa_el(kk)%z,jj,nx_dproc(:,jj,kk)
+          enddo
+       enddo
+    endif
+    if(allocated(nx_dlv)) then
+       write(lu,'(a)') '# per level: #l Z stage level threshold [Hz] photoionization, electron-impact ionization of its state '// &
+            '(first level only) [1/s per particle of the element]'
+       do kk=1,nxa_nel
+          if(nxa_el(kk)%z < 26) cycle
+          do jj=nxa_el(kk)%lvoff+1,nxa_el(kk)%lvoff+nxa_el(kk)%nlv
+             write(lu,'(a,3i5,3es12.4)') '#l',nxa_el(kk)%z,nxa_ion(nxa_lvion(jj))%stage,jj-nxa_el(kk)%lvoff, &
+                  nxa_lvnu0(jj),nx_dlv(:,jj)
           enddo
        enddo
     endif
