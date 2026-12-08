@@ -47,3 +47,14 @@ Volume-integrated: bound-free -3.9e41 (net heating), collisional +6.7e41, free-f
 cooling of 4.3e41 erg/s against 2.0e42 shock + 2.7e41 decay heating. The emergent L of that
 iteration (6.2e42 erg/s) is not thermal: it comes from populations out of statistical equilibrium
 in CMFGEN's field. Per depth: `gencool_read.py GENCOOL 2000 2105`.
+
+### Keeping SuperLite's ionization in a DC_METH R start
+
+With `DC_METH R`, CMFGEN does not take the top ion density from the XzV_IN
+files: it anchors the stage above each species' highest XzV_IN file at its LTE
+value, and every lower stage follows from its departure coefficients. In the
+7–8 kK He shell this reset He II from 2e9 to 4e5 cm^-3. Check the `Ion Density`
+row of each XzVPRRR against column 2 of the XzV_IN depth headers. If they
+differ, run `dc_rescale_top.py <IN dir> <run dir> <new IN dir>` and repeat the
+run. The script multiplies the highest stage's departure coefficients by the
+intended density over the density CMFGEN used.
