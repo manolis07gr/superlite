@@ -104,3 +104,20 @@ code the Icn twin's spectrum does not depend on the split of the power, so the t
 Ibn twin's (in_nt_lumg = 1).
 
 The weak red C II and O I 8446 lines are therefore not caused by the deposition.
+
+### Which ions make the red features (FI-only masks on U12g, 8000–9500 Å, nes = 12)
+
+Flux within ±40 Å, removing the lines (`in_fi_mask` mode 0, all cells):
+
+| Feature | All elements | C | Mg | O |
+|---|---|---|---|---|
+| 9234 (9190–9280 Å) | −44% (peak 1.25 → 0.91) | 0.0% | −3% | −13% |
+| 8446 (8410–8480 Å) | −24% (peak 1.22 → 1.20) | – | – | −10% |
+
+In this model the "C II 9234" feature contains no carbon. It is an O I 9263 / Fe-group / Mg II blend on the
+continuum. O I 8446 adds only 10% to its window. Neither recombination line forms, because the shell is at
+7.7–8.4 kK with carbon more than 99.8% C II (no C III to recombine from), and because O I recombination from
+O II is weak there. CMFGEN's he12p0 shows both lines (9234 at 1.78, 8446 at 1.57). So the remaining Icn
+difference is the shell ionization or temperature: CMFGEN's shell must hold enough C III, which neither the
+power split (U12F) nor convergence (U12g) supplies here. Dessart+22 does not publish the he12p0 ionization
+structure, so it can't be checked directly. The direct test is a CMFGEN run of this twin.
