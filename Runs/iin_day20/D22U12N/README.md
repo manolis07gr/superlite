@@ -22,3 +22,43 @@ So for the C/O-rich shell, the shock power as heat matches CMFGEN's spectrum
 better than as fast electrons, while for the He-rich he4p0 shell the fast
 electrons were needed for the He I lines (D22SF against D22S). How CMFGEN
 deposited the shock power in Dessart+22 is not in the paper.
+
+## Convergence and line formation with the current code (Dec 2026)
+
+Runs continued from D22U12N's state with the merged code (formal integral on
+the comoving line grid, `in_nltex_javg = jbavg = 0.5`, `in_nltex_fijnes = 1`,
+`in_nltex_tolmin = 1e-2`): U12c (12 iterations, 2^20 packets), U12e (8, 2^21),
+U12nb (8 more, 2^21, `in_nltex_bbext = f`).
+
+Median undamped change of the states above 1e-2: U12c stalls at 0.15-0.26;
+with 2^21 packets it falls steadily, 0.49 -> 0.095 (U12e) and 0.31 -> 0.078
+(U12nb). Cells 55-80 (the low-density outer ejecta, 2350-5800 km/s) sit at
+the 1000 K floor of the thermal balance (Ne III 15.5 um fine-structure cooling
+exceeds the photoionization heating at any T there); there C II drifts by
+~1.6x per iteration and sets a third of the cells' residuals, but no optical
+line of the comparison forms there (nltex_line_cells.py: O I 7774, C II
+6580/7234 come from the dense shell, cells 25-41, 7.7-9.2 kK).
+
+The final spectrum depends on the electron scattering: with the Monte Carlo J
+(`in_fi_nes = 0`, the default) the line peaks are 10-40% higher than with the
+scattering iterated in the formal integral (`in_fi_nes = 12`,
+`in_fi_nesdv = 60`), which is the CMFGEN-like treatment; quote the latter.
+
+Peak over the local continuum (8 A smoothing), CMFGEN he12p0 (Fig. 8) against
+U12nb (nes = 12):
+4650 1.19 / 1.58; C IV 5801 0.92 / 1.08; C II 6580 1.24 / 1.08;
+C II 7234 1.54 / 1.46; O I 7774 1.02 / 1.11; O I 8446 1.57 / 1.20;
+C II 9234 1.78 / 1.25.
+Bands over CMFGEN's, normalized at 5500-6500 A (3500-4000 ... 8500-9500 in
+500-1000 A steps): 1.05 0.82 0.94 0.88 1.00 1.04 1.11 0.90. `in_nltex_bbext = f`
+moves the bands by <= 10% (red closer to CMFGEN) and the lines by <= 0.09.
+
+The 4650 A feature is not C III: removing the C lines in 4610-4690 A
+(`in_fi_mask`, formal integral 4000-5500 A with nes = 12) changes its peak by
+0.0%, O, N, Ne, Mg, Si, S, Ca also by 0.0%; Fe lowers it by 14%, Co by 5%,
+Ti and Cr raise it by 5% and 2% (they absorb), all elements together (253
+lines) by 60% (4560-4740 A: 67%). It is a blend of the Fe-group forest (the
+single-element effects do not add: the lines overlap). The mask does not touch
+H and He (Sobolev resonances), so He II 4686 is untested. The excess against
+CMFGEN is thus Fe-group emission in the blue, while the Ibn twin has too little
+of it (D22SCoNi, D22SF4).
