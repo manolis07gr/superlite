@@ -121,15 +121,22 @@ narrow Hα: minimum and peak within ±600 km/s over the continuum at
 | before (20 it.) | 1.116 | 1.273 | 1.258 | 1.005 | 1.359 | 1.138 / 1.571 | 6.31e42 |
 | jtrap, hard switch | 1.084 | 1.246 | 1.228 | | 1.286 | | 6.51e42 |
 | jtrap hard + hotscale | 1.085 | 1.108 | 1.080 | 1.007 | 1.254 | 1.087 / 1.603 | 6.41e42 |
-| **jtrap (smooth) + hotscale** | 1.128 | 1.126 | 1.099 | 1.007 | 1.269 | 1.085 / 1.606 | 6.54e42 |
+| jtrap (smooth) + hotscale, 4 it. | 1.128 | 1.126 | 1.099 | 1.007 | 1.269 | 1.085 / 1.606 | 6.54e42 |
+| **jtrap + hotscale, converged** | 1.164 | 1.096 | 1.090 | 1.009 | 1.298 | 1.109 / 1.636 | 6.62e42 |
 | jtrap 1-exp(-x) + escale | 1.110 | 1.172 | 1.192 | | 1.341 | | 6.07e42 |
 | jtrap (smooth) + escale | 1.143 | 1.078 | 1.096 | 1.015 | 1.354 | 1.143 / 1.795 | 5.74e42 |
 | tkill 2.5e4 + hotscale | 1.155 | 0.962 | 1.047 | | 1.637 | | 3.74e42 |
 
 The excess of C III / He II over the continuum falls from 27 / 26% to
-13 / 10% (CMFGEN: 0%, SN 1998S: 4%), the continuum within 4% (the input
-file now sets both switches). He I 3889 + H8 (dense shell) and Hα are
-about 10 and 20% above CMFGEN still.
+10 / 9% in the converged state (CMFGEN: 0%, SN 1998S: 4%), the continuum
+within 5% (the input file now sets both switches). He I 3889 + H8 (dense
+shell) and Hα are about 15 and 25% above CMFGEN still. "Converged": 4 + 8
+iterations with the ALI fix below (comoving line grid); over the last 8 the
+median largest change per cell falls 0.10, 0.088, 0.076, 0.062, 0.066,
+0.046, 0.042, the maximum 2.8 to 0.54. Against the 4-iteration state C III
+and He II fall a further 3 / 1%, while He I 3889 + H8 and Hα rise by 3%:
+the early numbers were not converged, and the converged ones are the ones
+to quote.
 
 Negative results:
 - `in_fi_escale` (every non-thermalized cell emits in the formal integral at
@@ -141,15 +148,28 @@ Negative results:
   reason for the value): C III and He II go to 0.96 / 1.05 but the optical
   continuum collapses to 3.7e42 and Hα to 1.64.
 - NLTE convergence with jtrap from the 20-iteration state: the median
-  largest change per cell is 0.42, 0.98, 1.92 over iterations 2-4 (the
-  hard switch: 13, 4.3, 0.92): the cells near the threshold still move.
-  More iterations are needed before the line ratios are final.
+  largest change per cell grew, 0.42, 0.98, 1.92 over iterations 2-4 (the
+  hard switch: 13, 4.3, 0.92), carried by the cells of partial weight
+  (24-33: changes of 2-20; the cells with w ≈ 1 moved by < 0.3). The ALI was
+  off there, a plain lambda iteration on the Monte Carlo share of J. With
+  the ALI kept and Λ* scaled by 1 - w (J = (1-w)(J_MC + Λ*ΔS) + w B) the
+  median falls: 0.86, 0.44, 0.16 (cells 24-33: 0.6-1.1).
 
-Narrow Hα: the CSM (cells 62-90, 160-230 km/s, T fixed at 13-18.6 kK) has
-τ(Hα) 1-110, but b₃/b₂ ≈ 0.5 against Jb/B 0.02-0.18: S/J = 3-20, and the
-absorption is filled in. The CSM emits only 1% of Hα (Sobolev escape: ejecta
-68%, dense shell 18%, hot cells 13%). CMFGEN's Fig. 5 trace (3.7 Å
-sampling) resolves no narrow component, so only SN 1998S tests it. Open.
+Narrow Hα: a structural limit of model A, not of the line physics. What
+decides an absorption is the line source function against the intensity
+behind the gas, not S/J: with I_c ≈ B(13.5 kK) at Hα, the CSM next to the
+dense shell (cells 62-71, 18 kK, τ(Hα) 70-90) has S/I_c = 0.73-0.82, the
+outer CSM (cells 75-87, τ 1-70) 0.2-0.5, so the outer CSM can absorb. At
+the native 20 km/s spacing the narrow component is a blue-shifted emission
+peak (1.63 at -100 to -140 km/s, the red side flat at 1.2: the receding CSM
+hidden by the dense shell) with no trough: the CSM lies just outside the
+shell (1.6-2.4e15 cm against 1.59e15), and its emission beyond the disc
+fills the absorption of the small column in front of it. The narrow
+absorption of SN 1998S (8 Å smoothing) has its minimum at -370 to -480 km/s,
+depth 0.88; model A's CSM moves at 110-230 km/s and has no gas at those
+velocities in front of the shell. A cooler CSM only raises its emission (the
+sensitivity test below). A 1998S-like variant would need a more extended
+CSM at about 400 km/s: a structural option for later, not built.
 
 Sensitivity test (not a fix): the unshocked CSM (cells 62-120) at its
 radiation temperature (12.3 kK at cell 62 to 4.2 kK at the edge, against

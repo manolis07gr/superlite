@@ -599,6 +599,15 @@ is the time-dependent mode (model sequences, `in_nltex_prev`), not more
 steady-state iterations; each cell that flips moves Hα EW and the
 4440–4640 Å emission by 3–6 %.
 
+Narrow P Cygni of the CSM in the CMFGEN twin of model A (`Runs/iin_day20/D16A20H`):
+the narrow Hα is a blue-shifted emission peak without a trough. An absorption needs
+the line source function below the intensity behind the gas (S/I_c < 1, not S/J): the
+outer CSM has S/I_c = 0.2-0.5, but the CSM hugs the dense shell (1.6-2.4×10¹⁵ cm against
+1.59×10¹⁵) and its emission beyond the disc fills the absorption, and its 110-230 km/s
+are far from the -370 to -480 km/s minimum of SN 1998S. A cooler CSM (at its radiation
+temperature) raised the narrow emission (peak 1.61 → 1.83). A structural limit of the
+model; a 1998S-like variant needs a more extended CSM at about 400 km/s.
+
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
 CMFGEN models computed for this comparison (CMFGEN 2023 with the 21jun23
