@@ -102,6 +102,13 @@ c-- NLTE hydrogen bound-free
       integer :: n
       real*8 :: nu,xstar,nl
       integer :: lv,iel,o,jion
+c-- SL_OPACDUMP=cell,...: per subgroup below 1300 A of those cells, the
+c-- absorption and emission opacity by component and the NLTE bound-free
+c-- opacity and emissivity per element (output.opacdump_<cell>)
+      integer :: ndmp,dmpc(20),idm,ios
+      character(256) :: dmpenv
+      real*8,allocatable :: dmc(:,:,:),dme(:,:,:),dmel(:,:,:,:)
+      real*8,allocatable :: cprev(:),eprev(:)
       real*8,allocatable :: capn(:),emn(:)
       real*8 :: nu1,nu2
 c-- core-shell cross-sections of the NLTE ions and top states [cm^2]
@@ -637,6 +644,25 @@ c
 c-- NLTE elements: all levels (group means of the cross-sections), with
 c-- stimulated recombination.  Absorption only: the recombination emission
 c-- comes from the macro-atom.
+      ndmp = 0
+      call get_environment_variable('SL_OPACDUMP',dmpenv,status=ios)
+      if(ios==0 .and. in_nltex) then
+       do k=1,20
+        read(dmpenv,*,iostat=ios) dmpc(1:k)
+        if(ios/=0) exit
+        ndmp = k
+       enddo
+       allocate(dmc(ngsub,ndmp,3),dme(ngsub,ndmp,3))
+       allocate(dmel(ngsub,size(nxa_el),ndmp,2))
+       allocate(cprev(ngsub),eprev(ngsub))
+       dmc = 0d0; dme = 0d0; dmel = 0d0
+       do idm=1,ndmp
+        i = dmpc(idm) - gas_icell1 + 1
+        if(i<1 .or. i>gas_ncell) cycle
+        dmc(:,idm,1) = cap(i,:)
+        dme(:,idm,1) = capemit(i,:)
+       enddo
+      endif
       if(in_nltex) then
        gas_capnbf = 0.
        gas_emnbf = 0.
@@ -661,10 +687,18 @@ c-- absorption only (fast photoelectrons), not in gas_capnbf
         if(gas_mass(i)<=0d0) cycle
         capn = 0d0
         emn = 0d0
+        idm = 0
+        do k=1,ndmp
+         if(dmpc(k)==gas_icell1+i-1) idm = k
+        enddo
         do lv=1,nxa_nlv
          iel = nxa_lvel(lv)
          nl = nxt_nelloc(iel,i)
          if(nl<=0d0) cycle
+         if(idm>0) then
+          cprev = capn
+          eprev = emn
+         endif
          o = nxa_el(iel)%xoff
 c-- LTE population relative to the actual continuum (level 1 of the next
 c-- ion), times exp(-h nu0/kT) (applied with the frequency below)
@@ -703,6 +737,10 @@ c-- level dissolution: the dissolved continuum below the edge
             emn(igs) = emn(igs) + nl*xstar*exp(-argx)*dm
            enddo
           endif
+         endif
+         if(idm>0) then
+          dmel(:,iel,idm,1) = dmel(:,iel,idm,1) + capn - cprev
+          dmel(:,iel,idm,2) = dmel(:,iel,idm,2) + emn - eprev
          endif
         enddo !lv
         do igs=1,ngsub
@@ -775,6 +813,12 @@ c-- ATLAS9 HRAYOP, Dalgarno's fit with the frequency capped at Lyman alpha)
 c
       endif !in_nobfopac
 c
+      do idm=1,ndmp
+       i = dmpc(idm) - gas_icell1 + 1
+       if(i<1 .or. i>gas_ncell) cycle
+       dmc(:,idm,2) = cap(i,:)
+       dme(:,idm,2) = capemit(i,:)
+      enddo
       t2 = t_time()
 c
 c-- free-free
@@ -998,6 +1042,33 @@ c-- refine sanity check
        if(iand(j,4)==0) write(0,*) 'opacity_calc: all emiss==NaN'
        if(iand(j,8)==0) write(0,*) 'opacity_calc: all emiss==inf'
       endif
+c
+c-- SL_OPACDUMP: components before the NLTE bound-free (LTE lines and
+c-- bound-free of the LTE elements), the NLTE bound-free (and core
+c-- shells), and free-free; the NLTE bound-free per element: opacity
+c-- and sum n* exp(-h nu/kT) sigma (eta = 2 h nu^3/c^2 times it)
+      do idm=1,ndmp
+       i = dmpc(idm) - gas_icell1 + 1
+       if(i<1 .or. i>gas_ncell) cycle
+       write(dmpenv,'(a,i4.4)') 'output.opacdump_',dmpc(idm)
+       open(77,file=trim(dmpenv),status='replace')
+       write(77,'(a,es13.5,a,i4)') '# T_e',gas_temp(i),
+     &   '  elements',size(nxa_el)
+       write(77,'(a,30i4)') '# Z',(nxa_el(k)%z,k=1,size(nxa_el))
+       write(77,'(a)') '# wl1 wl2 [A]; cap: pre-NLTE-bf, NLTE bf, ff;'//
+     &   ' capemit: same; line scatt.; per element cap_bf, emn_bf'
+       do igs=1,ngsub
+        if(wlsub(igs)>1300d-8) exit
+        write(77,'(2f10.3,1p,7es12.4,60es12.4)') wlsub(igs)*1d8,
+     &    wlsub(igs+1)*1d8,dmc(igs,idm,1),
+     &    dmc(igs,idm,2)-dmc(igs,idm,1),cap(i,igs)-dmc(igs,idm,2),
+     &    dme(igs,idm,1),dme(igs,idm,2)-dme(igs,idm,1),
+     &    capemit(i,igs)-dme(igs,idm,2),capsc(i,igs),
+     &    (dmel(igs,k,idm,1),dmel(igs,k,idm,2),k=1,size(nxa_el))
+       enddo
+       close(77)
+      enddo
+      if(ndmp>0) deallocate(dmc,dme,dmel,cprev,eprev)
 c
       deallocate(cap)
       deallocate(capemit)
