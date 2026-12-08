@@ -2057,6 +2057,23 @@ Without the extension lines (`in_nltex_bbext = f`, run F4NB), no band moves by m
 (1000–1500 Å: 6.7x, 3800–5500 Å: 15 % faint). Unlike the dense-wind benchmark of §4.4, the
 extension lines are not the cause here.
 
+**Collisional term per element, core (cell 34, 12.2 kK, `SL_TESCAN`, from run C's state, iteration 2)
+against GENCOOL (depth 57, 12.15 kK)**, erg/s/cm³ (positive = cooling):
+
+| | C | N | O | Mg | Si | Fe | Co | Ni | total |
+|---|---|---|---|---|---|---|---|---|---|
+| SuperLite | 4.8e-5 | 1.0e-5 | 6.4e-6 | 1.4e-5 | 1.2e-5 | **+3.8e-6** | -1.8e-6 | -1.1e-6 | 9.0e-5 |
+| CMFGEN | 3.3e-5 | 5.8e-6 | 3.0e-6 | 5.3e-6 | 1.1e-5 | **-5.2e-6** | -1.5e-6 | -1.2e-6 | 4.9e-5 |
+
+Only Fe changes sign. Co and Ni (both 99 % doubly ionized) heat in both codes, by the same amount.
+The 4.1e-5 excess of SuperLite's collisional cooling divides into C 1.5e-5, Fe 9e-6, Mg 8e-6,
+N 5e-6 and O 4e-6. The Fe-III sign is consistent with a lower line-incident J in SuperLite's Fe III
+lines. Only 22 % of the excess is Fe, however: most of it is light-ion line cooling that is 1.5–2.6
+times CMFGEN's. In the He layer (cell 40, 7.5 kK) the terms agree in sign and to within a factor
+of two: Fe -2.7e-7 / -1.7e-7, Co -1.3e-7 / -7.9e-8, Ni -1.2e-7 / -5.6e-8, Mg 5.8e-7 / 5.3e-7. The LTE
+term in the core is emission above 3000 Å (1.6e-5 emitted against 8e-7 absorbed); below 912 Å it is
+negligible.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
