@@ -123,3 +123,21 @@ UV against CMFGEN, consistent with the doubly ionized Fe group of SuperLite's co
 **Ng acceleration (`in_nltex_ng`, experimental, off).** Paired runs from L's state (same random numbers):
 without Ng the median change over the states above 1e-2 was 0.180, 0.053, 0.031, 0.039, 0.035, 0.048,
 0.058; with the plain extrapolation after the fourth solve 0.631, 0.304, 0.325 instead of 0.035-0.058.
+
+**CMFGEN's cooling at SuperLite's state.** One CMFGEN iteration with T fixed, starting from run C's
+departure coefficients, writes GENCOOL (`Tools/cmfgen_ibn/gencool_read.py`). It gives CMFGEN's rates and
+J for SuperLite's T and populations. Total cooling is 4.3e41 erg/s against 2.27e42 of heating, so CMFGEN
+cools less than SuperLite, not more. Its emergent 6.2e42 erg/s is not thermal (the populations are out of
+statistical equilibrium in its field), so the "3x L" was an artefact. Core (2000 km/s) and He layer
+(2105 km/s) terms, SuperLite (run R) / CMFGEN, erg/s/cm^3:
+
+| | core | He layer |
+|---|---|---|
+| heating | 1.15e-4 / 1.35e-4 | 8.7e-7 / 1.73e-6 |
+| collisional net | 9.6e-5 / 4.9e-5 | 6.2e-7 / 2.9e-7 |
+| bound-free net | +2.8e-6 / -2.7e-5 | -4.4e-7 / -2.2e-8 |
+| LTE opacity / free-free | 1.7e-5 / 1.1e-5 | 5.9e-7 / 9.6e-9 |
+
+In CMFGEN, C II carries 65 % of the core's collisional cooling. The Fe III, Co III and Ni III lines (core)
+and the Fe II, Co II and Ni II lines (He layer) are net collisional heating, and He I and C II
+photoionization heat the core. The successor model is `../D22SF4` (the Fe group of Fig. 4).
