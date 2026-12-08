@@ -36,7 +36,12 @@ vl, vr = np.interp(x15(edges[:-1]), rV, V), np.interp(x15(edges[1:]), rV, V)
 Ltot = lambda x: sum(10 ** np.interp(x, g[0], g[1]) for g in gr)
 lum = Ltot(x15(edges[:-1]))
 lum = np.maximum.accumulate(lum)                # L(r) at the inner edges, non-decreasing
-lbol = Ltot(x15(edges[-1:]))[0]
+# L_bol (in_L_bol, to which the lumg injection is normalized) is the largest
+# L(r), not L at the outer edge: at 2 d HERACLES's L falls from 2.75e43 at the
+# shock to 1.9e42 at 4e15 cm (the radiation is still heating the CSM, a
+# time-dependent sink a steady-state run cannot hold), and the outer value
+# scaled all the injection down 15 times (20 d and 40 d: within 5%)
+lbol = max(lum[-1], Ltot(x15(edges[-1:]))[0])
 sol = {'c': 2.37e-3, 'n': 6.93e-4, 'o': 5.73e-3, 'ne': 1.26e-3, 'na': 2.9e-5, 'mg': 7.08e-4, 'si': 6.65e-4,
        's': 3.09e-4, 'ca': 6.4e-5, 'fe': 1.29e-3}
 zmet = sum(sol.values())
