@@ -121,15 +121,22 @@ narrow Hα: minimum and peak within ±600 km/s over the continuum at
 | before (20 it.) | 1.116 | 1.273 | 1.258 | 1.005 | 1.359 | 1.138 / 1.571 | 6.31e42 |
 | jtrap, hard switch | 1.084 | 1.246 | 1.228 | | 1.286 | | 6.51e42 |
 | jtrap hard + hotscale | 1.085 | 1.108 | 1.080 | 1.007 | 1.254 | 1.087 / 1.603 | 6.41e42 |
-| **jtrap (smooth) + hotscale** | 1.128 | 1.126 | 1.099 | 1.007 | 1.269 | 1.085 / 1.606 | 6.54e42 |
+| jtrap (smooth) + hotscale, 4 it. | 1.128 | 1.126 | 1.099 | 1.007 | 1.269 | 1.085 / 1.606 | 6.54e42 |
+| **jtrap + hotscale, converged** | 1.164 | 1.096 | 1.090 | 1.009 | 1.298 | 1.109 / 1.636 | 6.62e42 |
 | jtrap 1-exp(-x) + escale | 1.110 | 1.172 | 1.192 | | 1.341 | | 6.07e42 |
 | jtrap (smooth) + escale | 1.143 | 1.078 | 1.096 | 1.015 | 1.354 | 1.143 / 1.795 | 5.74e42 |
 | tkill 2.5e4 + hotscale | 1.155 | 0.962 | 1.047 | | 1.637 | | 3.74e42 |
 
 The excess of C III / He II over the continuum falls from 27 / 26% to
-13 / 10% (CMFGEN: 0%, SN 1998S: 4%), the continuum within 4% (the input
-file now sets both switches). He I 3889 + H8 (dense shell) and Hα are
-about 10 and 20% above CMFGEN still.
+10 / 9% in the converged state (CMFGEN: 0%, SN 1998S: 4%), the continuum
+within 5% (the input file now sets both switches). He I 3889 + H8 (dense
+shell) and Hα are about 15 and 25% above CMFGEN still. "Converged": 4 + 8
+iterations with the ALI fix below (comoving line grid); over the last 8 the
+median largest change per cell falls 0.10, 0.088, 0.076, 0.062, 0.066,
+0.046, 0.042, the maximum 2.8 to 0.54. Against the 4-iteration state C III
+and He II fall a further 3 / 1%, while He I 3889 + H8 and Hα rise by 3%:
+the early numbers were not converged, and the converged ones are the ones
+to quote.
 
 Negative results:
 - `in_fi_escale` (every non-thermalized cell emits in the formal integral at
