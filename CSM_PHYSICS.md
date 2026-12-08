@@ -1987,6 +1987,23 @@ spectrum is the same for any number of ranks. `in_fi_lgrid = f,
 in_fi_lcut = 0` gives the original algorithm (with the exact speed-ups
 above).
 
+### 4.9 Stratified Ibn twin D22SCoNi: what keeps the shell's iron doubly ionized
+
+(`Runs/iin_day20/D22SCoNi/README.md`, branch csm-ibn.) The twin's deposition is CMFGEN's (Dessart
+et al. 2022 Fig. 7: a Gaussian of 50 km/s per unit volume). Fe II, Co II and Ni II are photoionized by
+the O I recombination continuum (860-910 A; 91-96 % of their ionization in the core and the He layer);
+in the dense core those groups are optically thick and in local detailed balance, J = B(T)/b(O I).
+Forcing the Fe group to singly ionized, with or without a 9000 K core, and scaling the rate J at
+504-1700 A returns the core to 99 % Fe III within one solve: there is no second, Fe II-rich solution,
+and the core's Fe ionization is set locally by T_e (the thermostat of the collisional coupling to the
+trapped line radiation, root 10.6-12 kK) and the O I balance. The Fe-group ionization is the lever of
+the UV excess: with the shell's Fe group singly ionized the Monte Carlo spectrum has 1000-1500 A at
+1.55 of CMFGEN (4.1 otherwise), 4000-5500 A at 0.91 (0.81).
+Convergence: the logged median change is set by trace states near 1e-4 of their element; ion fractions
+move 4-8 % per iteration and the spectrum 1-3 %. `in_nltex_jbavg` (new, off by default) averages the
+incident line J over iterations as `in_nltex_javg` does the group J; with both at 0.5 and 2^19 packets the
+logged median fell from 0.46-0.74 to 0.30-0.43.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
@@ -2080,4 +2097,4 @@ departure coefficients, Sobolev optical depths, escape probabilities per cell),
 `output.tebal_<rank>` with `in_tesolve` (heating and cooling terms per cell at the last
 iteration; with the environment variable `SL_TESCAN=<cell>,<cell>,...` also
 `output.tescan_<cell>`, the balance function f(T) around the old T_e in every
-iteration, with n_e and the top-state fraction of the first element); with `SL_RATEDUMP=<cell>,...` `output.ratedump_<cell>`, the rates of the statistical equilibrium of those cells at every iteration (the net flows into the ground state of H from each state and by charge exchange; per Lyman line (the first six) and Hα the escape probability without and with β_es, the incident intensities of the resonance estimator, of the trapped-photon e.s. term and in the rates, the source function, the net radiative rate and, with `in_nltex_esrates`, the e.s. term of the expectation `nx_bew`; and per element and ion stage the flows up and down and the net charge exchange); with `SL_FIJCELL=1` and `in_fi_nes` also `output.fi_jcell`, the J of the formal integral per cell on its comoving grid.  Unit tests: `Tests/unit/run_tests.sh`.
+iteration, with n_e and the top-state fraction of the first element); with `SL_RATEDUMP=<cell>,...` `output.ratedump_<cell>`, the rates of the statistical equilibrium of those cells at every iteration (the net flows into the ground state of H from each state and by charge exchange; per Lyman line (the first six) and Hα the escape probability without and with β_es, the incident intensities of the resonance estimator, of the trapped-photon e.s. term and in the rates, the source function, the net radiative rate and, with `in_nltex_esrates`, the e.s. term of the expectation `nx_bew`; and per element and ion stage the flows up and down and the net charge exchange, and the same flows by process: photoionization in the bands < 504, 504–912, 912–1600 and > 1600 Å, electron-impact and fast-electron ionization, radiative + stimulated and three-body recombination, the `P` lines); with `SL_JSCALE=wl1,wl2,f` the group J of the rates and of the thermal balance between wl1 and wl2 Å is multiplied by f after each Monte Carlo/formal-solution update (a sensitivity test, not physics; groups in local detailed balance, `in_nltex_ldb`, take their J inside the solve and are not affected); with `SL_RESIDDUMP=t` (standard error) the state that sets each cell's undamped change of the convergence test (`in_nltex_tol`): iteration, cell, T_e, the change, element, ion charge, state within the element and its fractions before and after the solve; with `SL_FIJCELL=1` and `in_fi_nes` also `output.fi_jcell`, the J of the formal integral per cell on its comoving grid.  Unit tests: `Tests/unit/run_tests.sh`.

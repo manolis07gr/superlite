@@ -29,3 +29,54 @@ packets. Formal solution (single shot) over CMFGEN's pwr2e42_he4p0_CDS_3e15:
 A test with the Co confined to the Fe/He shell and the outer shell all Fe (no Ni)
 made the UV brighter (Monte Carlo 1500 A: 2.1 -> 2.4 of CMFGEN): the Co II/III
 lines of the outer shell absorb more in the UV than Fe III there.
+
+## Shell physics and convergence study (branch csm-ibn)
+
+All runs from this directory's warm start, 80 cells; spectra are Monte Carlo (last iteration),
+SuperLite / CMFGEN (`Tools/ibn/bands_vs_cmfgen.py`); the MC UV bands track the formal solution
+(iteration 6: 1000-1500 4.09, 1500-2000 2.07, 2000-2700 1.48, 2700-2900 1.32 against the formal
+solution's 3.86, 2.30, 1.46, 1.33).
+
+**Deposition.** The vector paths of Dessart et al. (2022) Fig. 7 give CMFGEN's deposition per unit
+volume as exp(-((v - 2000)/50)^2) down to -7 dex at 2200 km/s: the twin's Gaussian (DVLOC 50 km/s).
+The twin's extra 2.96e41 erg/s of 56Co decay goes to the Fe-rich inner cells 17-31 (2.7e41) and only
+6e39 to the He-rich layer. The deposition is not the difference.
+
+**Where Fe is ionized.** The warm start has the He-rich layer (cells 38-46) at 6.9-8.5 kK, not 10-12 kK,
+yet with Fe 94-96 % Fe III and Ca 100 % Ca III. The per-process rates (`SL_RATEDUMP`): Fe II (and Co II,
+Ni II) is photoionized by 504-912 A photons, 96 % in the core (cell 34, 12.2 kK), 91-92 % in the He layer
+(cells 40, 44), 72 % in the O-rich inner cell 27; fast electrons and electron impact are negligible.
+That band's J is the O I recombination continuum at 860-910 A (He I 584 is 4 % of it in cell 40).
+In the core the 504-912 and 912-1600 A groups are optically thick per cell and in local detailed
+balance: J = S of the O I continuum = B(T)/b(O I), J(860-910)/B(T) = 0.07 at 12.2 kK. O, about 500
+times Fe by number there, recombines into O I a few 1e-3 times per s per O atom; a small share of those
+photons keeps Fe, Co and Ni doubly ionized. Fe III -> Fe II recombination of the model atom (Milne over
+CMFGEN's OP cross-sections, `Tools/ibn/atom_alpha_total.py`) is 1.1e-12 cm^3/s at 5-20 kK, the
+radiative-rate literature value; charge exchange with O I cannot compete (O I < 1e-3 of O in the core).
+
+**Tests (ruled out):**
+
+| test | result |
+|---|---|
+| B: Fe, Co, Ni in cells 32-50 forced to II (3 % seed), T as is | iteration-1 spectrum with those populations: 1000-1500 4.09 -> 1.55, 1500-2000 2.07 -> 1.26, 2000-2700 1.48 -> 0.93, 4000-5500 0.81 -> 0.91 (the Fe-group ionization is the UV lever); one solve returns Fe to 93-99 % Fe III in the core, 78-94 % in the He layer |
+| B2: as B and the core (cells 32-37) at 9000 K, T free | the thermal balance of cell 34 has its root at 10.6 kK, set by the collisional coupling of the gas to the trapped line radiation (collisional term ~10 times the deposited heat on either side of the root); Fe 99 % Fe III at 9.5-9.9 kK. No cool Fe II branch |
+| E: rate J at 504-912 A x 0.1 (`SL_JSCALE`) | core unchanged (the groups take J = S of the local populations); He layer Fe II 4 -> 4-26 % |
+| E2: rate J at 504-1700 A x 0.25 | core unchanged (Fe 99.5 % Fe III); He layer Fe II 3-18 % |
+
+So Fe III in the core is fixed locally by T_e (about 12 kK) and the O I departure coefficient, and the
+He layer follows the core's EUV. Within SuperLite's physics the core temperature (thermostat of the
+collisional coupling to trapped line radiation) would have to be lower, or the O I/O II balance
+different, for the Fe II emission Dessart et al. find. Without CMFGEN's T and populations for this
+model the two codes cannot yet be compared cell by cell (CMFS did not converge).
+
+**Convergence.** `SL_RESIDDUMP` shows that the logged median "undamped change" is set by trace states at
+1e-4 to 1e-3 of their element (Cr II/III, Ti, Ni high super-levels, Ca II in the He layer, the 1000 K
+floor cells of the CSM). Over 6 iterations from the warm start (2^18 packets): logged 0.75, 0.47, 0.46,
+0.48, 0.74; T_e changes 0.1-0.2 %, ion fractions above 1e-2 by a median 4-7 % (15-17 % in the last two
+steps: a coherent slow drift to higher ionization, the MC 1000-1500 A ratio 2.5 -> 3.5 -> 4.1 at iterations
+1/3/6). Four more iterations with 2^19 packets, `in_nltex_javg = 0.5`, `in_nltex_jbavg = 0.5` and
+`in_nltex_fijnes = 1`: logged 0.42, 0.30, 0.43, 0.31; ion fractions 7-8 % per step; the spectrum is
+stable: optical bands within 1 % and 1000-1500 A at 4.2-4.4 over the four iterations. `in_nltex_fijnes = 1`
+saves two of the three EUV formal-solution passes (about 3.6 min per iteration; passes 2 and 3 changed J
+by 5e-3 and 9e-5). The 2 % tolerance on states above 1e-4 is not reachable with Monte Carlo estimators of
+this size; the spectra are converged to a few per cent.

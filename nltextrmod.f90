@@ -103,6 +103,10 @@ module nltextrmod
 !-- (nxt_javg: weight of the previous iterations in the group J, an
 !-- exponential average against the Monte Carlo noise; nxt_store_jg)
   real*8,public :: nxt_javg = 0d0
+!-- (nxt_jbavg: the same for the incident J of the lines, nxt_tally_finish;
+!-- nxt_jbh the average so far)
+  real*8,public :: nxt_jbavg = 0d0
+  real*8,allocatable :: nxt_jbh(:,:)  !(nlin,ncell)
 !-- (nxt_jfill > 0: the groups of a cell without Monte Carlo flights take
 !-- the mean J over nxt_jfill groups on each side; nxt_jfill_cells)
   integer,public :: nxt_jfill = 0
@@ -828,9 +832,15 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
 !-- element Z between its states s_l -> s_u in that cell, nltexmod nx_ld_*)
   integer,save :: ldump(4) = -1
   character(256) :: env
-  integer :: ios,lu,jj
+  integer :: ios,lu,jj,kres
   character(24) :: fname
+  logical,save :: lresdump = .false., lresinit = .false.
 !
+  if(.not.lresinit) then
+     call get_environment_variable('SL_RESIDDUMP',env,status=ios)
+     lresdump = ios==0 .and. trim(env)=='t'
+     lresinit = .true.
+  endif
   if(.not.allocated(idump)) then
      call get_environment_variable('SL_RATEDUMP',env,status=ios)
      k = 0
@@ -1024,6 +1034,17 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
               write(lu,'(2i4,a,3es13.4)') nxa_el(k)%z,jj,'  ',nx_dion(:,jj,k)
            enddo
         enddo
+        if(allocated(nx_dproc)) then
+           write(lu,'(a)') '# per element and ion stage [1/s per particle of the element]: ionization by '// &
+                'photons < 504, 504-912, 912-1600, > 1600 A, electron impact, fast electrons; '// &
+                'recombination radiative + stimulated, three-body'
+           do k=1,nxa_nel
+              if(nelv(k,i) <= 0d0) cycle
+              do jj=1,nxa_el(k)%nion
+                 write(lu,'(2i4,a,8es11.3)') nxa_el(k)%z,jj,' P',nx_dproc(:,jj,k)
+              enddo
+           enddo
+        endif
         close(lu)
      endif
 !-- (a solution that is not finite counts as failed; the guess is kept)
@@ -1042,13 +1063,28 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
 !-- (the undamped change for the convergence test)
      if(allocated(nxt_resid)) then
         nxt_resid(l) = 0d0
+        kres = 0
         if(ierr/=1) then
            do k=1,nxa_nst
 !-- (states above 1e-4 of their element in both solutions: a state that
 !-- rises from next to nothing, e.g. an ion that switches on, gave ratios
 !-- of 1e148 that hid the convergence of the others)
-              if(x(k) > 1d-4 .and. xold(k) > 1d-4) nxt_resid(l) = max(nxt_resid(l),abs(x(k)/xold(k) - 1d0))
+              if(x(k) > 1d-4 .and. xold(k) > 1d-4) then
+                 if(abs(x(k)/xold(k) - 1d0) > nxt_resid(l)) then
+                    nxt_resid(l) = abs(x(k)/xold(k) - 1d0)
+                    kres = k
+                 endif
+              endif
            enddo
+!-- (SL_RESIDDUMP=t: the state that sets each cell's undamped change, to
+!-- standard error: element, ion charge, state within the element)
+           if(lresdump .and. kres>0) then
+              do jj=1,nxa_nel
+                 if(kres > nxa_el(jj)%xoff .and. kres <= nxa_el(jj)%xoff+nxa_el(jj)%ns) exit
+              enddo
+              write(0,'(a,i3,i5,f10.0,es10.2,i4,f4.0,i5,2es11.3,i3)') ' resid:',it,l,temp(i),nxt_resid(l), &
+                   nxa_el(jj)%z,nxa_el(jj)%chg(kres-nxa_el(jj)%xoff),kres-nxa_el(jj)%xoff,xold(kres),x(kres),ierr
+           endif
         endif
      endif
      if(ierr==1) then
@@ -1689,6 +1725,21 @@ subroutine nxt_tally_finish(ncell,vol)
         enddo
      endif
   enddo
+!-- (nxt_jbavg: the incident J of the lines averaged with the previous
+!-- iterations, from the second estimate of the run on: the resonance
+!-- estimators of the weak lines of trace ions have few crossings, and their
+!-- noise set the iteration-to-iteration scatter of the high states)
+  if(nxt_jbavg>0d0) then
+     if(allocated(nxt_jbh)) then
+        if(any(shape(nxt_jbh) /= [nxa_nlin,ncell])) deallocate(nxt_jbh)
+     endif
+     if(allocated(nxt_jbh)) then
+        nxt_jb = (1d0-nxt_jbavg)*nxt_jb + nxt_jbavg*nxt_jbh
+     else
+        allocate(nxt_jbh(nxa_nlin,ncell))
+     endif
+     nxt_jbh = nxt_jb
+  endif
   if(nxo_jzm == 1) then
      if(allocated(nxt_jzc)) then
         if(any(shape(nxt_jzc) /= [nxt_ng,ncell])) deallocate(nxt_jzc)
