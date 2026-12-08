@@ -262,6 +262,9 @@ program superlite
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
      nxt_tolmin = in_nltex_tolmin
+     nxt_ngacc = max(in_nltex_ng,0)
+     if(lmpi0 .and. nxt_ngacc>0) write(6,'(1x,a,i3,a)') 'NLTE populations: Ng acceleration every', &
+          max(nxt_ngacc,4),' solves (in_nltex_ng)'
      nxt_taumin = in_nltex_taumin
      nxt_jfill = in_nltex_jfill
      nxt_fbias = in_nltex_fbias
@@ -822,12 +825,12 @@ subroutine write_emitchan
        'thermal','bound-free','line','two-photon','shock']
   open(4,file='output.emitchan',status='replace')
   write(4,'(a)') '# escaped luminosity [erg/s] by last emission process and element (Z), per band [A]'
-  write(4,'(a12,a4,9a11)') '# process','Z','<912','912-3e3','3e3-5e3','5e3-7e3','7e3-1e4', &
-       '1e4-2.5e4','2.5e4-1e5','>1e5','total'
+  write(4,'(a12,a4,11a11)') '# process','Z','<912','912-1500','1500-2e3','2e3-3e3','3e3-5e3','5e3-7e3', &
+       '7e3-1e4','1e4-2.5e4','2.5e4-1e5','>1e5','total'
   do k=0,6
      do z=0,30
         if(sum(flx_emch(k,z,:))<=0d0) cycle
-        write(4,'(a12,i4,1p,9e11.3)') kn(k),z,(flx_emch(k,z,b),b=1,flx_nemb),sum(flx_emch(k,z,:))
+        write(4,'(a12,i4,1p,11e11.3)') kn(k),z,(flx_emch(k,z,b),b=1,flx_nemb),sum(flx_emch(k,z,:))
      enddo
   enddo
   close(4)

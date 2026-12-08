@@ -62,6 +62,8 @@ subroutine nltex_gas_update(it)
        ' of',nxa_nlin,' lines (Sobolev depth above',nxt_taumin,' somewhere)'
   if(lmpi0 .and. it>1 .and. nxt_have_mc .and. nxt_dmpsec) write(6,'(1x,a,f6.3,a,f6.3)') &
        'NLTE damping (in_nltex_dmpsec): weight of the new solution, median',nxt_dmpstat(1),', smallest',nxt_dmpstat(2)
+  if(lmpi0 .and. nxt_ng>0 .and. nxt_ngcnt>0) write(6,'(1x,a,i5,a)') &
+       'NLTE Ng acceleration (in_nltex_ng): extrapolated',nxt_ngcnt,' cells (rank 0)'
 !-- (the history of the adaptive damping, for a continued run)
   if(nxt_dmpsec) call nxt_write_dmp(impi)
 !-- (fast electrons: the shares of their energy in each cell)
