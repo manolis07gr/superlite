@@ -825,7 +825,7 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
   real*8,intent(in),optional :: fcl(gncell),dr(gncell),vel(gncell)
   integer :: i,l,ig,ierr,nfail,k,nc,nnan,nlim
   real*8 :: x(nxa_nst),xold(nxa_nst),ne,beta(nxa_nlin),jg(nxt_ng),jb(nxa_nlin)
-  real*8 :: nti(nxa_nst),ntx(nxa_nst),ntot,dxc(gncell),w,efc(nxa_nlin),wcl(gncell)
+  real*8 :: nti(nxa_nst),ntx(nxa_nst),ntot,dxc(gncell),w,efc(nxa_nlin),wcl(gncell),wtrap
   integer :: nwc
   logical :: ljb(nxa_nlin),lfar,ltrap
 !-- (diagnostics: cells whose H ground-state rates are written, from the
@@ -915,9 +915,11 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
 !-- (trapped radiation, nxt_trap: the radiation of the hydro model, J =
 !-- B(T_e) in every group and as the incident intensity of every line)
      ltrap = .false.
+     wtrap = 0d0
      if(allocated(nxt_trap)) ltrap = nxt_trap(l)>1d-3 .and. it>1 .and. nxt_have_mc
      if(ltrap) then
         w = nxt_trap(l)
+        wtrap = w
         do ig=1,nxt_ng
            jg(ig) = (1d0-w)*jg(ig) + w*bplanck(nxt_nug(ig),temp(i))
         enddo
@@ -981,8 +983,13 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
      endif
      if(present(vel)) call nxt_es_cell(l,vel(i))
      nx_dump = any(idump == l)
-     if(present(kap) .and. present(fcl) .and. present(dr) .and. it>1 .and. nxt_have_mc .and. .not.ltrap) &
-          call nxt_ali_cell(nxt_ng,kap(:,i),fcl(i),dr(i),lali=nxt_alion)
+!-- (trapped radiation: the ALI acts on the Monte Carlo share 1 - w of J,
+!-- J = (1-w)(J_MC + Lambda* dS) + w B, so Lambda* -> (1-w) Lambda*; without
+!-- it the cells of partial weight were a plain lambda iteration and swung)
+     if(present(kap) .and. present(fcl) .and. present(dr) .and. it>1 .and. nxt_have_mc .and. wtrap<0.99d0) then
+        call nxt_ali_cell(nxt_ng,kap(:,i),fcl(i),dr(i),lali=nxt_alion)
+        if(ltrap) nx_ali_lst = (1d0-wtrap)*nx_ali_lst
+     endif
      call ovl_jz(l)
      nx_ld_on = ldump(1) == l
      if(nx_ld_on) then
