@@ -150,3 +150,19 @@ Narrow Hα: the CSM (cells 62-90, 160-230 km/s, T fixed at 13-18.6 kK) has
 absorption is filled in. The CSM emits only 1% of Hα (Sobolev escape: ejecta
 68%, dense shell 18%, hot cells 13%). CMFGEN's Fig. 5 trace (3.7 Å
 sampling) resolves no narrow component, so only SN 1998S tests it. Open.
+
+Sensitivity test (not a fix): the unshocked CSM (cells 62-120) at its
+radiation temperature (12.3 kK at cell 62 to 4.2 kK at the edge, against
+18.6-7.6 kK of the hydro model), 3 iterations from the jtrap state, then the
+formal integral with hotscale. The narrow Hα gets worse, not better: minimum
+1.147, peak 1.834 (1.085 / 1.606 with the hydro T), Hα 1.430 (1.269), the
+lines and the continuum otherwise unchanged (6.55e42). A cooler CSM recombines
+more and emits more Hα; the narrow absorption of SN 1998S is not a matter of
+the CSM temperature in this model. The hydro T stays.
+
+After the merge of csm-physics: the line table of the jtrap + hotscale state
+with the comoving line grid (`in_fi_lgrid = t`, the default; 10 min) and
+with each line's profile (`f`; 26 min): He I 3889 1.133 / 1.128, C III 1.129 /
+1.126, He II 1.102 / 1.099, He I 5876 1.008 / 1.007, Hα 1.266 / 1.270,
+L(3600-7000 Å) 6.509e42 / 6.535e42; the exact path reproduces the pre-merge
+run to 1e-5.
