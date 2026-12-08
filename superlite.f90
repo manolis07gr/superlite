@@ -259,6 +259,7 @@ program superlite
      nxt_dmpsec = in_nltex_dmpsec
      nxt_accm = max(in_nltex_acc,0)
      nxt_javg = in_nltex_javg
+     nxt_jbavg = in_nltex_jbavg
      nxt_taumin = in_nltex_taumin
      nxt_jfill = in_nltex_jfill
      nxt_fbias = in_nltex_fbias
@@ -274,6 +275,8 @@ program superlite
           ' times into',in_nltex_fwl1,in_nltex_fwl2,' A, weighted (in_nltex_fbias)'
      if(lmpi0 .and. nxt_javg>0d0) write(6,'(1x,a,f5.2,a)') &
           'NLTE group J: weight',nxt_javg,' of the previous iterations (in_nltex_javg)'
+     if(lmpi0 .and. nxt_jbavg>0d0) write(6,'(1x,a,f5.2,a)') &
+          'NLTE line J: weight',nxt_jbavg,' of the previous iterations (in_nltex_jbavg)'
      if(lmpi0 .and. nxt_dmpsec) write(6,'(1x,a)') 'NLTE populations: adaptive damping between iterations (in_nltex_dmpsec)'
      if(lmpi0) write(6,'(1x,a,l2)') 'NLTE lines: incident intensity weighted by beta(mu)/beta_bar (in_nltex_jbbeta):', &
           nxt_jbbeta

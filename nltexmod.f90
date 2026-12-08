@@ -114,6 +114,14 @@ module nltexmod
 !-- top state) and back without charge exchange, and the net charge exchange
 !-- from j to j+1 [1/s per particle of the element]
   real*8,allocatable,public :: nx_dion(:,:,:)  !(3,nxa_maxion,nxa_nel)
+!-- (and per ion stage, with nx_dump: ionization of the stage by
+!-- photoionization in the bands < 504, 504-912, 912-1600, > 1600 A, by
+!-- electron impact and by fast electrons; recombination into it,
+!-- radiative (with dielectronic resonances of the cross-sections) and
+!-- stimulated, and three-body [1/s per particle of the element];
+!-- nx_dgl: the band photoionization rates of the levels of the element)
+  real*8,allocatable,public :: nx_dproc(:,:,:)  !(8,nxa_maxion,nxa_nel)
+  real*8,allocatable :: nx_dgl(:,:)             !(4,nxa_nlv)
 !-- level dissolution (nltedismod), set by the caller per cell: the cell's
 !-- parameters (nxd_cell; nx_dis(1) = 0: none)
   real*8,public :: nx_dis(3) = 0d0
@@ -1223,7 +1231,8 @@ subroutine nx_el_rates(iel,temp,trad,ng,nug,dnug,jg,r,xo,nelo,neo)
   integer :: j,i,k,lv,ig,igred,isub,ns,nl,lv0,kl,s
   integer,parameter :: nsub = 200
   real*8 :: sm,sst,nu,phit,numin,jred,dlt,xr,sig,hkt
-  real*8 :: dal,gsf,nlo,arg,wo,nuc,dm,dh,dhs,dsp,sdis
+  real*8 :: dal,gsf,nlo,arg,wo,nuc,dm,dh,dhs,dsp,sdis,wlb
+  integer :: ib
   real*8 :: wocc(nxa_el(iel)%nlv),ws(nxa_el(iel)%ns)
   logical :: lali,ldis,lgo
 !
@@ -1285,6 +1294,13 @@ subroutine nx_el_rates(iel,temp,trad,ng,nug,dnug,jg,r,xo,nelo,neo)
   igred = minloc(nug,1)
   numin = nug(igred) - 0.5d0*dnug(igred)
   jred = jg(igred)
+  if(nx_dump) then
+     if(allocated(nx_dgl)) then
+        if(size(nx_dgl,2)/=nxa_nlv) deallocate(nx_dgl)
+     endif
+     if(.not.allocated(nx_dgl)) allocate(nx_dgl(4,nxa_nlv))
+     nx_dgl(:,lv0+1:lv0+nl) = 0d0
+  endif
   do j=1,nxa_el(iel)%nion
      i = nxa_el(iel)%ion(j)
      do k=1,nxa_ion(i)%nlev
@@ -1333,6 +1349,13 @@ subroutine nx_el_rates(iel,temp,trad,ng,nug,dnug,jg,r,xo,nelo,neo)
            endif
         endif
         wo = wocc(kl)
+        if(nx_dump) then
+           do ig=1,nxa_g1(lv)
+              wlb = 2.99792458d18/nug(ig)
+              ib = merge(1,merge(2,merge(3,4,wlb<1600d0),wlb<912d0),wlb<504d0)
+              nx_dgl(ib,lv) = nx_dgl(ib,lv) + 4d0*pi*jg(ig)*nxa_sgh(nxa_sgo(lv)+ig)
+           enddo
+        endif
         r%gaml(kl) = 4d0*pi*sm
         r%gstl(kl) = 4d0*pi*phit*sst*wo
         r%ard(kl) = 4d0*pi*phit*2d0/cc**2*sdis*wo
@@ -2038,6 +2061,8 @@ contains
     integer :: j,ia,ib,s,t,a1,a2,b1,b2,kk
     if(.not.allocated(nx_dion)) allocate(nx_dion(3,nxa_maxion,nxa_nel))
     nx_dion(:,:,iel) = 0d0
+    if(.not.allocated(nx_dproc)) allocate(nx_dproc(8,nxa_maxion,nxa_nel))
+    nx_dproc(:,:,iel) = 0d0
     do j=1,nxa_el(iel)%nion
        ia = nxa_el(iel)%ion(j)
        a1 = nxa_ion(ia)%soff + 1
@@ -2055,6 +2080,18 @@ contains
              nx_dion(1,j,iel) = nx_dion(1,j,iel) + msv(t,s)*xn(s)
              nx_dion(2,j,iel) = nx_dion(2,j,iel) + msv(s,t)*xn(t)
           enddo
+       enddo
+!-- (by process: nx_dproc)
+       do s=a1,a2
+          kk = 0
+          do t=1,nxa_el(iel)%nlv
+             if(nxa_lvs(nxa_el(iel)%lvoff+t) /= s) cycle
+             if(allocated(nx_dgl)) nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + xn(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+          enddo
+          nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + xn(s)*ne*r%ci(s)
+          nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + xn(s)*nti(s)
+          nx_dproc(7,j,iel) = nx_dproc(7,j,iel) + xn(b1)*ne*(r%ar(s) + r%gst(s))
+          nx_dproc(8,j,iel) = nx_dproc(8,j,iel) + xn(b1)*ne*ne*r%c3(s)
        enddo
        if(present(ncx)) then
           do kk=1,ncx
