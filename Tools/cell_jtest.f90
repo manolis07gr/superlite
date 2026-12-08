@@ -51,6 +51,7 @@ program cell_jtest
   real*4,allocatable :: kap(:)
   logical,allocatable :: ljb(:)
   real*8 :: qb,qv,ne,nu1,nu2,s,w,nu0,dr,xo(2),wlmax,ovl,vturb,fcl
+  logical :: extlyc = .false.
   logical :: lg,ll,ldmp,cdest
   integer :: mxit,ierr1,nit1
   logical :: luniq,llcmp
@@ -87,6 +88,9 @@ program cell_jtest
 !-- Si and Fe the pairs of states with the largest collisional cooling, with
 !-- the J/S and net radiative rates of their lines in the own and the
 !-- external J, at the populations and escape probabilities of each solution)
+!-- SL_EXTLYC=t: the external J also below 911.76 A (default: own MC J there)
+  call get_environment_variable('SL_EXTLYC',arg,status=ios)
+  if(ios==0 .and. trim(arg)=='t') extlyc = .true.
   call get_environment_variable('SL_DUMPIN',arg,status=ios)
   if(ios==0 .and. trim(arg)=='t') nx_dump_in = .true.
   call get_environment_variable('SL_LINECMP',arg,status=ios)
@@ -277,7 +281,7 @@ program cell_jtest
         nu1 = cl/wlg(ig+1)
 !-- (every group with Lyman-continuum opacity: one that straddles the edge
 !-- holds n_1 at the external J's S_LyC as firmly as the continuum itself)
-        if(wlg(ig) < 911.76d-8) then
+        if(wlg(ig) < 911.76d-8 .and. .not.extlyc) then
            jg(ig) = nxt_jg(ig,ic)
            cycle
         endif
