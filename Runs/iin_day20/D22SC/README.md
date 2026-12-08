@@ -10,3 +10,7 @@ exactly these layers.
 This run starts from D22SG's final state with T_e = 7000 K in cells 32-50
 (Tools/nltex_state_set_te.py). It asks whether a cool, Fe II- and
 Mg II-cooled solution exists that a hot warm start never reaches.
+
+Outcome (12+4+4 iterations, reconstructed from the runs): the deposition core (cells 33-35) returned
+to 11.4-11.9 kK, the He layer (cells 39-47) stayed at 6.6-7.8 kK as in the hot-start runs; no cool
+branch, median undamped change 0.25-0.31 throughout (see D22SCoNi/README.md, shell physics study).
