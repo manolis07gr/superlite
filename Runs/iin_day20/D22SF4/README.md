@@ -39,3 +39,35 @@ Made with
 `input.par` is D22SCoNi's with the converged NLTE settings (J averaging
 0.7, tolerance threshold 1e-2) and the final formal integral with 12
 electron-scattering passes. Warm-started from D22SCoNi run R's state.
+
+## Result (run F4, 10 iterations from run R's state, final formal integral with 12 e.s. passes)
+
+Bands, SuperLite / CMFGEN (CMFGEN is the paper's he4p0 model at the same epoch):
+
+| band (Å) | D22SCoNi (run R) | D22SF4 (F4) |
+|---|---|---|
+| 1000–1500 | 5.02 | 6.36 |
+| 1500–2000 | 2.11 | 2.67 |
+| 2000–2700 | 1.42 | 1.61 |
+| 2700–2900 | 1.34 | 1.41 |
+| 2900–4000 | 0.87 | 0.81 |
+| 3800–4500 | 0.90 | 0.86 |
+| 4000–5500 | 0.86 | 0.85 |
+| 5500–8000 | 1.02 | 1.05 |
+| 8000–9500 | 0.83 | 0.89 |
+| total | 0.98 | 1.00 |
+
+Observed / model (3800–4500, 4500–5200, 6300–6900, 7000–8000 Å):
+
+| | CMFGEN | D22SCoNi (R) | D22SF4 (F4) |
+|---|---|---|---|
+| SN 2006jc +3 d | 1.31 / 1.08 / 1.06 / 0.68 | 1.77 / 1.41 / 1.08 / 0.84 | 1.95 / 1.44 / 1.10 / 0.86 |
+| SN 2006jc +17 d | 1.93 / 1.57 / 1.09 / 0.81 | 2.62 / 2.00 / 1.16 / 1.01 | 2.88 / 2.08 / 1.22 / 0.98 |
+| SN 2011hw +13 d | 0.96 / 0.94 / 1.04 / 0.88 | 1.32 / 1.23 / 1.16 / 1.11 | 1.47 / 1.31 / 1.18 / 1.14 |
+
+The corrected composition does not close the gap. The UV excess grows by about 25 % and the
+blue moves 1–5 % further from CMFGEN. Fe and Co stay 96–99 % doubly ionized from the core
+(2000 km/s, 12 kK) through the He layer, as in run R. In cell 30 (6.8 kK) Fe II rises from 0.53
+to 0.62. The populations are not converged: the median undamped change is 0.15–0.19 per
+iteration against a tolerance of 0.02, the same as for D22SCoNi. The difference from CMFGEN
+therefore does not come from the twin's composition.

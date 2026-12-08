@@ -2047,6 +2047,14 @@ The SuperLite column is from run R (T within 1.4 % of the state given to CMFGEN)
 heat the gas (J above their source function). SuperLite's LTE-opacity term includes the extension
 lines (`in_nltex_bbext`), which CMFGEN with the same atoms does not have.
 
+**Corrected twin D22SF4.** This twin follows the composition of the paper's Fig. 4: stable Fe per
+layer, and 56Ni of 0.0445 Msun in the Fe/He shell, half decayed to 56Fe at this epoch. The old
+twin had about 40 % too little Fe group (it lacked the decay 56Fe). With the corrected twin,
+the UV excess at 1000–1500 Å goes from 5.0x to 6.4x CMFGEN, and 3800–5500 Å stays 14–15 % faint
+(run F4, `Runs/iin_day20/D22SF4/README.md`). The ionization is unchanged: Fe and Co are 96–99 %
+doubly ionized from the core outward. The gap to CMFGEN is therefore not a composition effect.
+The A/B test without extension lines (`in_nltex_bbext = f`) on this twin is the next step.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
