@@ -27,12 +27,16 @@ import numpy as np
 MSUN = 1.989e33
 AMU = 1.66054e-24
 DAY = 86400.0
-EL = ['he', 'c', 'n', 'o', 'ne', 'na', 'mg', 'si', 's', 'ca', 'fe']
+EL0 = ['he', 'c', 'n', 'o', 'ne', 'na', 'mg', 'si', 's', 'ca', 'fe']
+# (elements a --comp-profile may add, in the column order of the output)
+ELALL = ['he', 'c', 'n', 'o', 'ne', 'na', 'mg', 'si', 's', 'ca', 'ti', 'cr', 'fe', 'co', 'ni']
 CMF = {'he': 'HE', 'c': 'CARB', 'n': 'NIT', 'o': 'OXY', 'ne': 'NEON', 'na': 'SOD', 'mg': 'MAG',
-       'si': 'SIL', 's': 'SUL', 'ca': 'CAL', 'fe': 'IRON'}
+       'si': 'SIL', 's': 'SUL', 'ca': 'CAL', 'ti': 'TIT', 'cr': 'CHRO', 'fe': 'IRON', 'co': 'COB', 'ni': 'NICK'}
 AMASS = {'he': 4.0026, 'c': 12.011, 'n': 14.007, 'o': 15.999, 'ne': 20.180, 'na': 22.990, 'mg': 24.305,
-         'si': 28.085, 's': 32.06, 'ca': 40.078, 'fe': 55.845}
-ZNUM = {'he': 2, 'c': 6, 'n': 7, 'o': 8, 'ne': 10, 'na': 11, 'mg': 12, 'si': 14, 's': 16, 'ca': 20, 'fe': 26}
+         'si': 28.085, 's': 32.06, 'ca': 40.078, 'ti': 47.867, 'cr': 51.996, 'fe': 55.845, 'co': 58.933,
+         'ni': 58.693}
+ZNUM = {'he': 2, 'c': 6, 'n': 7, 'o': 8, 'ne': 10, 'na': 11, 'mg': 12, 'si': 14, 's': 16, 'ca': 20,
+        'ti': 22, 'cr': 24, 'fe': 26, 'co': 27, 'ni': 28}
 HE4MIX = {'he': 0.50, 'c': 0.04, 'n': 0.005, 'o': 0.216, 'ne': 0.06, 'na': 0.002, 'mg': 0.04,
           'si': 0.07, 's': 0.03, 'ca': 0.012, 'fe': 0.016}
 CSM = {'he': 0.98674, 'c': 1.7586e-4, 'n': 8.1775e-3, 'o': 4.3965e-4, 'ne': 1.2e-3, 'na': 3.3e-5,
@@ -70,8 +74,12 @@ def main():
     ap.add_argument('--comp-profile', default=None, help='file of the shell composition against velocity '
                     '(# header line naming the elements after v[km/s]; one row per velocity): '
                     'a stratified shell, interpolated in v and held constant beyond the table; '
-                    'the ejecta and (with --comp-csm) the CSM take its innermost and outermost rows')
+                    'the ejecta and (with --comp-csm) the CSM take its innermost and outermost rows; '
+                    'it may add ti, cr, co, ni and a decay-carrier column (--decay-col)')
+    ap.add_argument('--decay-col', default='fe', help='profile column whose ejecta density carries the decay '
+                    'power (default fe, the Fe group; e.g. co56)')
     a = ap.parse_args()
+    EL = list(EL0)
     t = a.t * DAY
     dvp = a.dvpow if a.dvpow else np.sqrt(2.0) * a.scds
     x_sh, x_csm = norm(HE4MIX), norm(CSM)
@@ -108,16 +116,19 @@ def main():
             if l.startswith('#'):
                 t_ = l[1:].split()
                 if t_ and t_[0].lower().startswith('v['):
-                    names = [w.lower() for w in t_ if w.lower() in EL]
+                    names = [w.lower() for w in t_[1:]]
+                    names = names[names.index('he'):] if 'he' in names else names
                 continue
             if l.strip(): rows.append([float(w) for w in l.split()])
         rows = np.array(rows)
         rows = rows[np.argsort(rows[:, 0])]
         prof = {'v': rows[:, 0]}
         for i, e in enumerate(names): prof[e] = rows[:, i + 1]
+        EL = [e for e in ELALL if e in EL0 or e in names]
         for e in EL: prof.setdefault(e, np.zeros(len(rows)))
         tot = sum(prof[e] for e in EL)
-        for e in EL: prof[e] = prof[e] / tot
+        for e in list(prof):
+            if e != 'v': prof[e] = prof[e] / tot
 
     def rho_x(v):
         sh, ej, cs = rho_parts(v)
@@ -127,7 +138,7 @@ def main():
             x = {e: (sh * x_sh[e] + ej * x_sh[e] + cs * x_csm[e]) / rho for e in EL}
         else:
             xv = {e: np.interp(v, prof['v'], prof[e]) for e in EL}
-            xc = {e: (prof[e][-1] if a.comp_csm else x_csm[e]) for e in EL}
+            xc = {e: (prof[e][-1] if a.comp_csm else x_csm.get(e, 0.0)) for e in EL}
             x = {e: ((sh + ej) * xv[e] + cs * xc[e]) / rho for e in EL}
         return rho, x
 
@@ -137,7 +148,7 @@ def main():
         # wind, holds none of it even with --comp-csm
         sh, ej, cs = rho_parts(v)
         sh, ej = ash * sh, aej * ej
-        xf = x_sh['fe'] if prof is None else np.interp(v, prof['v'], prof['fe'])
+        xf = x_sh['fe'] if prof is None else np.interp(v, prof['v'], prof[a.decay_col])
         return (sh + ej) * xf
 
     pw = lambda v: np.exp(-((v - a.vcds) / dvp) ** 2)
@@ -226,7 +237,7 @@ def main():
                                              a.vmin, a.vmax, a.power, a.vcds, dvp))
         f.write('SuperLite cells %d, mass %.4f Msun; CMFGEN hydro points %d\n' % (len(cells), mtot, len(vs)))
         if a.decay > 0:
-            f.write('decay power %.4e erg/s (Fe-group profile, SuperLite only)\n' % a.decay)
+            f.write('decay power %.4e erg/s (%s profile, SuperLite only)\n' % (a.decay, a.decay_col))
         f.write('L_bol (in_L_bol) %.4e erg/s\n' % (a.power + a.decay))
     print(open(os.path.join(a.out, 'structure.txt')).read(), end='')
 
