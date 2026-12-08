@@ -87,6 +87,8 @@ program cell_jtest
 !-- Si and Fe the pairs of states with the largest collisional cooling, with
 !-- the J/S and net radiative rates of their lines in the own and the
 !-- external J, at the populations and escape probabilities of each solution)
+  call get_environment_variable('SL_DUMPIN',arg,status=ios)
+  if(ios==0 .and. trim(arg)=='t') nx_dump_in = .true.
   call get_environment_variable('SL_LINECMP',arg,status=ios)
   llcmp = ios==0 .and. trim(arg)=='t'
 !-- (SL_MAXIT: iteration limit of the statistical equilibrium, default 300)
@@ -550,6 +552,15 @@ contains
           write(lu,'(2i4,a,3es13.4)') nxa_el(kk)%z,jj,'  ',nx_dion(:,jj,kk)
        enddo
     enddo
+    if(allocated(nx_dproc)) then
+       write(lu,'(a)') '# per element and ion stage, by process [1/s per particle of the element]: photoionization '// &
+            '<504, 504-912, 912-1600, >1600 A, electron impact, fast electrons; recombination radiative+stimulated, three-body'
+       do kk=1,nxa_nel
+          do jj=1,nxa_el(kk)%nion
+             write(lu,'(a,2i4,8es12.4)') '#p',nxa_el(kk)%z,jj,nx_dproc(:,jj,kk)
+          enddo
+       enddo
+    endif
     close(lu)
   end subroutine dump
   function quoted(l) result(q)
