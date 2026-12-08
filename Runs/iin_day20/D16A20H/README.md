@@ -76,3 +76,77 @@ and output.fi_jes shows where: J of the passes / Monte Carlo J is 0.84-0.89
 in the dense shell and 1.3-1.7 from the shock front outward (the 18 kK CSM).
 So the 17% is the coupling of the scattering passes to the fixed-T CSM, not
 the hot cells' emission.  Open.
+
+## Spurious He I 3889, C III 4647-51, He II 4686: trapped radiation (`in_nltex_jtrap`)
+
+Where the lines form (`Tools/nltex_line_cells.py`, `Tools/nltex_ion_lte.py`
+on the state of 20 iterations): C III 4650 comes ~70% from ejecta cells 9-22,
+the rest from cells 58-59; He II 4686 ~35% from the ejecta and ~55% from the
+hot cells 59-60 (He II n = 4 in cell 59 is 26 times its Case-B value,
+collisional pumping at 25.7 kK); He I 3889 + H8 from the dense shell (57-59);
+the CSM gives < 2%. In the ejecta the Monte Carlo J is 0.02-0.3 B(T_e) in
+every band, so C III is 20 times and He I 60 times its LTE fraction and He III
+0.25 against an LTE 0.83. These cells have τ_es v/c > 1 (τ_es ≈ 1200 at the
+centre): the radiation is trapped, and with T held fixed (as in CMFGEN) the
+diffusion limit is J = B(T_e). A steady-state Monte Carlo cannot hold that
+radiation (its packets escape in one flight time), so its J there is the
+leak, not the field.
+
+`in_nltex_jtrap = x0` uses in the statistical equilibrium
+J = (1 - w) J_MC + w B(T_e), w = 1 - exp(-(x/x0)²), x = τ_es v/c from the
+outer edge (bound-bound and bound-free; the ALI is off where w > 10⁻³).
+x0 = 1: w > 0.5 in cells 1-24, > 0.1 in cells 1-32.
+A hard switch at x = 1 (first version) left a jump at the threshold (C IV
+4.5e-2 in cell 23, 1.9e-4 in cell 24); with the smooth weight the ion
+fractions run 4.6e-2, 9.5e-3, 1.8e-3, 8.6e-4 through cells 23-26. The weight
+1 - exp(-x/x0) (second version) leaked w ≈ 0.1 into the dense shell and the
+hot cells and raised He II 4686 back to 1.19: the squared form has no tail.
+
+`in_fi_hotscale = t`: the hot cells of the hybrid emit in the formal
+integral the share of their fixed-T emissivity that the Monte Carlo
+injects. Their absorption is killed, so the injection is all the power they
+have: this is energy conservation per hot cell, not a free scale (pass 1
+of the full-range check above agrees with the Monte Carlo: 2.0e43 against
+1.97e43 erg/s).
+
+Peak / continuum, all spectra smoothed to 8 Å FWHM (`Tools/obs/iin_lines.py`;
+narrow Hα: minimum and peak within ±600 km/s over the continuum at
+1500-2500 km/s); L: formal integral 3600-7000 Å [erg/s]:
+
+| spectrum | He I 3889+H8 | C III 4650 | He II 4686 | He I 5876 | Hα | narrow Hα min / peak | L |
+|---|---|---|---|---|---|---|---|
+| CMFGEN Fig. 5 | 1.016 | 0.997 | 1.003 | 1.022 | 1.051 | (not resolved) | |
+| SN 1998S +20 d | | 1.043 | 1.041 | 1.038 | 1.097 | 0.888 / 1.257 | |
+| SN 1998S +29 d | 1.023 | 1.057 | 1.063 | 1.018 | 1.053 | 0.876 / 1.107 | |
+| before (20 it.) | 1.116 | 1.273 | 1.258 | 1.005 | 1.359 | 1.138 / 1.571 | 6.31e42 |
+| jtrap, hard switch | 1.084 | 1.246 | 1.228 | | 1.286 | | 6.51e42 |
+| jtrap hard + hotscale | 1.085 | 1.108 | 1.080 | 1.007 | 1.254 | 1.087 / 1.603 | 6.41e42 |
+| **jtrap (smooth) + hotscale** | 1.128 | 1.126 | 1.099 | 1.007 | 1.269 | 1.085 / 1.606 | 6.54e42 |
+| jtrap 1-exp(-x) + escale | 1.110 | 1.172 | 1.192 | | 1.341 | | 6.07e42 |
+| jtrap (smooth) + escale | 1.143 | 1.078 | 1.096 | 1.015 | 1.354 | 1.143 / 1.795 | 5.74e42 |
+| tkill 2.5e4 + hotscale | 1.155 | 0.962 | 1.047 | | 1.637 | | 3.74e42 |
+
+The excess of C III / He II over the continuum falls from 27 / 26% to
+13 / 10% (CMFGEN: 0%, SN 1998S: 4%), the continuum within 4% (the input
+file now sets both switches). He I 3889 + H8 (dense shell) and Hα are
+about 10 and 20% above CMFGEN still.
+
+Negative results:
+- `in_fi_escale` (every non-thermalized cell emits in the formal integral at
+  most its Monte Carlo power, injection plus thermal absorption,
+  `output.lumg_power`): the continuum falls by 10% (5.74e42) and Hα rises
+  (1.354, the narrow peak 1.80): it is not energy-neutral on the continuum,
+  so it stays off.
+- `in_lumg_tkill = 2.5e4` (a sensitivity test, not a fix: no physical
+  reason for the value): C III and He II go to 0.96 / 1.05 but the optical
+  continuum collapses to 3.7e42 and Hα to 1.64.
+- NLTE convergence with jtrap from the 20-iteration state: the median
+  largest change per cell is 0.42, 0.98, 1.92 over iterations 2-4 (the
+  hard switch: 13, 4.3, 0.92): the cells near the threshold still move.
+  More iterations are needed before the line ratios are final.
+
+Narrow Hα: the CSM (cells 62-90, 160-230 km/s, T fixed at 13-18.6 kK) has
+τ(Hα) 1-110, but b₃/b₂ ≈ 0.5 against Jb/B 0.02-0.18: S/J = 3-20, and the
+absorption is filled in. The CSM emits only 1% of Hα (Sobolev escape: ejecta
+68%, dense shell 18%, hot cells 13%). CMFGEN's Fig. 5 trace (3.7 Å
+sampling) resolves no narrow component, so only SN 1998S tests it. Open.
