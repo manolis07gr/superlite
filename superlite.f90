@@ -261,6 +261,7 @@ program superlite
      nxt_accm = max(in_nltex_acc,0)
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
+     nxt_tolmin = in_nltex_tolmin
      nxt_taumin = in_nltex_taumin
      nxt_jfill = in_nltex_jfill
      nxt_fbias = in_nltex_fbias
@@ -712,13 +713,14 @@ subroutine jscale_test
      endif
   endif
   if(.not.lon) return
+  l = 0
   do ig=1,grp_ng
      wl = 0.5d8*(grp_wl(ig)+grp_wl(ig+1))
      if(wl<js(1) .or. wl>js(2)) cycle
-     do l=1,grd_ncell
-        nxt_jg(ig,l) = js(3)*nxt_jg(ig,l)
-     enddo
+     nxt_jg(ig,:) = js(3)*nxt_jg(ig,:)
+     l = l + 1
   enddo
+  if(lmpi0) write(6,'(1x,a,i6,a,2es11.3)') 'SL_JSCALE: groups scaled',l,'; grid [A]',grp_wl(1)*1d8,grp_wl(grp_ng+1)*1d8
 end subroutine jscale_test
 !
 subroutine conv_test
@@ -742,8 +744,9 @@ subroutine conv_test
   w = r((grd_ncell+1)/2)
   nconv = merge(nconv+1,0,w<in_nltex_tol)
   lstop = nconv>=in_nltex_nconv
-  if(lmpi0) write(6,'(1x,a,es9.2,a,es9.2,a,i2,a,i2,a)') 'NLTE convergence: median undamped change', &
-       w,' (in_nltex_tol',in_nltex_tol,'), below it',nconv,' of',in_nltex_nconv,' iterations'
+  if(lmpi0) write(6,'(1x,a,es9.2,a,es9.2,a,i2,a,i2,a,es8.1,a)') 'NLTE convergence: median undamped change', &
+       w,' (in_nltex_tol',in_nltex_tol,'), below it',nconv,' of',in_nltex_nconv,' iterations (states above', &
+       in_nltex_tolmin,')'
   if(lmpi0 .and. lstop) write(6,'(1x,a)') 'NLTE converged: this iteration is the last'
 end subroutine conv_test
 !

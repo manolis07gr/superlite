@@ -389,6 +389,10 @@ c-- solve's output and its input, before the damping, stays below
 c-- in_nltex_tol for in_nltex_nconv consecutive iterations; in_niter is the
 c-- maximum (0: off, every run takes in_niter iterations)
       real*8 :: in_nltex_tol = 0.02d0
+c-- the states that enter that test: above this fraction of their element
+c-- in both solutions (1e-4: all but the traces; the trace states of minor
+c-- ions near 1e-4 carry the Monte Carlo noise of their estimators)
+      real*8 :: in_nltex_tolmin = 1d-4
       integer :: in_nltex_nconv = 2
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
@@ -545,7 +549,7 @@ c-- runtime parameter namelist
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
      & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
-     & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,
+     & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
@@ -745,6 +749,7 @@ c
       call insertr(in_nltex_fijdv,in_r,ir)
       call inserti(in_nltex_fijnes,in_i,ii)
       call insertr(in_nltex_tol,in_r,ir)
+      call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)
