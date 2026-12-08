@@ -4,7 +4,7 @@ W='/home/user/obs/wiserep/'
 f8=np.loadtxt('/home/user/superlite/Runs/iin_day20/D22U12N/fig8_he12p0_full.txt'); f8=f8[np.argsort(f8[:,0])]
 mods=[('CMFGEN he12p0 (D+22 Fig 8)',(f8[:,0],f8[:,1]+1e-3),'#e87ba4'),
       ('SuperLite he12p0, old code',sl('/home/user/sl_runs/d22/runu12n/D22U12N/output.fi_spectrum'),'0.6'),
-      ('SuperLite he12p0, current code',sl('/home/user/sl_runs/d22/runu12n/U12v2/output.fi_spectrum'),'k')]
+      ('SuperLite he12p0, current code',sl('/home/user/sl_runs/d22/runu12n/U12g/output.fi_spectrum'),'k')]
 objs=[('2019hgp/2019hgp_2019-06-12_22-02-47_WHT-4.2m_ACAM_ZTF.ascii',0.0641,0.017,'SN 2019hgp 06-12 (~+4 d)'),
       ('2019hgp/2019hgp_2019-06-17_21-44-01_NOT_ALFOSC_ZTF.ascii',0.0641,0.017,'SN 2019hgp 06-17 (~+9 d)'),
       ('2019hgp/2019hgp_2019-06-30_09-50-46_Keck1_LRIS_ZTF.txt',0.0641,0.017,'SN 2019hgp 06-30 (~+22 d)'),
