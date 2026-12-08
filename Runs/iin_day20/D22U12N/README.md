@@ -83,3 +83,24 @@ U12g is the reference state for this epoch. The remaining differences from CMFGE
 - the 4650 Fe-group blend is too strong;
 - the red C II and O I 8446 lines are too weak;
 - the 4000–4500 Å band is 20% low.
+
+### U12F: all deposited power as fast electrons (in_nt_lumg = 1), 6 iterations from U12g
+
+This tests whether the Ibn and Icn twins can use the same treatment: the Ibn twin needs all of the power as
+fast electrons for its He I lines. The earlier D22U12 run (old code) put the power into fast electrons and
+made strong C II recombination lines, 7231 Å at 6.9 times the continuum.
+
+With the current code the fast electrons raise C III in the shell (cells 26–37) from about 1e-4 to about
+5e-4, and lower T_e by 150–200 K. C II still makes up more than 99.8% of the carbon. The spectrum barely moves:
+
+- line peaks: 4650 1.60, C IV 5801 1.09, C II 6580 1.12, C II 7234 1.34, O I 7774 1.08, O I 8446 1.26,
+  C II 9234 1.25 (U12g: 1.61 1.08 1.09 1.37 1.08 1.22 1.25);
+- bands: 0.98 0.78 0.91 0.85 1.00 1.03 1.06 0.88;
+- total L 2.98e42 erg/s (U12g 3.05e42).
+
+The convergence metric was still 0.26 after 5 iterations, but the spectrum has already settled. So the
+strong recombination lines in D22U12 came from the old code, not from the fast electrons. With the current
+code the Icn twin's spectrum does not depend on the split of the power, so the treatment can match the
+Ibn twin's (in_nt_lumg = 1).
+
+The weak red C II and O I 8446 lines are therefore not caused by the deposition.
