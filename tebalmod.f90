@@ -143,7 +143,7 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
 !-- (optional) escape probabilities and incident intensities of the lines:
 !-- the lines within super-levels (none without super-levels)
   real*8,intent(in),optional :: beta(nxa_nlin),jl(nxa_nlin)
-  real*8 :: se(nxa_nel),sh0
+  real*8 :: se(nxa_nel),sh0,sg
   integer :: ig,lv,iel,o,i,j,k,ns,lo,s,u
   real*8 :: hkt,bg,sm,xs,fh,jh,nu,sh,sst,chi
   real*8 :: qa(nxa_nlv),qb(nxa_nlv),wg(nxa_nlv),wc
@@ -246,11 +246,24 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
      allocate(cq(ns,ns),eup(ns,ns),edn(ns,ns),cil(nxa_el(iel)%nlv),c3l(nxa_el(iel)%nlv))
      call nxa_coll_el(iel,temp,cq,eup,edn,cil,c3l)
      sh0 = sm
+!-- (sg: the gross collisional exchange of the element, the sum of the
+!-- magnitudes of its up and down terms.  It measures how far the
+!-- element's collisional term can move when T moves: an element whose
+!-- populations are in collisional balance at T has a net term near zero
+!-- but a gross one that can be the largest of the cell.  te_balance
+!-- holds an element whose magnitude is below 1 % of the cell's; with the
+!-- net term it held such an element, whose fixed populations then gave
+!-- a collisional term that swung by 1e2 times the heating within a few
+!-- per cent of T and pinned the root at the old temperature: the dense
+!-- shell of the Icn twin D22U12N, held sulfur, cooling 5 times its
+!-- heating at its "root")
+     sg = 0d0
      do s=1,ns
         if(x(o+s) <= 0d0) cycle
         do u=1,ns
            if(u/=s) then
               sm = sm + nel(iel)*x(o+s)*(eup(s,u) - edn(s,u))
+              sg = sg + nel(iel)*x(o+s)*(abs(eup(s,u)) + abs(edn(s,u)))
               chi = ne*nel(iel)*x(o+s)*(eup(s,u) - edn(s,u))
               if(abs(chi) > abs(te_cmax(1))) te_cmax = [chi,dble(nxa_el(iel)%z),dble(s),dble(u)]
            endif
@@ -263,8 +276,9 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
         wc = 1d0
         if(nxa_lvcl(lv)>0) wc = wg(nxa_lvcl(lv))
         sm = sm + nel(iel)*(x(o+nxa_lvs(lv))*wg(lv)*cil(k) - x(o+nxa_lvc(lv))*wc*ne*c3l(k))*chi
+        sg = sg + nel(iel)*(x(o+nxa_lvs(lv))*wg(lv)*cil(k) + x(o+nxa_lvc(lv))*wc*ne*c3l(k))*chi
      enddo
-     se(iel) = se(iel) + ne*abs(sm - sh0)
+     se(iel) = se(iel) + ne*sg
      if(iel <= size(te_collel)) te_collel(iel) = ne*(sm - sh0)
      deallocate(cq,eup,edn,cil,c3l)
   enddo
@@ -457,7 +471,14 @@ contains
     if(lfirst) then
        lfirst = .false.
        scale = sum(elc) + abs(terms(1)) + abs(terms(5)) + abs(terms(6))
-       lsol = lsol .and. elc >= 1d-2*scale
+!-- (an element is held at its populations of the old temperature only if
+!-- its terms, with the gross collisional exchange, are below 1 % of the
+!-- terms the collisions have to balance: the LTE opacity, NLTE
+!-- photoionization heating and recombination cooling, Compton and the
+!-- external heating.  Compared with the cell's sum of the gross terms, a
+!-- dense cell's large cancelling exchanges, 1e3 times its net, would
+!-- again let an element that pins the root be held)
+       lsol = lsol .and. elc >= 1d-2*(abs(terms(1)) + terms(2) + terms(3) + abs(terms(5)) + abs(terms(6)))
     endif
   end function fval
   subroutine solve(t,xx,ne,beta,ie,mit)
