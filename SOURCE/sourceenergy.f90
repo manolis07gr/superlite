@@ -44,6 +44,11 @@ subroutine sourceenergy
 !-- a difference of in_L_bol and the input's outer L below 1e-4 is rounding
 !-- (it would heat the outermost, often near-empty cell)
      if(grd_emit(grd_ncell) < 1d-4*in_L_bol) grd_emit(grd_ncell) = 0d0
+!-- (a larger difference is injected in the outermost cell: almost always an
+!-- in_L_bol that was changed without rescaling the lum column)
+     if(lmpi0 .and. grd_emit(grd_ncell) > 1d-2*in_L_bol) write(0,'(1x,a,f6.3,a)') &
+        'WARNING sourceenergy: a share', grd_emit(grd_ncell)/in_L_bol, &
+        ' of in_L_bol (above the lum column) is injected in the outermost cell'
      tot_esurf = max(0d0, grd_lum(1))
      help = sum(grd_emit) + tot_esurf
      if(help<=0d0) stop 'sourceenergy: lumg source needs a lum column'

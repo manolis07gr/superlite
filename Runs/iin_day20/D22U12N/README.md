@@ -206,3 +206,25 @@ falls from 1.63 to 1.34.
 
 The runaway is a limit of the atom set, not physics. E06x repeats the epoch from a cold start with
 C V, N V, O VI, Ne V–VI, Mg V, Si V, S V and Fe VII–VIII added.
+
+**Correction: the runaway was a setup error, not the atom set.** In lumg mode `sourceenergy.f90` injects
+`in_L_bol − lum(outer cell)` into the outermost cell; it does not rescale the lum column. E06 raised `in_L_bol`
+to 6.314e42 but kept U12A's lum column (outer value 2.526e42), so 3.79e42 erg/s, 60% of L, went into cell 80
+(`output.src_luminos`). That cell's heating drove the 0.1–2 MK outer CSM and the X-rays. Diagnosis on the way:
+E06x (extended ions) still ran away; E06h (T held at 10 kK in cells 52–80) still sent 11.6% of L out below 100 Å,
+and so did E06k (the same, cold start: 11.5%), while the gas's own 10–100 Å emissivity was zero (SL_OPACDUMP,
+E06m). `sourceenergy.f90` now warns when more than 1% of `in_L_bol` lands in the outermost cell.
+
+E06p: the lum column × 2.5 (outer value = `in_L_bol`), no T hold, cold start, 14 iterations. Nothing escapes
+below 912 Å, MC L 6.16e42 (final spectrum 5.65e42), T 8–15 kK in the shell and ~6 kK in the outer CSM.
+Against the early spectra (obs/model, normalized at 5300–5900 Å; bands 3700–4500, 4500–5300, 6200–7000,
+7000–8000, 8000–9000 Å):
+
+| | E06p | CMFGEN he12p0 | U12g |
+|---|---|---|---|
+| SN 2019hgp +4 d | 1.44 1.15 0.78 0.62 0.53 | 1.65 1.02 1.02 0.63 0.48 | 1.97 1.11 0.80 0.65 0.45 |
+| SN 2019hgp +9 d | 1.26 1.06 0.87 0.85 0.72 | 1.42 0.93 1.13 0.86 0.51 | 1.73 1.05 0.91 0.85 0.57 |
+| SN 2021csp +5 d | 1.36 1.06 0.68 0.56 0.54 | 1.61 0.96 0.85 0.58 0.50 | 1.84 1.07 0.72 0.57 0.49 |
+| SN 2021csp +14 d | 1.13 1.10 0.97 0.96 1.06 | 1.32 0.96 1.26 0.95 1.00 | 1.55 1.10 1.03 0.98 0.98 |
+
+E06p is the closest of the three at +4 to +14 d. It is still too red at +4–5 d (blue band ×1.4 short, near-IR ×1.8 bright).
