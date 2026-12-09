@@ -35,11 +35,12 @@ if has atoms; then
 fi
 
 if has build; then
-# (a fresh container may have no Fortran compiler or MPI)
+  # (a fresh container may have no Fortran/MPI toolchain and no plotting modules)
   if ! command -v mpif90 > /dev/null || ! command -v gfortran > /dev/null; then
     apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      gfortran libopenmpi-dev openmpi-bin liblapack-dev libblas-dev > /dev/null
+      gfortran libopenmpi-dev openmpi-bin libopenblas-dev liblapack-dev libblas-dev cmake > /dev/null
   fi
+  python3 -c 'import numpy, scipy, matplotlib' 2> /dev/null || pip install -q numpy scipy matplotlib
   b=${SL_BUILD:-/home/user/sl_build/mpi6}; mkdir -p $b && cd $b
   cmake -DUSE_MPI=ON -DUSE_OPENMP=OFF -DCMAKE_BUILD_TYPE=Release "$top" > cmake.log
   make -j4 superlite > make.log 2>&1 || { tail -30 make.log; exit 1; }

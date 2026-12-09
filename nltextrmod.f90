@@ -129,6 +129,11 @@ module nltextrmod
 !-- cell's group lump; groups with absorption depth across the cell above
 !-- nxt_ldbtau (0: none) are in local detailed balance
   real*8,public :: nxt_ldbtau = 0d0
+!-- (in_nltex_jtrap) cells whose radiation is trapped (electron-scattering
+!-- depth to the outer boundary times v/c of at least nxt_jtrap): J =
+!-- B(T_e) in the statistical equilibrium (nxt_set_trap)
+  real*8,public :: nxt_jtrap = 0d0
+  real*8,allocatable,public :: nxt_trap(:)    !(ncell) weight of B(T_e)
   logical,public :: nxt_alion = .true.        !accelerated lambda iteration in the other groups
 !-- (with DDMC, groups that thick are DDMC groups: their radiation is the
 !-- diffusion limit, J = S to second order in 1/tau, with no Monte Carlo
@@ -403,6 +408,7 @@ module nltextrmod
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
+  public :: nxt_set_trap
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
   public :: nxt_static_line,nxt_static_tally,nxt_sobolev_neighbors,nxt_act_lookup,nxt_window_tally,nxt_esfar
   public :: nxt_useb,nxt_es_cell,nxt_jbw,nxt_bfac
@@ -832,9 +838,9 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
   real*8,intent(in),optional :: fcl(gncell),dr(gncell),vel(gncell)
   integer :: i,l,ig,ierr,nfail,k,nc,nnan,nlim
   real*8 :: x(nxa_nst),xold(nxa_nst),ne,beta(nxa_nlin),jg(nxt_ng),jb(nxa_nlin)
-  real*8 :: nti(nxa_nst),ntx(nxa_nst),ntot,dxc(gncell),w,efc(nxa_nlin),wcl(gncell)
+  real*8 :: nti(nxa_nst),ntx(nxa_nst),ntot,dxc(gncell),w,efc(nxa_nlin),wcl(gncell),wtrap
   integer :: nwc
-  logical :: ljb(nxa_nlin),lfar
+  logical :: ljb(nxa_nlin),lfar,ltrap
 !-- (diagnostics: cells whose H ground-state rates are written, from the
 !-- environment variable SL_RATEDUMP, a comma-separated list of cell numbers)
   integer,allocatable,save :: idump(:)
@@ -920,9 +926,31 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         ljb = nxt_ljb(:,l)
         x = nxt_xloc(:,i)
      endif
+!-- (trapped radiation, nxt_trap: the radiation of the hydro model, J =
+!-- B(T_e) in every group and as the incident intensity of every line)
+     ltrap = .false.
+     wtrap = 0d0
+     if(allocated(nxt_trap)) ltrap = nxt_trap(l)>1d-3 .and. it>1 .and. nxt_have_mc
+     if(ltrap) then
+        w = nxt_trap(l)
+        wtrap = w
+        do ig=1,nxt_ng
+           jg(ig) = (1d0-w)*jg(ig) + w*bplanck(nxt_nug(ig),temp(i))
+        enddo
+!-- (the lines: their incident J where the transport gave one, else the
+!-- blended J of their group)
+        do k=1,nxa_nlin
+           if(ljb(k)) then
+              jb(k) = (1d0-w)*jb(k) + w*bplanck(nxa_lnu(k),temp(i))
+           else
+              jb(k) = jg(nxa_lgn(k))
+           endif
+        enddo
+        ljb = .true.
+     endif
 !-- (nxt_esrates: the absorption in the cores of the Sobolev lines from the
 !-- transport, nxt_esfar; the static lines of a slow cell keep bes J_es)
-     lfar = nxt_esrates .and. nxt_have_mc .and. it>1
+     lfar = nxt_esrates .and. nxt_have_mc .and. it>1 .and. .not.ltrap
      if(lfar) then
         efc = nxt_efsum(:,l)
         if(nxt_dopmc>0d0 .and. nxt_anystat) then
@@ -963,14 +991,19 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         endif
         if(.not.allocated(nx_jcg)) allocate(nx_jcg(nxt_ng))
         nx_jcg = jg
-        if(it>1 .and. nxt_have_mc) nx_jcg = nxt_jgc(:,l)
+        if(it>1 .and. nxt_have_mc .and. .not.ltrap) nx_jcg = nxt_jgc(:,l)
      elseif(allocated(nx_kcg)) then
         deallocate(nx_kcg)
      endif
      if(present(vel)) call nxt_es_cell(l,vel(i))
      nx_dump = any(idump == l)
-     if(present(kap) .and. present(fcl) .and. present(dr) .and. it>1 .and. nxt_have_mc) &
-          call nxt_ali_cell(nxt_ng,kap(:,i),fcl(i),dr(i),lali=nxt_alion)
+!-- (trapped radiation: the ALI acts on the Monte Carlo share 1 - w of J,
+!-- J = (1-w)(J_MC + Lambda* dS) + w B, so Lambda* -> (1-w) Lambda*; without
+!-- it the cells of partial weight were a plain lambda iteration and swung)
+     if(present(kap) .and. present(fcl) .and. present(dr) .and. it>1 .and. nxt_have_mc .and. wtrap<0.99d0) then
+        call nxt_ali_cell(nxt_ng,kap(:,i),fcl(i),dr(i),lali=nxt_alion)
+        if(ltrap) nx_ali_lst = (1d0-wtrap)*nx_ali_lst
+     endif
      call ovl_jz(l)
      nx_ld_on = ldump(1) == l
      if(nx_ld_on) then
@@ -1399,6 +1432,46 @@ pure function free_el(nel,x) result(ne)
      ne = ne + nel(je)*sum(nxa_el(je)%chg*x(jo+1:jo+nxa_el(je)%ns))
   enddo
 end function free_el
+!
+!
+subroutine nxt_set_trap(ncell,xarr,vxarr,sig,lprint)
+!-----------------------------------------------------------------------
+! Trapped radiation (in_nltex_jtrap): a cell whose electron-scattering
+! depth to the outer boundary, tau (from its centre), times v/c is at least
+! nxt_jtrap.  There the photons are carried with the flow faster than they
+! diffuse out (diffusion time tau dr/c against the flow time dr/v), so the
+! radiation is what the hydro model stored, B(T_rad) = B(T_e) where the gas
+! and radiation temperatures of the radiation-hydrodynamics agree, and not
+! what the steady-state transport of the injected L(r) builds up (in model A
+! of Dessart et al. 2016 the Monte Carlo J of the 30 kK ejecta is 0.02-0.3
+! of B(T_e) in every band: the ejecta under-ionized, C III and He I 10-60
+! times their LTE fractions).  CMFGEN, with T held fixed, has J = B there.
+!-----------------------------------------------------------------------
+  integer,intent(in) :: ncell
+  real*8,intent(in) :: xarr(ncell+1),vxarr(ncell+1),sig(ncell)
+  logical,intent(in) :: lprint
+  integer :: i
+  real*8 :: tau,dt,v,x
+  if(nxt_jtrap<=0d0) return
+  if(.not.allocated(nxt_trap)) allocate(nxt_trap(ncell))
+  nxt_trap = 0d0
+  tau = 0d0
+  do i=ncell,1,-1
+     dt = sig(i)*(xarr(i+1)-xarr(i))
+     v = abs(0.5d0*(vxarr(i)+vxarr(i+1)))
+!-- (the weight of B(T_e): 1 - exp(-(x/x0)^2), x = tau v/c, a smooth step
+!-- across the trapping radius instead of a switch: 0.63 at x = x0, 0.98 at
+!-- 2 x0, below 0.02 where x < x0/8 (the dense shell and the hot layers
+!-- outside it, whose radiation is not trapped; a tail 1 - exp(-x/x0) gave
+!-- them w ~ 0.1 and raised their He II 4686 by a tenth of the continuum))
+     x = (tau+0.5d0*dt)*v/2.99792458d10
+     nxt_trap(i) = 1d0 - exp(-(x/nxt_jtrap)**2)
+     tau = tau + dt
+  enddo
+  if(lprint) write(6,'(1x,a,f6.2,a,i4,a,i4,a)') 'NLTE trapped radiation (in_nltex_jtrap',nxt_jtrap, &
+       '): J = (1-w) J_MC + w B(T_e), w = 1-exp(-(tau_es v/c / jtrap)^2); w > 0.5 in',count(nxt_trap>0.5d0), &
+       ' cells, > 0.1 in',count(nxt_trap>0.1d0),' cells'
+end subroutine nxt_set_trap
 !
 !
 subroutine nxt_store_jg(ncell,ng,jrad,vol)

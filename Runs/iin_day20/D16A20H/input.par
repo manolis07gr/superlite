@@ -79,4 +79,6 @@ in_comment = 'twin of model A of Dessart et al. 2016 (MNRAS 458, 2094) at 20 d: 
  in_nltex_fij = 1
  in_nt_lumg = 0d0
  in_lumg_tkill = 3d4
+ in_nltex_jtrap = 1d0
+ in_fi_hotscale = t
 /

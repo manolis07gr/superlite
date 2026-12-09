@@ -66,7 +66,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
   use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates,nxt_fhot
-  use inputparmod, only:in_fi_hotscale,in_fi_lcut,in_fi_lgrid,in_fi_ldv
+  use inputparmod, only:in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,in_fi_mask
   use nlteatommod, only:nxa_nel,nxa_nlin,nxa_lnu,nxa_lel
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
@@ -757,6 +757,7 @@ contains
     enddo
     if(lmpi0) write(6,'(1x,a,i10,a,i10,a,es9.2,a)') 'formal integral: line-cell pairs',nkeep,' kept,',ncut, &
          ' below in_fi_lcut (',in_fi_lcut,')'
+    if(len_trim(in_fi_mask) > 0) call fimask
 !-- (in_fi_lgrid, with the Doppler profiles: the lines on the comoving grid,
 !-- K/(sqrt(pi) v_D) exp(-x^2) for |x| < xpmax at each node)
 !-- (not in the J mode of the rates, in_nltex_fij: its band, 5-912 A, would
@@ -797,6 +798,35 @@ contains
     if(lmpi0) write(6,'(1x,a,f7.3,a,i9,a)') 'formal integral: lines on a comoving grid of',lg_h*cc*1d-5, &
          ' km/s (',lg_n+1,' points per cell)'
   end subroutine linetables
+!
+  subroutine fimask
+!-- (in_fi_mask, a diagnostic) the lines with wavelengths in [w1,w2] [A]
+!-- in the cells c1..c2: mode 0 removed, 1 pure absorbers (S = 0); iz > 0
+!-- only the lines of that element
+    use nltextrmod, only:nxt_wlact
+    use nlteatommod, only:nxa_el
+    integer :: j,c1,c2,mode,iz,nm,ios
+    real*8 :: w1,w2
+    iz = 0
+    read(in_fi_mask,*,iostat=ios) w1,w2,c1,c2,mode,iz
+    if(ios /= 0) then
+       iz = 0
+       read(in_fi_mask,*) w1,w2,c1,c2,mode
+    endif
+    if(mode < 0 .or. mode > 1) stop 'in_fi_mask: mode 0|1'
+    c1 = max(c1,1)
+    c2 = min(c2,ncell)
+    nm = 0
+    do j=lt_j1,lt_j2
+       if(nxt_wlact(j)*1d8 < w1 .or. nxt_wlact(j)*1d8 > w2) cycle
+       if(iz > 0 .and. nxa_el(lt_el(j))%z /= iz) cycle
+       nm = nm + 1
+       if(mode == 0) lt_kq(j,c1:c2) = 0d0
+       if(mode == 1) lt_sl(j,c1:c2) = 0d0
+       if(lmpi0) write(6,'(1x,a,f12.3,a,i3)') 'formal integral: in_fi_mask line',nxt_wlact(j)*1d8,' A, Z =',nxa_el(lt_el(j))%z
+    enddo
+    if(lmpi0) write(6,'(1x,a,i6,a,i5,a,i5,a,i2)') 'formal integral: in_fi_mask',nm,' lines in cells',c1,' -',c2,', mode',mode
+  end subroutine fimask
 !
   subroutine rescat(et)
 !-- first-order electron scattering of the trapped-photon emission et:
@@ -1530,7 +1560,7 @@ contains
 !-- hybrid that the Monte Carlo injects; 1 elsewhere
     integer,intent(in) :: c
     fhot = 1d0
-    if(in_fi_hotscale .and. allocated(nxt_fhot)) fhot = nxt_fhot(c)
+    if((in_fi_hotscale .or. in_fi_escale) .and. allocated(nxt_fhot)) fhot = nxt_fhot(c)
   end function fhot
 !
   integer function lineidx(w,lfirst)

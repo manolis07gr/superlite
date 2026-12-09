@@ -231,6 +231,13 @@ c-- + the radiation from elsewhere instead of the Monte Carlo estimate
 c-- (nltextrmod, nxt_ldb).  Default (< 0): 30 when these groups are DDMC
 c-- groups (Lambda* = 1: not in_puretran, in_trn_tauddmc <= 30), else off
       real*8 :: in_nltex_ldb = -1d0
+c-- trapped radiation (lumg, T fixed): cells whose electron-scattering
+c-- depth to the outer boundary times v/c is at least this (the photons
+c-- are advected with the flow faster than they diffuse out, so the
+c-- radiation is the one stored in the hydro model, which the steady-state
+c-- transport of L(r) cannot build up) take J = B(T_e) in the statistical
+c-- equilibrium, groups and lines (nltextrmod nxt_trap; 0: off)
+      real*8 :: in_nltex_jtrap = 0d0
 c-- electron scattering of NLTE line photons trapped in their Sobolev
 c-- resonance zones (nltexmod, nx_bes): microturbulent velocity [km/s] of
 c-- the line profiles at v = 0 and at the outer edge (linear in v; < 0:
@@ -346,6 +353,10 @@ c-- injects (their injection / emissivity), continuum and lines, so that
 c-- the spectrum carries the energy of the Monte Carlo; f: their full
 c-- thermal emissivity at the fixed T)
       logical :: in_fi_hotscale = .false.
+c-- (with in_lumg_tkill: every other cell that is not thermalized emits in
+c-- the formal integral at most the power of its thermal pool in the Monte
+c-- Carlo, injection plus thermal absorption, continuum and lines)
+      logical :: in_fi_escale = .false.
 c-- (speed) the formal integral leaves out a line in a cell where its
 c-- opacity over the continuum's at the line centre, times its source
 c-- function over the continuum's if larger, is below in_fi_lcut (lines
@@ -358,6 +369,12 @@ c-- piecewise linear along the rays; f: each line's profile along each
 c-- ray (exact erf integrals, steps of half a Doppler width)
       logical :: in_fi_lgrid = .true.
       real*8 :: in_fi_ldv = 0d0
+c-- (diagnostic) the NLTE lines with air wavelengths in [wl1,wl2] [A] in
+c-- the cells c1..c2 of the formal integral: 'wl1 wl2 c1 c2 mode [Z]',
+c-- mode 0 removed (no opacity, no emission), 1 pure absorbers (source
+c-- function 0); Z > 0: only that element. Attribution of a line to the
+c-- regions that make it; needs in_fi_doppler. ' ': off
+      character(256) :: in_fi_mask = ' '
 c-- the J of the groups between in_nltex_fijwl1 and
 c-- in_nltex_fijwl2 [A] in the rates from the formal solution, every
 c-- iteration after the transport: in_nltex_fijnes electron-scattering
@@ -533,12 +550,14 @@ c-- runtime parameter namelist
      & in_nltex_gth,
      & in_nltex_dis,
      & in_nltex_ali,
-     & in_nltex_ldb,in_nltex_vturb,in_nltex_vturbmax,in_nltex_esrates,
+     & in_nltex_ldb,in_nltex_jtrap,
+     & in_nltex_vturb,in_nltex_vturbmax,in_nltex_esrates,
      & in_nltex_esdamp,in_nltex_dopmc,in_nltex_dopz,in_nltex_dopes,
      & in_nltex_overlap,
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
-     & in_fi_hotscale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
+     & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
+     & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,
@@ -683,6 +702,7 @@ c
       call insertr(in_xray_q,in_r,ir)
       call insertl(in_nltex_ali,in_l,il)
       call insertr(in_nltex_ldb,in_r,ir)
+      call insertr(in_nltex_jtrap,in_r,ir)
       call insertr(in_nltex_vturb,in_r,ir)
       call insertr(in_nltex_vturbmax,in_r,ir)
       call insertl(in_nltex_esrates,in_l,il)
@@ -730,6 +750,7 @@ c
       call insertr(in_fi_nesdv,in_r,ir)
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
+      call insertl(in_fi_escale,in_l,il)
       call insertr(in_fi_lcut,in_r,ir)
       call insertl(in_fi_lgrid,in_l,il)
       call insertr(in_fi_ldv,in_r,ir)
@@ -954,6 +975,8 @@ c
      &  stop 'in_tion: hydr|elec|nebu'
       if(in_tion=='nebu'.and..not.in_nltex) stop 'in_tion: NLTE ions'
       if(in_te_damp<=0d0.or.in_te_damp>1d0) stop 'in_te_damp: (0,1]'
+      if(len_trim(in_fi_mask)>0.and..not.in_fi_doppler)
+     &  stop 'in_fi_mask: needs in_fi_doppler'
       if(trim(in_nltex_prev)/='none') then
        if(in_srctype/='lumg') stop 'in_nltex_prev: needs lumg'
        if(len_trim(in_nltex_atoms)==0) stop 'in_nltex_prev: no atoms'

@@ -250,6 +250,7 @@ program superlite
      endif
      nxt_damp = in_nlteh_damp
      nxt_ldbtau = in_nltex_ldb
+     nxt_jtrap = in_nltex_jtrap
      nxt_bbext = in_nltex_bbext
      if(lmpi0 .and. .not.nxt_bbext) write(6,'(1x,a)') &
           'NLTE elements: only the lines of the model atoms (in_nltex_bbext = f)'

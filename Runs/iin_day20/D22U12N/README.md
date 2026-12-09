@@ -22,3 +22,169 @@ So for the C/O-rich shell, the shock power as heat matches CMFGEN's spectrum
 better than as fast electrons, while for the He-rich he4p0 shell the fast
 electrons were needed for the He I lines (D22SF against D22S). How CMFGEN
 deposited the shock power in Dessart+22 is not in the paper.
+
+## Convergence and line formation with the current code (Dec 2026)
+
+Runs continued from D22U12N's state with the merged code (formal integral on
+the comoving line grid, `in_nltex_javg = jbavg = 0.5`, `in_nltex_fijnes = 1`,
+`in_nltex_tolmin = 1e-2`): U12c (12 iterations, 2^20 packets), U12e (8, 2^21),
+U12nb (8 more, 2^21, `in_nltex_bbext = f`).
+
+Median undamped change of the states above 1e-2: U12c stalls at 0.15-0.26;
+with 2^21 packets it falls steadily, 0.49 -> 0.095 (U12e) and 0.31 -> 0.078
+(U12nb). Cells 55-80 (the low-density outer ejecta, 2350-5800 km/s) sit at
+the 1000 K floor of the thermal balance (Ne III 15.5 um fine-structure cooling
+exceeds the photoionization heating at any T there); there C II drifts by
+~1.6x per iteration and sets a third of the cells' residuals, but no optical
+line of the comparison forms there (nltex_line_cells.py: O I 7774, C II
+6580/7234 come from the dense shell, cells 25-41, 7.7-9.2 kK).
+
+The final spectrum depends on the electron scattering: with the Monte Carlo J
+(`in_fi_nes = 0`, the default) the line peaks are 10-40% higher than with the
+scattering iterated in the formal integral (`in_fi_nes = 12`,
+`in_fi_nesdv = 60`), which is the CMFGEN-like treatment; quote the latter.
+
+Peak over the local continuum (8 A smoothing), CMFGEN he12p0 (Fig. 8) against
+U12nb (nes = 12):
+4650 1.19 / 1.58; C IV 5801 0.92 / 1.08; C II 6580 1.24 / 1.08;
+C II 7234 1.54 / 1.46; O I 7774 1.02 / 1.11; O I 8446 1.57 / 1.20;
+C II 9234 1.78 / 1.25.
+Bands over CMFGEN's, normalized at 5500-6500 A (3500-4000 ... 8500-9500 in
+500-1000 A steps): 1.05 0.82 0.94 0.88 1.00 1.04 1.11 0.90. `in_nltex_bbext = f`
+moves the bands by <= 10% (red closer to CMFGEN) and the lines by <= 0.09.
+
+The 4650 A feature is not C III: removing the C lines in 4610-4690 A
+(`in_fi_mask`, formal integral 4000-5500 A with nes = 12) changes its peak by
+0.0%, O, N, Ne, Mg, Si, S, Ca also by 0.0%; Fe lowers it by 14%, Co by 5%,
+Ti and Cr raise it by 5% and 2% (they absorb), all elements together (253
+lines) by 60% (4560-4740 A: 67%). It is a blend of the Fe-group forest (the
+single-element effects do not add: the lines overlap). The mask does not touch
+H and He (Sobolev resonances), so He II 4686 is untested. The excess against
+CMFGEN is thus Fe-group emission in the blue, while the Ibn twin has too little
+of it (D22SCoNi, D22SF4).
+
+### U12g: 10 more iterations from U12nb (bbext=f, 2^21 packets, nes=12 final spectrum)
+
+Median population change per iteration: 0.175, 0.088, 0.061, 0.091, 0.072, 0.064, 0.064, 0.051, 0.067.
+The metric stops falling after iteration 3 and wanders between 0.05 and 0.09. That is the Monte Carlo noise
+floor at 2^21 packets, not a slow drift. The spectrum confirms it: U12g and U12nb agree to within 0.09
+in every line peak and 6% in every band.
+
+| Peak / continuum | 4650 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | C II 9234 |
+|---|---|---|---|---|---|---|---|
+| CMFGEN | 1.19 | 0.92 | 1.24 | 1.54 | 1.02 | 1.57 | 1.78 |
+| U12nb | 1.58 | 1.08 | 1.08 | 1.46 | 1.11 | 1.20 | 1.25 |
+| U12g | 1.61 | 1.08 | 1.09 | 1.37 | 1.08 | 1.22 | 1.25 |
+
+U12g bands relative to CMFGEN, normalized at 5500–6500 Å (3500–4000 … 8500–9500 Å):
+0.99 0.78 0.91 0.85 1.00 1.02 1.06 0.87. L(1000–2000)/L(5500–6500) = 0.009 (U12nb 0.010).
+
+U12g is the reference state for this epoch. The remaining differences from CMFGEN are not convergence errors:
+- the 4650 Fe-group blend is too strong;
+- the red C II and O I 8446 lines are too weak;
+- the 4000–4500 Å band is 20% low.
+
+### U12F: all deposited power as fast electrons (in_nt_lumg = 1), 6 iterations from U12g
+
+This tests whether the Ibn and Icn twins can use the same treatment: the Ibn twin needs all of the power as
+fast electrons for its He I lines. The earlier D22U12 run (old code) put the power into fast electrons and
+made strong C II recombination lines, 7231 Å at 6.9 times the continuum.
+
+With the current code the fast electrons raise C III in the shell (cells 26–37) from about 1e-4 to about
+5e-4, and lower T_e by 150–200 K. C II still makes up more than 99.8% of the carbon. The spectrum barely moves:
+
+- line peaks: 4650 1.60, C IV 5801 1.09, C II 6580 1.12, C II 7234 1.34, O I 7774 1.08, O I 8446 1.26,
+  C II 9234 1.25 (U12g: 1.61 1.08 1.09 1.37 1.08 1.22 1.25);
+- bands: 0.98 0.78 0.91 0.85 1.00 1.03 1.06 0.88;
+- total L 2.98e42 erg/s (U12g 3.05e42).
+
+The convergence metric was still 0.26 after 5 iterations, but the spectrum has already settled. So the
+strong recombination lines in D22U12 came from the old code, not from the fast electrons. With the current
+code the Icn twin's spectrum does not depend on the split of the power, so the treatment can match the
+Ibn twin's (in_nt_lumg = 1).
+
+The weak red C II and O I 8446 lines are therefore not caused by the deposition.
+
+### Which ions make the red features (FI-only masks on U12g, 8000–9500 Å, nes = 12)
+
+Flux within ±40 Å, removing the lines (`in_fi_mask` mode 0, all cells):
+
+| Feature | All elements | C | Mg | O |
+|---|---|---|---|---|
+| 9234 (9190–9280 Å) | −44% (peak 1.25 → 0.91) | 0.0% | −3% | −13% |
+| 8446 (8410–8480 Å) | −24% (peak 1.22 → 1.20) | – | – | −10% |
+
+In this model the "C II 9234" feature contains no carbon. It is an O I 9263 / Fe-group / Mg II blend on the
+continuum. O I 8446 adds only 10% to its window. Neither recombination line forms, because the shell is at
+7.7–8.4 kK with carbon more than 99.8% C II (no C III to recombine from), and because O I recombination from
+O II is weak there. CMFGEN's he12p0 shows both lines (9234 at 1.78, 8446 at 1.57). So the remaining Icn
+difference is the shell ionization or temperature: CMFGEN's shell must hold enough C III, which neither the
+power split (U12F) nor convergence (U12g) supplies here. Dessart+22 does not publish the he12p0 ionization
+structure, so it can't be checked directly. The direct test is a CMFGEN run of this twin.
+
+### U12A: fixed atoms (atoms_co2, converter e4217dd), 8 iterations from U12g
+
+The C III→C II recombination coefficient falls 2× (C II ⁴P recombination was 180× too fast). In the shell,
+C III doubles, to 1.4–3.0e-4 in cells 29–37, and T_e falls by 40–300 K. Carbon is still more than 99.9% C II,
+and the spectrum does not change:
+- line peaks: 4650 1.60, C IV 5801 1.09, C II 6580 1.11, C II 7234 1.33, O I 7774 1.08, O I 8446 1.26,
+  9234 1.25;
+- bands: 0.97 0.77 0.90 0.84 1.00 1.01 1.05 0.88;
+- L 2.96e42 erg/s.
+
+Convergence metric: 0.34 → 0.08.
+
+So the missing C III in the Icn shell is not the recombination bug. At 7.2–8.1 kK and n_e ~1e10 the shell
+cannot hold C III with this radiation field. Whether CMFGEN's shell is hotter or more strongly irradiated is the
+open question for the CMFGEN run of this twin (prepared on csm-ibn).
+
+### CMFGEN at the SuperLite state (one fixed-T iteration, csm-ibn 8db31e3)
+
+Setup: CMFGEN started from U12g's ionization, matched within 5% per stage in cells 29–37, T fixed at U12g's
+T_e, with Na, Ti and Cr dropped. One iteration. CMFGEN depths 74/68/63/58/52 correspond to cells
+29/31/33/35/37.
+
+**EUV J.** 4π∫J dν agrees with U12g to within about 10% in every cell:
+
+| Cell | CMFGEN 228–504 Å | U12g 228–504 Å | CMFGEN 504–912 Å | U12g 504–912 Å |
+|---|---|---|---|---|
+| 29 | 17 | 17.3 | 1.8e5 | 1.89e5 |
+| 31 | 46 | 43.9 | 6.3e5 | 5.88e5 |
+| 33 | 73 | 71.9 | 1.06e6 | 1.06e6 |
+| 35 | 55 | 54.0 | 2.8e5 | 2.46e5 |
+| 37 | 13 | 13.4 | 1.3e4 | 1.22e4 |
+
+**C II ⇄ C III balance.** CMFGEN's net rate at SuperLite's populations is only 14–24% ionizing (cell 37:
+34% recombining). Its α(C III→C II) is 3.7–3.9e-12 at 7.4–8.4 kK, consistent with atoms_co2. After the
+iteration CMFGEN's C III is 1.15–1.5 times SuperLite's, so it does not hold several times more C III at this state.
+
+**C II 9234.** The upper level is 5s ²S. Its departure coefficient and b(5s)/b(4p) agree within 10–15% in
+cells 29–33 (cell 35: −40%).
+
+**Oxygen.** CMFGEN recombines O II at SuperLite's state, and its O III is 0.1–0.25 of SuperLite's. O I agrees within 4%.
+
+**Cooling.** At SuperLite's T and Fe-group II populations, CMFGEN cools 3–6 times faster than the heating
+(Co II, Fe II, Ni II collisional cooling). With variable T it would cool the shell further.
+
+At the same state, the EUV transport, the carbon ionization rates and the 9234 upper level agree with CMFGEN.
+Remaining Icn differences against Dessart+22's he12p0 spectrum therefore come from the converged state
+(T, n_e, structure), not from rate physics at this state. O II ionization is the exception: SuperLite's is
+5–8× higher, which is still open. A variable-T CMFGEN continuation is running to find CMFGEN's own shell state.
+
+### CMFGEN continuation (lambda iterations, T fixed) and emergent line ratios
+
+The 5 further CMFGEN iterations were lambda iterations (DO_LAM_IT), so T stayed fixed. Their trace-ion
+populations still changed by 1e3–1e9 % per iteration and are not used. CMFGEN's own shell T_e needs full
+linearization: with this model's 5,405 levels the BA matrix needs about 19 GB, more than the 16 GB available.
+So CMFGEN's converged shell state is not determined here.
+
+Emergent peak over the local continuum (peak within ±60 Å over the median at 80–200 Å, unsmoothed):
+
+| Line | CMFGEN, first iteration at the SuperLite state | U12g | U12A |
+|---|---|---|---|
+| C II 7234 | 2.49 | 1.92 | 1.80 |
+| O I 8446 | 1.53 | 1.28 | 1.35 |
+| C II 9234 | 1.34 | 1.25 | 1.26 |
+
+CMFGEN's model spans only 1900–2250 km/s with a diffusion inner boundary, so its continuum lies lower and its
+peak ratios higher. The ratios have the same sign and order, and C II 9234 tracks C III, as a recombination line should.
