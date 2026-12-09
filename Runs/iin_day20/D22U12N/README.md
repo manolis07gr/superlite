@@ -228,3 +228,19 @@ Against the early spectra (obs/model, normalized at 5300–5900 Å; bands 3700�
 | SN 2021csp +14 d | 1.13 1.10 0.97 0.96 1.06 | 1.32 0.96 1.26 0.95 1.00 | 1.55 1.10 1.03 0.98 0.98 |
 
 E06p is the closest of the three at +4 to +14 d. It is still too red at +4–5 d (blue band ×1.4 short, near-IR ×1.8 bright).
+
+### E06q: E06p with the lum column and in_L_bol ×1.6 (1.01e43 erg/s)
+
+obs/model, normalized at 5300–5900 Å (bands 3700–4500 / 4500–5300 / 6200–7000 / 7000–8000 / 8000–9000 Å):
+
+| epoch | E06q | E06p | CMFGEN he12p0 |
+|---|---|---|---|
+| 2019hgp +4 d | 1.20 / 1.02 / 0.76 / 0.64 / 0.55 | 1.44 / 1.15 / 0.78 / 0.62 / 0.53 | 1.65 / 1.02 / 1.02 / 0.63 / 0.48 |
+| 2021csp +5 d | 1.17 / 0.99 / 0.66 / 0.58 / 0.55 | 1.36 / 1.06 / 0.68 / 0.56 / 0.54 | 1.61 / 0.96 / 0.85 / 0.58 / 0.50 |
+| 2019hgp +9 d | 1.04 / 0.96 / 0.83 / 0.89 / 0.73 | 1.26 / 1.06 / 0.87 / 0.85 / 0.72 | 1.42 / 0.93 / 1.13 / 0.86 / 0.51 |
+| 2021csp +14 d | 0.94 / 1.01 / 0.93 / 0.99 / 1.08 | 1.13 / 1.10 / 0.97 / 0.96 / 1.06 | 1.32 / 0.96 / 1.26 / 0.95 / 1.00 |
+
+E06q is the +9 to +14 d analog: every band is within 27% of both SN 2019hgp and SN 2021csp, closer than CMFGEN's he12p0.
+At +4–5 d the model is still too red: it is about 1.8× too bright at 8000–9000 Å.
+NLTE is not converged to tolerance: the median undamped change is still 0.19–0.26 after 14 iterations.
+E06r (E06q with radii ×0.8) is the candidate for +4 d.
