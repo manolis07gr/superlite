@@ -188,3 +188,21 @@ Emergent peak over the local continuum (peak within ±60 Å over the median at 8
 
 CMFGEN's model spans only 1900–2250 km/s with a diffusion inner boundary, so its continuum lies lower and its
 peak ratios higher. The ratios have the same sign and order, and C II 9234 tracks C III, as a recombination line should.
+
+### Early-epoch analog E06: radii × 0.6, L = 6.31e42 erg/s (× 2.5), atoms_co2
+
+Same mass and velocities as U12A, densities × 4.6. Run as E06 (10 iterations), then E06b and E06c (continuations
+after a container restart and a full disk). In the line-forming region (cells 29–37, the 9 cells with 90% of
+the emission) the convergence metric reaches 0.030.
+
+The outer CSM (cells 52–80, ρ ~ 1e-19 g/cm³) runs away thermally to 13–110 kK. Every element there sits in
+the top stage of the atom set: He III, C V, O VI, Ne V, Fe VII. With no bound electrons left to collide with, the
+gas has no line cooling, so T rises without limit and the CSM turns transparent. 3.2e42 of the 6.27e42 erg/s
+then escapes below 912 Å, against 0 in U12A. The final spectrum (1000–25000 Å) carries only 2.42e42.
+
+The shell itself barely changes: T_e is within 40 K of U12A's in cells 29–37. The optical lines weaken against the
+brighter continuum (4650 1.26, C II 7234 1.06, O I 8446 1.06, 9234 1.24) and B/R(4000–5000/6000–7000)
+falls from 1.63 to 1.34.
+
+The runaway is a limit of the atom set, not physics. E06x repeats the epoch from a cold start with
+C V, N V, O VI, Ne V–VI, Mg V, Si V, S V and Fe VII–VIII added.
