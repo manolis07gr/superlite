@@ -2215,10 +2215,53 @@ on from C, with the populations re-solved).
   - Effect on the spectrum, F4C → F4E (7 more iterations): the 1000–1500 Å band falls 5.5 %
     (5.96 to 5.63 × CMFGEN). The other bands move by ≤ 3 % and the optical bands by ≤ 0.3 %.
     The outer-CSM He I 10830 absorption stays at 0.27 deep at -3650 km/s.
-- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates
-  and the collisional cooling. The 15 % blue deficit and the UV excess of the Ibn twin
-  therefore do not come from a rate or transfer difference at a given state. They come from
-  where SuperLite's iteration settles (T, n_e, ionization), or from its non-convergence.
+  - F4E → F4F (9 more solves): the shell median falls from 0.014 to 0.0026 and the other
+    cells from 0.19 to 0.096. The 1000–1500 Å band goes 5.63 → 5.50, a step half the
+    previous one, so it levels off near 5.4 and not near 1. The 1500–2000 Å band stays at
+    2.50, and the bands from 2000 to 9500 Å move by ≤ 0.3 %.
+  - The far-UV drift comes from the shell, not the outer CSM. Its T falls by 3–5 K per
+    iteration in cells 32–33 and by 0.5–1.2 % in cells 26–30. At hν/kT ≈ 9 that changes the
+    1000–1500 Å flux by about 5 % over 7 iterations, evenly in every bin. The excess itself
+    is not a convergence artefact.
+- **State or transfer.** CMFGEN's transfer at SuperLite's populations and T (`cmfs3_clean`,
+  one iteration with T fixed) reproduces SuperLite's UV excess, and in absolute units its
+  bands are within 10 % of SuperLite's at run C's state. The UV excess and the blue deficit
+  are therefore in the state (T, n_e, populations), not in SuperLite's transfer.
+  - At that state CMFGEN has net heating at most shell depths, and the dominant ion stages
+    barely change in its solve.
+  - A further lambda iteration from CMFGEN's output (`cmfs3_lam`, T fixed) changes the
+    departure coefficients of Fe II and Co II in the shell by 1–2 % and those of He I by up
+    to 7 %. The 1000–1500 Å band falls by only 2 % (1500–2000 Å: 0.4 %), against an excess
+    of 5.5. Relaxing the Fe-group level populations at SuperLite's T does not remove the
+    far UV; it comes from the shell T and structure.
+  - Caveat: a lambda iteration converges slowly in thick lines. CMFGEN's `SCALE_OPT = NONE`
+    clips each change separately, so its small "minimum scale" applies only to a few
+    extreme outer-depth entries.
+- **He I triplets at equal populations.** SuperLite's formal integral at run C's state (`FIC`,
+  12 e.s. passes) against CMFGEN at the same state.
+  - Relative to the local continuum, CMFGEN's cores (|v| < 1500 km/s) are 1.3–2.1 times
+    SuperLite's.
+  - A single CMFGEN iteration always uses coherent e.s.: `COH_ES = F` takes effect only
+    once an EDDFACTOR/ES_J_CONV exists, and the first run's OBSFLUX was byte-identical. A
+    flux-only pass with incoherent e.s. (`FLUX_CAL_ONLY`, three passes) moves 10–20 % of
+    each core into the wings. The ratios become 1.63 (10830), 1.51 (3889), 1.32 (5876),
+    1.20 (7065), 1.18 (6678 and 4471), on the air scale.
+  - The rest is the continuum. In absolute L_λ, CMFGEN/SuperLite is 0.92–1.13 in the cores
+    (10830 1.13, 3889 1.06, 5876 1.02, 7065 1.01, 6678 0.93, 4471 0.92). It is 0.78–0.95 in
+    the continuum windows at ±5000–7000 km/s.
+  - Masking the lines of one element at a time around 10830 (`in_fi_mask`, 9500–12000 Å,
+    all cells, mode 0; 14 elements) finds no overlap absorption. Without Fe the windows
+    fall to 0.83–0.87 of the unmasked spectrum and the core to 0.92. Fe II emission makes
+    13–17 % of the pseudo-continuum there. Every element other than Fe, Co, C and Mg
+    changes the core by less than 1 %.
+  - So the triplet line emission agrees within about 10 % once CMFGEN uses incoherent
+    e.s. The apparent deficit is SuperLite's brighter pseudo-continuum, which belongs to
+    the state, as above.
+- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates,
+  the collisional cooling and the He I line emission. The UV excess and the blue deficit of
+  the Ibn twin do not come from a rate or transfer difference at a given state, nor from
+  non-convergence of the shell. They come from where SuperLite's iteration settles: the
+  shell T for the far UV, and the Fe II pseudo-continuum.
 
 ## 5. Running
 
