@@ -2166,6 +2166,28 @@ on from C, with the populations re-solved).
     - Untested explanation: in the thick core the false ⁴P photoionization undid most of the
       false ⁴P recombination.
   - The convergence is unchanged: the median change per solve is still 0.08–0.14.
+- **Convergence of the Ibn twin by region.** The convergence test (median over all cells of the
+  undamped change of the populations, `in_nltex_tol = 0.02`) never passed for F4 and its
+  continuations: 0.14–0.16 after 10–17 iterations. `SL_RESIDDUMP` shows where that comes from.
+  - The line-forming shell is converged. Cells 28–40 have a median change of 0.008–0.018, and
+    no cell is above 0.02 after 15 iterations.
+  - The log now also prints the change by region (report only; the test itself is
+    unchanged). The region is weighted by each cell's thermal emission (k-packet emissivity
+    times clump volume). At F4E, 90 % of the emission comes from 10 cells (27–36). Their
+    median change is 0.0088, and so is the emission-weighted median. The other cells give
+    0.17.
+  - The residual sits in the tenuous outer CSM (cells 44–80: n_e 1e3–1.5e7, T 1–6 kK) and,
+    less, in the hot inner ejecta (cells 1–27: 0.07–0.14).
+  - In the outer CSM it is a drift, not an oscillation: the sign of each cell's change stays
+    the same for many iterations. Over 15 iterations N III vanished (N all N II), the outer
+    T reached the 1000 K floor, and He I keeps recombining. In cell 80 the He I fraction went
+    0.12 → 0.76, with each step 20 % smaller than the last; cells 55–60 still grow by ×1.2
+    per iteration. The drift continues at a fixed T (cell 80), so it is not a T_e–ionization
+    feedback. It looks like the ionizing field responding, one iteration at a time, to the
+    outer opacity.
+  - Effect on the spectrum, F4C → F4E (7 more iterations): the 1000–1500 Å band falls 5.5 %
+    (5.96 to 5.63 × CMFGEN). The other bands move by ≤ 3 % and the optical bands by ≤ 0.3 %.
+    The outer-CSM He I 10830 absorption stays at 0.27 deep at -3650 km/s.
 - **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates
   and the collisional cooling. The 15 % blue deficit and the UV excess of the Ibn twin
   therefore do not come from a rate or transfer difference at a given state. They come from
