@@ -49,12 +49,20 @@ massive interactions, not 2010jl. The twin takes model X's own L(r) at 29.9 d, ~
 ## Observed spectrum
 
 SN 2010jl in UGC 5189A, z = 0.0107, Milky Way E(B−V) = 0.027 (to check against NED and the reddening map).
-Explosion date to adopt from the literature: the earliest detection, early October 2010, ~MJD 55474–55478
-(Stoll et al. 2011; Fransson et al. 2014). To be pinned down before comparing. 41.5 d after explosion is
-then MJD ≈ 55516–55520. Public WISeREP spectra nearby (local copies, not committed):
-- Kast, MJD 55515.6 (3436–10700 Å): the main comparison.
-- Kast 55530.5 and DIS 55533.0: +15 d, to check the evolution.
-- DEIMOS 55507.7 (4428–9626 Å, higher resolution): the Hα profile.
+Epoch: Dessart+15 count time from the onset of the interaction (the ejecta are 11.6 d old then), and
+place 41.7 d at about Nov 18.2 UT (MJD 55518, the Patat et al. 2011 spectropolarimetry, "within a few
+days"). The onset is then ~MJD 55476.5, near the first detection, and the 29.9 d snapshot is
+~MJD 55506 (an earlier draft of this plan put it at 41.5 d after the onset, MJD 55516–55520). Public
+WISeREP spectra nearby (local copies, not committed; all labelled "Uncalibrated"):
+- LRIS, MJD 55505.7 (3300–7634 Å, t = 29.2 d): the main comparison in the blue and at Hα.
+- DEIMOS, MJD 55507.7 (4428–9626 Å, t = 31.2 d): the red, and Hα at higher resolution.
+- Kast 55515.6 (3436–10700 Å, t = 39.1 d) and 55530.5 (t = 54.0 d): the evolution.
+
+`Tools/obs/sn2010jl_obs.py label=output.fi_spectrum ...` prints the band ratios (normalised over
+5100–5400 Å; indicative, as the spectra are uncalibrated), peak, EW, FWHM and peak velocity of Hα, Hβ,
+He I 5876 and Ca II 8542 against a local linear continuum, and Hα/Hβ, and plots the spectra and the Hα
+profile. Observed at t = 29–31 d: Hα peak 4.0–5.6, EW 155–185 Å, FWHM 500–1050 km/s; Hβ EW ~30 Å;
+He I 5876 EW ~9 Å; Hα/Hβ 3.6–4.0.
 
 Measures: continuum shape (bands), EW, FWHM and the electron-scattering wings of Hα, Hα/Hβ, He I,
 Ca II and Fe II. Also against their CMFGEN spectrum of model X near this epoch (their Fig. 11/12, 41.7 d)

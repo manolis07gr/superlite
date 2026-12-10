@@ -3,7 +3,8 @@
 # Chunk 1 starts cold (in_nltex_init = 'none'); chunk n > 1 warm-starts from the
 # state, Monte Carlo estimators and damping of chunk n-1 (<work>/c<n-1>).
 # Environment: ATOMS (model atoms; default /home/user/sl_runs/ibnh/atoms_co2),
-# SL (the superlite binary), NP (MPI ranks, default 3).
+# SL (the superlite binary), NP (MPI ranks, default 3), FI (t: keep the model's in_fi,
+# so the chunk ends with the formal-integral spectrum; default f).
 set -e
 kit=$(cd "$(dirname "$0")" && pwd); m=$1; work=$2; n=$3; niter=${4:-6}
 atoms=${ATOMS:-/home/user/sl_runs/ibnh/atoms_co2}; sl=${SL:-/home/user/sl_build/icn/superlite}
@@ -19,5 +20,5 @@ else
   init=none
 fi
 sed -e "s|@ATOMS@|$atoms|" -e "s|@INIT@|$init|" -e "s|^\( *in_niter *= *\).*|\1 $niter|" \
-    -e "s|^\( *in_fi *= *\).*|\1 f|" $kit/$m/input.par > $d/input.par
+    -e "s|^\( *in_fi *= *\).*|\1 ${FI:-f}|" $kit/$m/input.par > $d/input.par
 cd $d; OPENBLAS_NUM_THREADS=1 mpirun --allow-run-as-root -np ${NP:-3} $sl > run.log 2> run.err < /dev/null
