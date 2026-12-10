@@ -76,6 +76,9 @@ if it can be digitized.
    `PREV=<x30 dir>/c6 run_chunk.sh X30T <work> 1`). `in_lumg_tkill` and `in_fi_hotscale` cannot be used
    with the T solve and are off; `in_nltex_jtrap` stays, and since the T balance uses the same blended J,
    the trapped ejecta (J ≈ B(T_e)) keep close to their held T while the CSM finds its own.
+   `in_te_zsolve = 2` (H and He re-solved at each trial T, the metals held): with all 12 elements
+   re-solved (99), iteration 2's thermal balance ran for over 2 h (37 cells with unconverged trial
+   populations) against 5 min for a fixed-T iteration, and the chunk was stopped.
 
 ## X30 results (fixed T, 29.9 d)
 

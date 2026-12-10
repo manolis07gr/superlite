@@ -50,6 +50,7 @@ in_comment = 'SN 2010jl twin: model X of Dessart, Audit & Hillier 2015 (MNRAS 44
  in_bbsobolev = t
  in_bbeps = -1d0
  in_tesolve = t
+ in_te_zsolve = 2
  in_nt_emin = 100d0
  in_tion = 'hydr'
  in_nltex_ali = f
