@@ -83,6 +83,15 @@ program test_tebal
            enddo
         enddo
      enddo
+!-- 4. (with He) the elements held in the root search: a dense He-rich cell
+!-- (He/H = 30, n_H = 1e13) in a dilute 5e4 K field (W = 1e-2), starting at
+!-- 1e4 K.  Helium's radiative terms dominate the cell; hydrogen's are small
+!-- and its net collisional term too, but its gross collisional exchange is
+!-- large.  te_balance must return a root of the full balance (every element
+!-- re-solved at the root): selected by the net collisional term, hydrogen
+!-- was held at its 1e4 K populations and the root was 13.0 kK with a full
+!-- residual of -98 % of the terms (the true root is 34 kK)
+     if(ipass == 2) call held_element_test
   enddo
 !-- 2. dilute 4e4 K blackbody, W = 1e-14 (a hot star at 0.1-1 pc), n_H = 100,
 !-- hydrogen only
@@ -130,4 +139,29 @@ program test_tebal
      stop 1
   endif
   if(nxt_elh < 0 .or. nxt_elhe < 0) stop 'unreachable'
+contains
+  subroutine held_element_test
+    real*8 :: tsol, r, tm, s, xx(nxa_nst)
+    integer :: ie
+    nh = 1d13
+    nel(1) = nh
+    nel(2) = 30d0*nh
+    do k = 1, ng
+       jg(k) = 1d-2*bplanck(nug(k), 5d4)
+    enddo
+    call nx_lte(1d4, nh, x)
+    call nx_solve_cell(1d4, 1d4, nel, 0d0, 1d-7, 1d-7, ng, nug, dnug, jg, jb, ljb, nti, ntx, x, ne, beta, ierr)
+    call te_balance(1d4, 1d4, nel, 0d0, 1d-7, 1d-7, ng, nug, dnug, jg, jb, ljb, nti, ntx, capth, capth, 0d0, &
+         x, tnew, ierr, tsol)
+!-- the full balance at the root
+    xx = x
+    call nx_solve_cell(tsol, 1d4, nel, 0d0, 1d-7, 1d-7, ng, nug, dnug, jg, jb, ljb, nti, ntx, xx, ne, beta, ie)
+    call te_terms(tsol, ng, nug, dnug, jg, capth, capth, nel, xx, ne, 0d0, terms)
+    r = terms(1) - terms(2) + terms(3) + terms(4) + terms(5) - terms(6)
+    s = abs(terms(1)) + terms(2) + terms(3) + abs(terms(4)) + abs(terms(5)) + abs(terms(6))
+    tm = r/max(s, 1d-300)
+    write(6,'(a,f9.0,a,es10.2,a,i2)') 'held elements: root', tsol, ' K, full-balance residual / terms', tm, &
+         '  ierr', ierr
+    if(abs(tm) > 2d-2 .or. ierr /= 0) nfail = nfail + 1
+  end subroutine held_element_test
 end program test_tebal
