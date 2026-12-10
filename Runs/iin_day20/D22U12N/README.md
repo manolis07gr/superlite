@@ -313,3 +313,23 @@ carry < 1 % of the O II photoionization. The fast electrons take about 6 % of th
 power can make (0.21 of the deposition, W ≈ 40 eV), a plausible share for the dominant O II. The O III
 excess is therefore the non-thermal ionization, which Dessart+22's he12p0 also has from the decays; a
 CMFGEN run at the state with `TRT_NON_TE = T` would test the rate itself.
+
+### U12T14: 8 more iterations (14 with the fix), the Icn reference state
+
+Emission-region convergence median 0.089 (U12T: 0.18). Shell T_e (cells 29/31/33/35/37):
+6305/6644/6896/6736/6305 K. Cell 33: C II 0.999, C III 1.2e-4; O I 0.078, O II 0.92, O III 1.6e-4;
+Fe II 0.91, Fe III 0.09. L_out/L_bol 0.990.
+
+| peak / continuum (R = 300) | 4650 | C III 5696 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | 9234 |
+|---|---|---|---|---|---|---|---|---|
+| CMFGEN he12p0 | 1.25 | 1.32 | 1.13 | 2.22 | 2.98 | 2.00 | 1.80 | 2.68 |
+| U12g | 1.97 | 1.18 | 1.19 | 1.69 | 1.72 | 1.48 | 1.36 | 1.27 |
+| U12T14 | 1.67 | 1.19 | 1.25 | 1.78 | 1.57 | 1.68 | 1.50 | 1.64 |
+
+Bands over 5500–6500 Å relative to CMFGEN (3500–4000 … 8500–9500 Å): 0.96 0.81 0.87 0.87 1.00 1.00 1.07
+0.98 (U12g 0.86 0.69 0.82 0.80 1.00 1.06 1.10 0.92). Against the spectra of `Tools/obs/icn_obs.py`
+(obs/model at 5300–5900 Å; 3700–4500 / 4500–5300 / 6200–7000 / 7000–8000 / 8000–9000 Å), U12T14 (U12g):
+SN 2019hgp +22 d 1.08 / 0.88 / 1.21 / 1.28 / 1.41 (1.29 / 1.00 / 1.05 / 1.32 / 1.45); SN 2021csp +14 d
+1.44 / 1.02 / 1.09 / 0.95 / 0.93 (1.73 / 1.16 / 0.94 / 0.96 / 0.90); +4–9 d still 1.6–1.8 too faint in
+the blue (the early-epoch series). The remaining Icn gaps: C II 7234 and 6580, the 9234 feature, and the
+4650 Fe-group blend still 1.34 times CMFGEN's.
