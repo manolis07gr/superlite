@@ -30,6 +30,10 @@ massive interactions, not 2010jl. The twin takes model X's own L(r) at 29.9 d, ~
 - `build_modelA.py`-style input.str: ~120 cells refined where ρ and V change fast. temp = HERACLES T,
   held (`in_tesolve = f`). lum = L(r), the sum of the groups (`in_srctype = 'lumg'`, `in_nt_lumg = 0`,
   as heat). Shock cells off (`in_shock_dvmin = 1e12`).
+  The digitised groups sum to 2.72e43 erg/s because the brightest are clipped at the plot's 1e43
+  axis limit; `in_L_bol` = 2.98e43 is the Fig. 3 light curve at 29.9 d. The lum column is scaled by
+  1.096 to match it, so the injection keeps the digitised L(r) shape (chunk 1, run unscaled, put the
+  missing 8.8 % into the outermost cell).
 - Composition: uniform H 0.633, He 0.36564, with solar metals (Asplund et al. 2009) scaled into the rest,
   as D16A20. CMFGEN's model X had fewer metals; SuperLite keeps C–Fe, which lets the 2010jl metal lines
   be compared.
