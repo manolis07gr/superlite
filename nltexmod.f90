@@ -1633,7 +1633,7 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
   integer :: ado
   logical :: lgth,lld
   real*8 :: gpo,gnw,cxj,gz
-  integer :: gnj,gnk,gl,gu
+  integer :: gnj,gnk,gl,gu,lds
   logical :: les,lesk,lfar,lfark,lovl,lstv
   real*8 :: m(nxa_el(iel)%ns,nxa_el(iel)%ns),xn(nxa_el(iel)%ns),xr(nxa_el(iel)%ns)
   real*8 :: msv(nxa_el(iel)%ns,nxa_el(iel)%ns)
@@ -1853,6 +1853,20 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
         if(k /= gu) nx_ld_m(9) = nx_ld_m(9) + m(k,gu)
      enddo
      nx_ld_m(9) = nx_ld_m(9)*max(x(gu),0d0)
+!-- (the flows into and out of s_u and s_l per source state [per particle
+!-- of the element per s]: total and its electron-impact part; a source in
+!-- the next ion is recombination)
+     do j=1,2
+        lds = gu
+        if(j == 2) lds = gl
+        do k=1,ns
+           if(k == lds) cycle
+           if(m(lds,k)*max(x(k),0d0) < 1d-3*nx_ld_m(10) .and. m(k,lds)*max(x(lds),0d0) < 1d-3*nx_ld_m(9)) cycle
+           write(0,'(a,i3,a,i3,4es11.3)') ' linedump: flow state',lds,' <-',k, &
+                m(lds,k)*max(x(k),0d0),ne*r%cq(k,lds)*max(x(k),0d0), &
+                m(k,lds)*max(x(lds),0d0),ne*r%cq(lds,k)*max(x(lds),0d0)
+        enddo
+     enddo
   endif
   ltd = .false.
   if(present(xp) .and. present(dti)) ltd = dti > 0d0
