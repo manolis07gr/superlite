@@ -261,11 +261,11 @@ masked run on 1 and 3 ranks is bit-identical).
 
 ## Time evolution: 2 d, 20 d, 40 d against SN 1998S
 
-The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D: model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
+The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D (its first run had a setup error that put 45% of L in the outermost cell; its row is struck out until the rerun, see its README): model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
 
 | epoch | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
 |---|---|---|---|---|---|---|
-| **model 2 d analog (D16A02D), unconverged (it 8–20)** | 1.66–1.79 | 0.53–0.56* | 1.45–1.54 | 1.18–1.25 | 0.97–1.01 | 1.40–1.50 |
+| ~~model 2 d analog (D16A02D), unconverged (it 8–20)~~ **invalid: setup error, rerun in progress** | 1.66–1.79 | 0.53–0.56* | 1.45–1.54 | 1.18–1.25 | 0.97–1.01 | 1.40–1.50 |
 | model 2 d, model A's CSM (D16A02H, L_bol 2.75e43) | 1.702 | 0.498 | 1.099 | 1.149 | 1.082 | 2.635 |
 | SN 1998S +5 d | 1.970 | 0.382 | 1.363 | 1.408 | 1.040 | 1.915 |
 | CMFGEN 2 d | – | – | – | – | – | 1.210 |

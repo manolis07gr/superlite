@@ -1,5 +1,19 @@
 # D16A02D: 2 d analog of SN 1998S (model A, slow CSM density ×0.1, L_bol 5e43)
 
+> **Setup error: the results below are invalid (found 2026-12-10).** The first version of
+> `input.str` kept the lum column of model A at 2 d (outer L 2.754e43), while `input.par` sets
+> in_L_bol = 5e43. The lumg source injects in_L_bol minus the outer L of the column in the outermost
+> cell (sourceenergy.f90), so 45% of the luminosity (2.25e43 erg/s) went into the near-empty
+> outermost cell (n_H ~ 1e3 cm^-3), where T_e reached 192-432 kK. This was found by tagging escaping
+> packets by origin and cell: at iteration 20, 22.3e42 erg/s of thermal emission escaped
+> directly from that cell. The Monte Carlo emits that energy, but the formal integral cannot (the
+> cell's thermal emissivity at its T_e is tiny), so the formal integral totals 1.7e43 over
+> 900 A-2.5 um, against the Monte Carlo's 4.87e43. The binary used predates the warning in
+> sourceenergy.f90 (commit 15f6474) that reports this case. `input.str` now has the lum column
+> scaled by 5e43/2.7542e43 = 1.8154 (the source distribution is unchanged). The rerun (warm
+> start from the iteration-20 state) is in progress; this README will be restated from it.
+> `init/` still holds the state of the erroneous run.
+
 This is the 2 d point of the IIn time sequence. It replaces D16A02H as the 2 d analog; the evolution table
 against SN 1998S is in `../D16A20H/README.md`.
 

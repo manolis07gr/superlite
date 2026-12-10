@@ -37,40 +37,6 @@
   "lineset": "icn",
   "note": "Icn +9/+14 d analog (2019hgp/2021csp); D22U12N E06u, mpi8"
  },
- "iin_D16A02D": {
-  "L_3500_10000": 3.7109e+42,
-  "bands": {
-   "3700-4500": 2.1056,
-   "4500-5300": 1.9506,
-   "6200-7000": 0.9157,
-   "7000-8000": 0.5063,
-   "8000-9000": 0.3895
-  },
-  "lines": {
-   "CIII4650": {
-    "ew": 13.93,
-    "peak": 1.443
-   },
-   "Ha": {
-    "ew": -2.35,
-    "peak": 1.24
-   },
-   "Hb": {
-    "ew": 0.4,
-    "peak": 1.191
-   },
-   "HeI5876": {
-    "ew": -0.12,
-    "peak": 1.05
-   },
-   "HeII4686": {
-    "ew": -1.88,
-    "peak": 1.162
-   }
-  },
-  "lineset": "iin",
-  "note": "IIn 2 d analog (1998S +5 d); D16A02D iteration-20 state (e2D_10), 12-pass FI 3500-10000 A, mpi12; unconverged (median NLTE change 0.82)"
- },
  "iin_D16A20H": {
   "L_3500_10000": 8.2886e+42,
   "bands": {
