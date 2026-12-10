@@ -68,3 +68,39 @@ Obs/model band medians (`Tools/obs/icn_obs.py`, normalised over 5300–5900 Å),
 
 Against the observations, D22U12S is about as close as CMFGEN in the blue. It is still 10–20 % short
 of the red band (6200–7000 Å), the C II 6580 region.
+
+**Atom set.** Like U12T/U12T14, this run used `atoms_co`, made before the converter fix e4217dd.
+That set fills the spin-forbidden gap of C II 2s2p² ⁴P and so gives α(C III→C II) = 2.3e-11 at 7 kK,
+4× too high (atoms_co2: 5.3e-12). U12A showed that the fixed set leaves the D22U12N spectrum unchanged,
+but a reference run should use atoms_co2.
+
+## Low-T dielectronic recombination (C III→C II, O II→O I)
+
+SuperLite has no explicit DR. Recombination is the Milne sum over the model atom's levels, so DR enters only
+through resonances in the OP cross-sections. The local CMFGEN comparison runs had `[DIE_*] = F` to match.
+Milne totals of atoms_co2 (`milne.py`-style integration; H I gives 4.10e-13 at 10⁴ K, Case A 4.18e-13),
+against the Badnell fits (Strathclyde tables, 2023; M = 1):
+
+| | T [K] | SuperLite atom | Badnell RR | Badnell DR | Badnell total |
+|---|---|---|---|---|---|
+| C III→C II | 7000 | 5.3e-12 | 3.1e-12 | 5.2e-12 | 8.3e-12 |
+| | 8000 | 4.7e-12 | 2.9e-12 | 4.8e-12 | 7.7e-12 |
+| | 10000 | 3.9e-12 | 2.5e-12 | 4.3e-12 | 6.8e-12 |
+| O II→O I | 7000 | 4.2e-13 | 3.5e-13 | 0.8e-13 | 4.3e-13 |
+| | 10000 | 3.9e-13 | 2.7e-13 | 0.8e-13 | 3.5e-13 |
+
+- **Carbon: a gap.** The atom gives 60–65 % of the Badnell total at 7–10 kK, about 3e-12 short, i.e.
+  ~60 % of the low-T DR is missing. The 2s2p(³P°)nl resonances that carry it lie above the C III limit
+  (CMFGEN's `auto_data`, 14 autoionizing terms). The C II 3s/3p/3d cross-sections in the atom have no
+  near-threshold resonances; their recombination is pure RR.
+- **Oxygen: no gap.** O I matches the Badnell total within 2–10 %. DR is 20 % of the total and is covered
+  by the OP cross-sections.
+
+**Expected effect on 6580/7234: small.**
+- In ionization equilibrium the total recombination flux equals the ionization rate, whatever α is. A 1.6×
+  larger α lowers C III/C II by 1.6× but does not raise the recombination input into C II.
+- DR only changes which C II levels that input reaches. Recombination supplies 6 % of C II 3d's
+  population flow (cell 33; 74 % is non-thermal excitation from the ground).
+- So adding DR redistributes a few per cent of the 3d feeding and cannot close the ~100× gap in C II's own
+  EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
+  stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
