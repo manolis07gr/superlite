@@ -2367,12 +2367,23 @@ on from C, with the populations re-solved).
     0.86–0.87 to 0.96–1.04.
   - The MC's own UV rises too: 1500–2000 Å from 0.75 to 0.95.
   - The Mg II/Fe II band (2000–3000 Å) stays the largest gap.
-- **The regression record (`ibn_F4Tb2`) fails, but every FI band rises in absolute terms,
-  toward CMFGEN.**
-  - L(3500–10000 Å) is +16.6%: 1.319 to 1.539e42, against CMFGEN's 1.584e42.
-  - 4500–5300 Å falls 7.8% and 7000–8000 Å falls 6.5% only relative to the normalization
-    band 5300–5900 Å, which rises 18%, to 1.08 of CMFGEN.
-  - In absolute FI/CMF, 4500–5300 Å goes 0.92 to 1.01 and 7000–8000 Å goes 0.82 to 0.91.
+- **The regression record (`ibn_F4Tb2`) fails, but every FI band rises toward CMFGEN in
+  absolute terms.** The record's band ratios are normalized to 5300–5900 Å. That band
+  rises 18% and now overshoots CMFGEN, so the normalized 4500–5300 Å (−7.8%) and
+  7000–8000 Å (−6.5%) "drops" are an artefact of the normalization. Absolute FI/CMF:
+
+  | Band [Å] | F4Tb2 | FJ4 |
+  |---|---|---|
+  | 3700–4500 | 0.77 | 0.93 |
+  | 4500–5300 | 0.92 | 1.01 |
+  | 5300–5900 | 0.91 | 1.08 |
+  | 6200–7000 | 0.91 | 1.11 |
+  | 7000–8000 | 0.82 | 0.91 |
+  | 8000–9000 | 0.85 | 1.01 |
+  | L(3500–10000 Å) | 0.83 | 0.97 |
+
+  - The overshoot of 5300–7000 Å by 8–11% is what needs justifying, not the normalized
+    drops.
   - The change is broadband. In 100 Å bins the bin-minimum ratio FJ4/F4Tb2 tracks the
     bin-mean ratio, so it is a pseudo-continuum change, not a few lines. It is largest at
     5500–6100, 6800–7000 and 8000–8300 Å (+20–40%) and smallest under the strong lines.
