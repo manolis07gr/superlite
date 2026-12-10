@@ -454,3 +454,9 @@ of 2021csp +14 d in every band.  At +4-5 d the model is too bright beyond
 7000 A by a factor 1.7-1.9; CMFGEN's he12p0 misses there alike (0.48-0.63),
 so the earliest spectra need a hotter or denser configuration than either
 code's models, not other physics.
+
+E06u continues E06t for 6 iterations: every band moves by at most 0.07
+(2021csp +14 d: 0.95 1.03 0.97 0.97 1.03; 2019hgp +9 d: 1.06 0.99 0.86 0.87
+0.69), so the spectrum is converged at band level, while the emission-weighted
+NLTE change stays at 0.49 (trace ions).  The early-epoch analog on the
+stratified structure (D22U12S with r x 0.6 and L 1.01e43, E07) follows.
