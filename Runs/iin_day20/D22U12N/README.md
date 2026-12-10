@@ -357,3 +357,28 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   2.00, 8446 1.50 vs 1.80).
 - The +22 d near-IR excess of the observations (8000–9000 Å obs/model 1.41 for U12T14, 1.54 for
   CMFGEN he12p0): both models miss it alike, so it is the late-epoch model, not the physics.
+
+### The 4650 blend, and all deposited power as fast electrons (U12T14 + `in_nt_lumg = 1`)
+
+- 4650 at U12T14 (`Tools/nltex_line_cells.py`): Co II (1.3e41 erg/s) and Fe II (9.7e40 erg/s) carry
+  the blend; C III 4647–4651 contributes nothing at this state. CMFGEN at the same state offsets the
+  departure coefficients uniformly (Co II −0.21 dex, Fe II −0.31 dex, spread across levels ~0.05 dex),
+  so the line source functions agree and the stronger SuperLite blend is not a level-population error.
+  Like the C II lines, it points to a less ionized shell than Dessart+22's (more Fe III, Co III and
+  C III would weaken the Fe II/Co II blend and strengthen C II).
+- Test of the deposition split: U12T14 continued for 6 iterations with all the deposited shock power as
+  fast electrons (`in_nt_lumg = 1`), FI at 3400–9800 Å. In the shell (cells 25–41) C III rises about
+  five-fold (3e-5–6e-5 → 1.2e-4–2.8e-4 of carbon), C IV from 1e-10 to 1e-8, O I +10–40 %, Fe III and
+  Co III unchanged within ±30 %, T_e 55–80 K lower. The spectrum hardly moves (peak/continuum, R = 300):
+
+  |            | 4650 | C III 5696 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | 9234 |
+  |------------|------|------------|-----------|-----------|-----------|----------|----------|------|
+  | CMFGEN     | 1.25 | 1.32 | 1.13 | 2.22 | 2.98 | 2.00 | 1.80 | 2.68 |
+  | U12T14     | 1.67 | 1.19 | 1.25 | 1.78 | 1.57 | 1.68 | 1.50 | 1.64 |
+  | all fast e | 1.64 | 1.16 | 1.22 | 1.82 | 1.50 | 1.69 | 1.55 | 1.72 |
+
+  Bands relative to CMFGEN change by ≤0.02. So the heat/fast-electron split of the deposited power is
+  not the lever: fast electrons in this dense shell cannot lift C III to the level the C II
+  recombination lines need, nor ionize Fe II/Co II. The remaining candidates are the deposition
+  profile (where and how much power reaches the shell in the twin against Dessart+22) and the shell
+  density.
