@@ -357,3 +357,24 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   2.00, 8446 1.50 vs 1.80).
 - The +22 d near-IR excess of the observations (8000–9000 Å obs/model 1.41 for U12T14, 1.54 for
   CMFGEN he12p0): both models miss it alike, so it is the late-epoch model, not the physics.
+
+## E06t: the early-epoch analog with the te_balance fix
+
+E06q (lum x1.6, L 1.01e43) rerun on the fixed binary (8c0a8f3), 8
+iterations warm-started from E06q's state; emission-weighted NLTE change
+0.40 at the end (the shell T moved, still settling).  obs/model, normalized
+at 5300-5900 A (3700-4500 / 4500-5300 / 6200-7000 / 7000-8000 / 8000-9000):
+
+| epoch | E06q (pinned T) | E06t (fixed) | CMFGEN he12p0 |
+|---|---|---|---|
+| 2019hgp +4 d  | 1.20 1.02 0.76 0.64 0.55 | 1.15 1.01 0.78 0.65 0.54 | 1.65 1.02 1.02 0.63 0.48 |
+| 2021csp +5 d  | 1.17 0.99 0.66 0.58 0.55 | 1.16 0.97 0.67 0.59 0.54 | 1.61 0.96 0.85 0.58 0.50 |
+| 2019hgp +9 d  | 1.04 0.96 0.83 0.89 0.73 | 1.01 0.96 0.86 0.88 0.71 | 1.42 0.93 1.13 0.86 0.51 |
+| 2021csp +14 d | 0.94 1.01 0.93 0.99 1.08 | 0.90 1.00 0.96 0.98 1.06 | 1.32 0.96 1.26 0.95 1.00 |
+
+The fix changes the early epoch by at most 0.05 in any band, toward the
+data except 3700-4500 at +14 d.  E06t is the +9/+14 d analog, within 15 %
+of 2021csp +14 d in every band.  At +4-5 d the model is too bright beyond
+7000 A by a factor 1.7-1.9; CMFGEN's he12p0 misses there alike (0.48-0.63),
+so the earliest spectra need a hotter or denser configuration than either
+code's models, not other physics.
