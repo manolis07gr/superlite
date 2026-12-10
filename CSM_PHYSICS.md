@@ -2263,6 +2263,37 @@ on from C, with the populations re-solved).
   non-convergence of the shell. They come from where SuperLite's iteration settles: the
   shell T for the far UV, and the Fe II pseudo-continuum.
 
+### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
+
+(`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
+fixed-T lambda iteration from U12g's departure coefficients, every stage matched within ~3 % by
+`dc_fix_ionization.py`) and SuperLite's `te_terms` agree on the net collisional cooling of the dense
+shell: Fe, Co and Ni (90 % of it) within 0–20 % in cells 29, 33 and 35, in total 1.5/1.3, 7.1/6.7,
+4.9/5.1 ×10⁻⁴ erg/s/cm³. Both cool the shell about five times faster than it is heated, so U12g was not
+in thermal balance although its T had stopped moving.
+
+The cause was in `te_balance`. After its first evaluation it re-solves only the elements whose terms
+are at least 1 % of the cell's, and it counted each element's net collisional term. An element in
+collisional balance at the old T (net term small, gross exchange large; here sulfur) was held at its
+old populations, and off the old T those populations gave a collisional term that swung by ~10² times
+the heating within a few per cent of T (cell 33: −1.3e-2 erg/s/cm³ at 6.2 kK; +7.1e-4 at T_old and
+−1.2e-4 at 1.5 % below). The root stayed at the old temperature whatever the heating. Now the gross
+collisional exchange counts, against the non-collisional terms (LTE opacity, photoionization,
+recombination, Compton, external heating). `SL_TESCAN` lists the re-solved elements per trial.
+
+Effect: Icn shell (cells 29–37) 950–1300 K cooler in 6 iterations (cell 33 8370 → 7060 K), the Fe group
+and Mg recombine (cell 33 Fe III 0.59 → 0.23, Mg III 0.80 → 0.28), O I triples. Against CMFGEN's
+he12p0 (peak over the local continuum, R = 300): 4650 1.97 → 1.69 (CMFGEN 1.25), O I 7774 1.48 → 1.64
+(2.00), O I 8446 1.36 → 1.40 (1.80), 9234 1.27 → 1.46 (2.68), C II 7234 1.72 → 1.57 (2.98); every band
+from 3500 to 9500 Å closer to CMFGEN or unchanged (4000–4500 Å 0.69 → 0.79 of CMFGEN). In the Ibn twin
+D22SCoNi the old code held 7–10 elements per cell, but the roots move only +0.2 to +3 % (heating
+dominates there). The IIn model D16A20H holds its temperatures fixed (`in_tesolve = f`) and is
+unaffected.
+
+The O II → O III ionization that is 5–8 times CMFGEN's at this state is the non-thermal ionization (76–82 %
+of it in the shell), which that CMFGEN run did not include; photoionization and recombination agree
+within 1.5 and 0.8 (README).
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;

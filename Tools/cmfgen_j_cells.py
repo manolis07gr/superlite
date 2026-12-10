@@ -70,15 +70,25 @@ def main():
     rc = rv['Radius (10^10 cm)']*1e10
     o2 = np.argsort(rc)
     lr = np.log(rc[o2])
-    x1 = ground_fraction(os.path.join(mod, 'POPHYD'), len(rc))
-    r = np.loadtxt(os.path.join(run, 'output.nlteh'))[:, 0]
+    # (a model without H, e.g. the Ibn/Icn twins: no POPHYD; the cell centres from input.str)
+    x1 = None
+    if os.path.exists(os.path.join(mod, 'POPHYD')):
+        x1 = ground_fraction(os.path.join(mod, 'POPHYD'), len(rc))
+    if os.path.exists(os.path.join(run, 'output.nlteh')):
+        r = np.loadtxt(os.path.join(run, 'output.nlteh'))[:, 0]
+    else:
+        d = np.loadtxt(os.path.join(run, 'input.str'), comments='#')
+        r = 0.5*(d[:, 0] + d[:, 1])
     lJ = np.log(np.maximum(J[:, o2], 1e-300))
     for c in cells:
         r0 = r[c-1]
         Jc = np.exp(np.array([np.interp(np.log(r0), lr, row) for row in lJ]))
         np.savetxt(os.path.join(out, 'cmfj_%d.dat' % c), np.column_stack([nu, Jc]), fmt='%.8e')
-        print('cell %4d  r %.4e cm  CMFGEN n(H I ground)/n(H) %.4e' %
-              (c, r0, np.exp(np.interp(np.log(r0), lr, np.log(x1[o2])))))
+        if x1 is None:
+            print('cell %4d  r %.4e cm' % (c, r0))
+        else:
+            print('cell %4d  r %.4e cm  CMFGEN n(H I ground)/n(H) %.4e' %
+                  (c, r0, np.exp(np.interp(np.log(r0), lr, np.log(x1[o2])))))
 
 
 if __name__ == '__main__':
