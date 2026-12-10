@@ -624,6 +624,47 @@ to 1.46), the Lyα escape (Sobolev β ≈ 10⁻³ against a static escape of ≈
 1.6-2.8 times the diluted emergent continuum). Settling it needs CMFGEN's populations of
 the CSM of model A.
 
+
+Time evolution of the twin of model A (`Runs/iin_day20/D16A02H`, `D16A20H`,
+`D16A40H`). These are the structures of Dessart et al. 2016 Figs. 3-4 at 2, 20 and
+40 d, with the hybrid lumg source and T held fixed. The table of peak/continuum
+values against SN 1998S at +5, +20 and +31 d is in the D16A20H README.
+
+- **Direction.** Every trend has the right sign: the continuum reddens, mostly
+  between 20 and 40 d, C III 4650 and He II 4686 fade, and Hα falls.
+- **40 d.** Every line is within 0.03 of 1998S +31 d. This run is not converged
+  (median NLTE change 0.25 after 16 iterations).
+
+Three points about the 2 d epoch:
+
+- **Inner cut.** At 2 d the 14 innermost cells of the structure are cut. The
+  inner boundary is then at τ_es = 364, still deep in the diffusion regime.
+- **L_bol.** The hybrid source must be normalised to the luminosity that
+  crosses the CSM. With CMFGEN's emergent 7.6e42 the optical continuum is too
+  faint against the lines (Hα 4.1 of the continuum), and with 1.9e42 it is
+  fainter still (Hα 5.4). With 2.75e43 (D16A02H; emergent L 3.5 times CMFGEN's)
+  Hα falls to 2.6 against 1998S's 1.9 and CMFGEN's 1.2. So Hα/continuum is set
+  by the continuum, not by the line, which changes little. A steady state
+  cannot hold the radiation that the young shock has stored and is still
+  releasing, so this run overshoots L. That is a limit of the steady-state
+  model, not a parameter to tune.
+- **Thermal emission at fixed T (`in_lumg_thermal`).** It thermalises J at
+  τ_es = 10 (T_rad/T_e 1.05 against 0.55-0.75 with the lumg source). He II 4686
+  and C III 4650 then come out at the 1998S level (1.49 and 1.38 against 1.41
+  and 1.36), but the model emits 1.55e44 erg/s, 20 times CMFGEN's, and drifts
+  by 6-30% per iteration.
+
+  T_e comes from the input structure in all these runs (`in_tesolve = f`), at
+  18 kK at τ_es = 2/3. The 2 d continuum is too red (B/V 1.70 against 1.97)
+  because J stays below B(T_e) there, not because T_e is low. The construction
+  that keeps L and lets T_e respond is the lumg source with `in_tesolve`, which
+  is the next run (with the te_balance fix of 8c0a8f3).
+
+The model atoms of csm-physics 9bfd7c2 (`atoms_co2`: C II, N III and Fe II with
+the converter fix) raise λ4650 from 1.08 to 1.23 and He II 4686 from 1.14 to
+1.32 at 2 d. The continuum is unchanged (B/V 1.49). Both runs are unconverged,
+with a median change of about 0.3.
+
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
 CMFGEN models computed for this comparison (CMFGEN 2023 with the 21jun23
