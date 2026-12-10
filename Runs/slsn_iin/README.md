@@ -37,8 +37,12 @@ massive interactions, not 2010jl. The twin takes model X's own L(r) at 29.9 d, ~
 - Composition: uniform H 0.633, He 0.36564, with solar metals (Asplund et al. 2009) scaled into the rest,
   as D16A20. CMFGEN's model X had fewer metals; SuperLite keeps C–Fe, which lets the 2010jl metal lines
   be compared.
-- input.par: D16A20's (NLTE atoms H, He, C–Fe, Sobolev lines, `in_trn_tauddmc = 30`). Atoms: atoms_co2
-  (converter e4217dd).
+- input.par: D16A20H's, the converged form of the D16A20 setup (NLTE atoms H, He, C–Fe, Sobolev lines,
+  `in_trn_tauddmc = 30`, `in_lumg_tkill = 3d4`, `in_nltex_jtrap = 1`, `in_fi_hotscale = t`). Atoms:
+  atoms_co2 (converter e4217dd). X30 has the two cases those switches were made for: hot thin cells
+  outside the CDS (cells 49–50, 38.7 kK) and trapped radiation in the ejecta (τ_es ≈ 870). Chunks 1–2
+  (12 iterations) ran with plain D16A20 settings and stalled at a median population change of ~0.6 per
+  iteration; chunk 3 on starts from their state with the D16A20H switches.
 - Then a variable-T run (`in_tesolve = t`) from the converged fixed-T state, to see how the thermal
   balance differs from HERACLES's T.
 
