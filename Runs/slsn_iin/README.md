@@ -73,3 +73,44 @@ if it can be digitized.
 1. X30 fixed T: ~10 iterations from scratch (D16A20 took ~20) in 2-h chunks, warm-started from the last
    state, then the formal integral at 3500–10000 Å.
 2. X30T: variable T from X30.
+
+## X30 results (fixed T, 29.9 d)
+
+Convergence: chunks 1–2 (12 iterations, D16A20 settings) stalled at a median population change of ~0.6
+per iteration; with the D16A20H switches (chunks 3–5, 22 iterations) the emitting cells (5–48, 90 % of
+the emission) fell from 31 to 0.04–0.07, the Monte Carlo floor (D16A20H converged: 0.042). Chunk 6:
+one iteration and the formal integral (3500–10000 Å). 15–21 cells per chunk hit the statistical
+equilibrium iteration limit (mostly cells 13–36, in the ejecta).
+
+Energy: 2.89e43 erg/s escapes (in_L_bol 2.98e43): 912–2000 Å 43 %, 2000–3500 Å 26 %, 3500–10000 Å
+24 %, beyond 1 µm 6 %. M_B −18.63, M_V −18.75 against CMFGEN's −18.71 / −18.81, interpolated in
+time from Dessart+15 Table 2, which gives B−V −0.12 against −0.10. T_bb from the 4800/8000 Å ratio,
+the paper's method: 11.4 kK against CMFGEN's 10.8 kK at 20.8 d and 10.3 kK at 41.7 d.
+
+Against CMFGEN's model X spectra: Fig. 11 digitised with `Tools/dessart/d15_fig11_extract.py`; each
+curve is F/F(Hα peak), and the 29.9 d spectrum is interpolated from 20.8 and 41.7 d. The CMFGEN model
+has only H, He and Fe atoms (paper §3.1). Continuum, X30/CMFGEN normalised over 5100–5400 Å:
+
+| 3600–4000 | 4000–4500 | 4500–5000 | 5500–6300 | 6900–7500 | 7500–7900 Å |
+|---|---|---|---|---|---|
+| 0.95 | 0.95 | 0.98 | 0.99 | 1.04 | 0.94 |
+
+Lines (`Tools/obs/sn2010jl_obs.py`, R = 1000, local linear continuum):
+
+| | Hα peak / EW / FWHM | Hβ peak / EW | He I 5876 peak / EW | Hα/Hβ flux |
+|---|---|---|---|---|
+| X30 | 5.7 / 200 Å / 1270 km/s | 2.6 / 55 Å | 1.17 / 5.9 Å | 1.8 |
+| CMFGEN 29.9 d (20.8–41.7) | 4.0 / 115 / 900 | 1.7 / 22 | 1.39 / 14 | 2.6 (2.6–3.1) |
+| SN 2010jl LRIS 55505.7, DEIMOS 55507.7 | 4.0–5.6 / 155–185 / 520–1050 | 1.8–1.9 / 29–31 | 1.19–1.24 / 9–10 | 3.6–4.0 |
+
+- The continuum agrees with CMFGEN to 1–6 %. Both are too blue for SN 2010jl: T_bb from the
+  uncalibrated spectra is 6.8–7.4 kK, and obs/model is 1.5 at 6900–7500 Å for both codes. This is
+  model X's temperature structure, not the transfer.
+- The H lines are too strong against CMFGEN (Hα EW 1.7×, Hβ 2.5×), and the Balmer decrement is too
+  flat (1.8 against 2.6; SN 2010jl 3.6–4.0). He I 5876 is too weak (0.4×). The Hα EW is close to
+  SN 2010jl's, but the line is too broad (1270 km/s).
+- Metal lines that CMFGEN's model cannot make: C III 4647–51 from the CSM just ahead of the CDS
+  (cells 52–60, 18–19 kK held; Sobolev τ ≈ 1) with He II 4686 (cell 52, τ 1.9), and Fe II / Ca II
+  structure at 5000–5500 and 7300 Å. SN 2010jl shows no 4650 feature at this epoch.
+- Not yet diagnosed: why H is stronger and He I weaker than in CMFGEN at the same held T (n = 2 and
+  the He I triplet populations in the CSM against LTE are the next check).
