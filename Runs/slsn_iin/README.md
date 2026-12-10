@@ -79,6 +79,11 @@ if it can be digitized.
    `in_te_zsolve = 2` (H and He re-solved at each trial T, the metals held): with all 12 elements
    re-solved (99), iteration 2's thermal balance ran for over 2 h (37 cells with unconverged trial
    populations) against 5 min for a fixed-T iteration, and the chunk was stopped.
+   The lum column of X30T puts all the injection in the shock (cells 1–53, scaled by 1.227 to keep
+   L_bol) and none in the CSM beyond it. In X30 the L(r) increments of cells 54–119 (5.5e42 erg/s,
+   19 %: HERACLES's time-dependent release from the CSM plus digitisation steps) are re-emitted at the
+   held T. With the T solve they became heat in thin cells, and the first X30T chunk (6 iterations)
+   ran isolated cells to 50–67 kK among 10 kK neighbours (cells 90, 110–118); it was discarded.
 
 ## X30 results (fixed T, 29.9 d)
 
