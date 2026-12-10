@@ -36,7 +36,8 @@ subroutine te_update(it)
 !-- environment variable SL_TESCAN, a comma-separated list of cell numbers)
   integer,allocatable,save :: iscan(:)
 !-- (diagnostics: T_e held at a fixed value in a range of cells, from the
-!-- environment variable SL_TEHOLD = first cell,last cell,T_e [K])
+!-- environment variable SL_TEHOLD = first cell,last cell,T_e [K]; T_e <= 0:
+!-- each cell keeps its current T_e)
   real*8,save :: thold(3) = [0d0,-1d0,0d0]
   character(256) :: env
   integer :: lu,n,ios
@@ -146,7 +147,11 @@ subroutine te_update(it)
      else
         call te_step(gas_temp(i),tsol,dprev(i),dloc(i),tnew)
      endif
-     if(l >= nint(thold(1)) .and. l <= nint(thold(2))) tnew = thold(3)
+     if(l >= nint(thold(1)) .and. l <= nint(thold(2))) then
+        tnew = thold(3)
+!-- (T_e <= 0: held at the cell's current T_e, e.g. that of a warm start)
+        if(thold(3) <= 0d0) tnew = gas_temp(i)
+     endif
      if(ierr/=0) nfail = nfail + 1
      if(te_lastunc) nunc = nunc + 1
      if(lout) then

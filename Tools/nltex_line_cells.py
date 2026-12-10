@@ -9,7 +9,7 @@ import sys, os, numpy as np
 atoms, fstate, fstr, ion, lam0 = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5])
 win = float(sys.argv[6]) if len(sys.argv) > 6 else 300.
 smin = float(sys.argv[7]) if len(sys.argv) > 7 else 0.01
-sym = {1:'h',2:'he',6:'c',7:'n',8:'o',10:'ne',11:'na',12:'mg',14:'si',16:'s',20:'ca',26:'fe',27:'co'}
+sym = {1:'h',2:'he',6:'c',7:'n',8:'o',10:'ne',11:'na',12:'mg',14:'si',16:'s',18:'ar',20:'ca',22:'ti',24:'cr',26:'fe',27:'co',28:'ni'}
 mass = {'h':1.008,'he':4.003,'c':12.01,'n':14.01,'o':16.0,'ne':20.18,'na':22.99,'mg':24.31,'si':28.09,'s':32.06,'ca':40.08,'fe':55.85,'co':58.93}
 L = open(fstate).read().splitlines(); tok = L[2].split()[3:]
 Z = [int(t) for t in tok[0::2]]; NS = [int(t) for t in tok[1::2]]

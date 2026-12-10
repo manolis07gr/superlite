@@ -358,6 +358,82 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
 - The +22 d near-IR excess of the observations (8000–9000 Å obs/model 1.41 for U12T14, 1.54 for
   CMFGEN he12p0): both models miss it alike, so it is the late-epoch model, not the physics.
 
+### The 4650 blend, and all deposited power as fast electrons (U12T14 + `in_nt_lumg = 1`)
+
+- 4650 at U12T14 (`Tools/nltex_line_cells.py`): Co II (1.3e41 erg/s) and Fe II (9.7e40 erg/s) carry
+  the blend; C III 4647–4651 contributes nothing at this state. CMFGEN at the same state offsets the
+  departure coefficients uniformly (Co II −0.21 dex, Fe II −0.31 dex, spread across levels ~0.05 dex),
+  so the line source functions agree and the stronger SuperLite blend is not a level-population error.
+  Like the C II lines, it points to a less ionized shell than Dessart+22's (more Fe III, Co III and
+  C III would weaken the Fe II/Co II blend and strengthen C II).
+- Test of the deposition split: U12T14 continued for 6 iterations with all the deposited shock power as
+  fast electrons (`in_nt_lumg = 1`), FI at 3400–9800 Å. In the shell (cells 25–41) C III rises about
+  five-fold (0.6–1.2e-4 → 2.7–5.7e-4 of carbon, which stays > 99 % C II), C IV from ~1e-9 to
+  ~3e-8, O I +0–40 % (O is 10–60 % O I, the rest O II), Fe III (1–10 %) and Co III (0.2–4 %) unchanged
+  within ±50 %, T_e 55–80 K lower. The spectrum hardly moves (peak/continuum, R = 300):
+
+  |            | 4650 | C III 5696 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | 9234 |
+  |------------|------|------------|-----------|-----------|-----------|----------|----------|------|
+  | CMFGEN     | 1.25 | 1.32 | 1.13 | 2.22 | 2.98 | 2.00 | 1.80 | 2.68 |
+  | U12T14     | 1.67 | 1.19 | 1.25 | 1.78 | 1.57 | 1.68 | 1.50 | 1.64 |
+  | all fast e | 1.64 | 1.16 | 1.22 | 1.82 | 1.50 | 1.69 | 1.55 | 1.72 |
+
+  Bands relative to CMFGEN change by ≤0.02. So the heat/fast-electron split of the deposited power is
+  not the lever: fast electrons in this dense shell cannot lift C III to the level the C II
+  recombination lines need, nor ionize Fe II/Co II. The remaining candidates are the deposition
+  profile (where and how much power reaches the shell in the twin against Dessart+22) and the shell
+  density.
+
+### What feeds C II 7234, and a refuted temperature argument (U12T14 state)
+
+- Flows into C II 3d (upper level of 7231/7236; `SL_LINEDUMP=33,6,38,40`, which with dc8b2b6 also writes
+  the flow per source state) in cell 33 (T_e 6.89 kK, n_e 1.07e10), per C atom: 74 % from the C II
+  ground state, 12 % cascades (4f, 4p, 5f), 8 % absorption in 7234 itself, 6 % recombination from C III;
+  electron collisions < 0.1 %. 92 % of the outflow is 7234. The dump of the ground → 3d lines
+  (`SL_LINEDUMP=33,6,32,40`) splits the 74 %: 88 % of it is non-thermal excitation by the fast electrons
+  of the decay share (the Spencer-Fano rate of the ground → 3d transition, 17 % of all non-thermal
+  rates out of the C II ground state); the 687 Å radiative term is a small net absorption. With all
+  power as fast electrons the 7234 emission rises 4.1× (3.65e38 → 1.5e39 erg/s). (The Spencer-Fano
+  solution, `in_nt_sf`, spreads the excitation over all transitions by their cross-sections, as
+  CMFGEN; only the older non-SF branch for H I and He I puts it into one state, and no run here uses
+  that branch with fast-electron power.)
+- J at 687 Å in the shell happens to have T_rad = T_e within 1–3 % (cells 27–45). Read as 687 Å pumping, that suggested a
+  Boltzmann-like dependence of 3d on T_e (E/k = 2.09e5 K, a factor 2 per 160 K). **The test refutes
+  it.** With T_e held 300 K higher in every cell (`SL_TEHOLD=1,80,0`, a310616; 4 iterations from U12T14):
+  - ion fractions of C, O, Fe and Co are unchanged within ~10 % (the ionization is set by the radiation);
+  - J(687 Å) rises by only 26 % (a recombination continuum of O I/C I, not B(T_e));
+  - the escaping 7234 emission changes by +1 % (3.65e38 → 3.69e38 erg/s).
+
+  Peaks (CMFGEN / U12T14 / +300 K): 4650 1.25/1.67/1.73, C III 5696 1.32/1.19/1.18, C IV 5801
+  1.13/1.25/1.24, C II 6580 2.22/1.78/1.77, C II 7234 2.98/1.57/1.67, O I 7774 2.00/1.68/1.62, O I 8446
+  1.80/1.50/1.54, 9234 2.68/1.64/1.51; bands 0.95 0.79 0.87 0.84 1.00 0.99 1.04 0.92.
+  So at fixed ionization the C II and O I lines are not T-sensitive. A few hundred K in the shell is not
+  the lever, even though CMFGEN at the U12T14 state would put the root a few hundred K higher.
+- Dessart+22 (arXiv:2111.13360, Sect. 4.1/4.3): the same Gaussian shell (2000 km/s, σ = 70 km/s,
+  5.32 M⊙ at 3e15 cm, 2e42 erg/s); no clumping; no CSM; the power profile width and the heat/fast-electron
+  split are not given; the composition is the stratified he12p0 ejecta mixed by a 0.06 M_ej boxcar (four
+  passes), where the twin is uniform; the CDS is "hot (∼10000 K)" where the power is deposited.
+- Masked formal integrals of U12T14 (6300–7600 Å, nes = 12, `in_fi_mask`). The 7234 and 6580 columns of
+  the tables above are **not** C II in SuperLite's spectrum:
+  - 7234: removing the C lines in 7150–7300 Å leaves the peak at 1.57 (C II adds ≤ 2 % at 7190–7210 Å);
+    removing all lines there (130 Fe, 34 Co, 31 Cr, 18 Ti, ...) raises it to 1.84 (they absorb). The
+    peak in the ±40 Å window of `icn_lines.py` is the rising flank of the 7287 Å feature.
+  - 6580: removing the C lines in 6520–6640 Å changes the peak 1.78 → 1.77; removing all lines (107 Fe,
+    26 Cr, 22 Ti, 19 Co, 15 Ni, ...) lowers it to 1.29. So the feature is an Fe-group blend.
+
+  C II 6580/7234 are thus about two orders of magnitude weaker in the twin than in CMFGEN's he12p0, where
+  they dominate. CMFGEN at the U12T14 state gives C II populations only 2× higher. So the gap is the
+  state, i.e. the model structure, not the C II physics.
+- `Tools/icn_lines.py` now measures each line within its own velocity extent (components ± 2150 km/s)
+  and also gives the equivalent width there; `--mask` gives a species' own EW from a masked spectrum.
+  Corrected table (EW [Å], emission > 0; CMFGEN / U12T14 / all fast e / +300 K):
+  4650 7.9/35.3/34.2/38.4, C III 5696 14.9/7.9/5.0/9.0, C IV 5801 3.9/9.7/7.8/8.7, "C II 6580"
+  82/52/55/51, "C II 7234" 166/32/29/35, O I 7774 86/62/63/60, O I 8446 87/43/46/43, 9234
+  195/61/68/49. Own EW of C II in U12T14 (C lines masked): 0.8 Å at 6580 and 0.8 Å at 7234. The
+  peaks within the own extent (CMFGEN / U12T14): 1.25/1.67, 1.33/1.20, 1.13/1.25, 2.25/1.81,
+  3.03/1.72, 2.46/1.68, 1.82/1.53, 2.71/1.64; the 7234 extent (7180–7288 Å) still reaches the
+  7287 Å feature, so its peak stays blended.
+
 ## E06t: the early-epoch analog with the te_balance fix
 
 E06q (lum x1.6, L 1.01e43) rerun on the fixed binary (8c0a8f3), 8
