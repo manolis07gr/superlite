@@ -368,8 +368,9 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   C III would weaken the Fe II/Co II blend and strengthen C II).
 - Test of the deposition split: U12T14 continued for 6 iterations with all the deposited shock power as
   fast electrons (`in_nt_lumg = 1`), FI at 3400–9800 Å. In the shell (cells 25–41) C III rises about
-  five-fold (3e-5–6e-5 → 1.2e-4–2.8e-4 of carbon), C IV from 1e-10 to 1e-8, O I +10–40 %, Fe III and
-  Co III unchanged within ±30 %, T_e 55–80 K lower. The spectrum hardly moves (peak/continuum, R = 300):
+  five-fold (0.6–1.2e-4 → 2.7–5.7e-4 of carbon, which stays > 99 % C II), C IV from ~1e-9 to
+  ~3e-8, O I +0–40 % (O is 10–60 % O I, the rest O II), Fe III (1–10 %) and Co III (0.2–4 %) unchanged
+  within ±50 %, T_e 55–80 K lower. The spectrum hardly moves (peak/continuum, R = 300):
 
   |            | 4650 | C III 5696 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | 9234 |
   |------------|------|------------|-----------|-----------|-----------|----------|----------|------|
@@ -382,3 +383,32 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   recombination lines need, nor ionize Fe II/Co II. The remaining candidates are the deposition
   profile (where and how much power reaches the shell in the twin against Dessart+22) and the shell
   density.
+
+### What feeds C II 7234, and a refuted temperature argument (U12T14 state)
+
+- Flows into C II 3d (upper level of 7231/7236; `SL_LINEDUMP=33,6,38,40`, which with dc8b2b6 also writes
+  the flow per source state) in cell 33 (T_e 6.89 kK, n_e 1.07e10), per C atom: 74 % from the C II
+  ground state, 12 % cascades (4f, 4p, 5f), 8 % absorption in 7234 itself, 6 % recombination from C III;
+  electron collisions < 0.1 %. 92 % of the outflow is 7234. The dump of the ground → 3d lines
+  (`SL_LINEDUMP=33,6,32,40`) splits the 74 %: 88 % of it is non-thermal excitation by the fast electrons
+  of the decay share; the 687 Å radiative term is a small net absorption. SuperLite puts all non-thermal
+  excitation of an ion into the upper level of the strongest line from its ground state (`nx_rates`),
+  which for C II is 3d; CMFGEN spreads it over the transitions by their cross-sections. So most of
+  SuperLite's C II 7234 emission is fed by that lumping (with all power as fast electrons it rises 4.1×,
+  3.65e38 → 1.5e39 erg/s).
+- J at 687 Å in the shell happens to have T_rad = T_e within 1–3 % (cells 27–45). Read as 687 Å pumping, that suggested a
+  Boltzmann-like dependence of 3d on T_e (E/k = 2.09e5 K, a factor 2 per 160 K). **The test refutes
+  it.** With T_e held 300 K higher in every cell (`SL_TEHOLD=1,80,0`, a310616; 4 iterations from U12T14):
+  - ion fractions of C, O, Fe and Co are unchanged within ~10 % (the ionization is set by the radiation);
+  - J(687 Å) rises by only 26 % (a recombination continuum of O I/C I, not B(T_e));
+  - the escaping 7234 emission changes by +1 % (3.65e38 → 3.69e38 erg/s).
+
+  Peaks (CMFGEN / U12T14 / +300 K): 4650 1.25/1.67/1.73, C III 5696 1.32/1.19/1.18, C IV 5801
+  1.13/1.25/1.24, C II 6580 2.22/1.78/1.77, C II 7234 2.98/1.57/1.67, O I 7774 2.00/1.68/1.62, O I 8446
+  1.80/1.50/1.54, 9234 2.68/1.64/1.51; bands 0.95 0.79 0.87 0.84 1.00 0.99 1.04 0.92.
+  So at fixed ionization the C II and O I lines are not T-sensitive. A few hundred K in the shell is not
+  the lever, even though CMFGEN at the U12T14 state would put the root a few hundred K higher.
+- Dessart+22 (arXiv:2111.13360, Sect. 4.1/4.3): the same Gaussian shell (2000 km/s, σ = 70 km/s,
+  5.32 M⊙ at 3e15 cm, 2e42 erg/s); no clumping; no CSM; the power profile width and the heat/fast-electron
+  split are not given; the composition is the stratified he12p0 ejecta mixed by a 0.06 M_ej boxcar (four
+  passes), where the twin is uniform; the CDS is "hot (∼10000 K)" where the power is deposited.
