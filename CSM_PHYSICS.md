@@ -624,6 +624,77 @@ to 1.46), the Lyα escape (Sobolev β ≈ 10⁻³ against a static escape of ≈
 1.6-2.8 times the diluted emergent continuum). Settling it needs CMFGEN's populations of
 the CSM of model A.
 
+
+Time evolution of the twin of model A (`Runs/iin_day20/D16A02H`, `D16A20H`,
+`D16A40H`). These are the structures of Dessart et al. 2016 Figs. 3-4 at 2, 20 and
+40 d, with the hybrid lumg source and T held fixed. The table of peak/continuum
+values against SN 1998S at +5, +20 and +31 d is in the D16A20H README.
+
+- **Direction.** Every trend has the right sign: the continuum reddens, mostly
+  between 20 and 40 d, C III 4650 and He II 4686 fade, and Hα falls.
+- **40 d.** Every line is within 0.03 of 1998S +31 d. This run is not converged
+  (median NLTE change 0.25 after 16 iterations).
+
+Three points about the 2 d epoch:
+
+- **Inner cut.** At 2 d the 14 innermost cells of the structure are cut. The
+  inner boundary is then at τ_es = 364, still deep in the diffusion regime.
+- **L_bol.** The hybrid source must be normalised to the luminosity that
+  crosses the CSM. With CMFGEN's emergent 7.6e42 the optical continuum is too
+  faint against the lines (Hα 4.1 of the continuum), and with 1.9e42 it is
+  fainter still (Hα 5.4). With 2.75e43 (D16A02H; emergent L 3.5 times CMFGEN's)
+  Hα falls to 2.6 against 1998S's 1.9 and CMFGEN's 1.2. So Hα/continuum is set
+  by the continuum, not by the line, which changes little. A steady state
+  cannot hold the radiation that the young shock has stored and is still
+  releasing, so this run overshoots L. That is a limit of the steady-state
+  model, not a parameter to tune.
+- **Thermal emission at fixed T (`in_lumg_thermal`).** It thermalises J at
+  τ_es = 10 (T_rad/T_e 1.05 against 0.55-0.75 with the lumg source). He II 4686
+  and C III 4650 then come out at the 1998S level (1.49 and 1.38 against 1.41
+  and 1.36), but the model emits 1.55e44 erg/s, 20 times CMFGEN's, and drifts
+  by 6-30% per iteration.
+
+  T_e comes from the input structure in all these runs (`in_tesolve = f`), at
+  18 kK at τ_es = 2/3. The 2 d continuum is too red (B/V 1.70 against 1.97)
+  because J stays below B(T_e) there, not because T_e is low. The construction
+  that keeps L and lets T_e respond is the lumg source with `in_tesolve`, which
+  is the next run (with the te_balance fix of 8c0a8f3).
+
+The model atoms of csm-physics 9bfd7c2 (`atoms_co2`: C II, N III and Fe II with
+the converter fix) raise λ4650 from 1.08 to 1.23 and He II 4686 from 1.14 to
+1.32 at 2 d. The continuum is unchanged (B/V 1.49). Both runs are unconverged,
+with a median change of about 0.3.
+
+**The T_e solve and the 2 d analog (`Runs/iin_day20/D16A02D`).**
+
+- **T_e solve on model A's CSM (e2S).** lumg with `in_tesolve` and `atoms_co2`,
+  at L 7.6e42 and 8 iterations. L is conserved to 0.5%.
+  - T_e at τ_es = 2/3 relaxes from 18.0 to 15.0 kK, and T_rad is 9.6 kK.
+  - The continuum gets redder, not bluer: B/V 1.47, against 1.56 with T_e held
+    fixed at the same L.
+  - The reason is geometric. 92% of the lumg power is deposited at τ_es 7–18,
+    in the shock region. Model A's slow CSM (w = 4πr²ρ = 6.3e17 g/cm, about
+    0.1 Msun/yr at 100 km/s, τ_es 7.1) puts τ_es = 2/3 at 1.95e15 cm. At that
+    radius L = 7.6e42 gives T_eff = 7.3 kK. A scattering photosphere's colour
+    temperature is about 1.4 T_eff, near 10 kK, and B/V 1.47 is the colour of
+    a 10 kK blackbody.
+  - Hα is 4.8 of the continuum.
+- **The 2 d analog.** 1998S's photosphere is ≲ 1e15 cm in the first week
+  (Chugai 2001; Fassia et al. 2000). Chugai 2001 gives τ_T ≈ 0.2–0.3 outside
+  1e15 cm (w ~ 1e16 g/cm), and Shivvers et al. 2015 give Mdot ≈ 6e-3 Msun/yr.
+  So the 2 d analog scales the slow-CSM density by 0.1 (τ_es 0.7, w 6.3e16
+  g/cm), between those values, and takes L_bol = 5e43 from Fassia et al. 2000.
+  This is part of the analog's definition, not a fit.
+  - τ_es = 2/3 moves to 1.13e15 cm, and T_rad there to 15.3 kK.
+  - Hα drops to 1.46 (1998S 1.92).
+  - C III 4650 and He II 4686 are 1.51 and 1.21 (1998S 1.36 and 1.41).
+  - B/V is 1.66 (1998S 1.97). It is unconverged: the median change is 1.55
+    after 16 iterations from a cold start, and B/V was 1.79 at iteration 8.
+  - At the photosphere T_rad/T_e is 0.5. A 1998S-like continuum of 22–24 kK
+    would need the photosphere nearer 5e14 cm (Chugai 2001).
+  - At 2 d the 6800–6900 Å "R" window is dominated by the electron-scattering
+    wing of Hα, so R/V there is not a continuum colour.
+
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
 CMFGEN models computed for this comparison (CMFGEN 2023 with the 21jun23

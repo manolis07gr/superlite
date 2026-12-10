@@ -258,3 +258,36 @@ against 1.298, He I 3889 1.166 against 1.164), so the pairs are relative
 tests. The formal integral does not depend on the number of MPI ranks (the same
 masked run on 1 and 3 ranks is bit-identical).
 
+
+## Time evolution: 2 d, 20 d, 40 d against SN 1998S
+
+The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D: model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
+
+| epoch | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
+|---|---|---|---|---|---|---|
+| **model 2 d analog (D16A02D)** | 1.662 | 0.558* | 1.505 | 1.209 | 0.987 | 1.464 |
+| model 2 d, model A's CSM (D16A02H, L_bol 2.75e43) | 1.702 | 0.498 | 1.099 | 1.149 | 1.082 | 2.635 |
+| SN 1998S +5 d | 1.970 | 0.382 | 1.363 | 1.408 | 1.040 | 1.915 |
+| CMFGEN 2 d | – | – | – | – | – | 1.210 |
+| model 20 d (this run) | 1.534 | 0.499 | 1.096 | 1.090 | 1.009 | 1.298 |
+| SN 1998S +20 d | 1.854 | 0.377 | 1.043 | 1.041 | 1.038 | 1.097 |
+| CMFGEN 20 d | – | – | 0.997 | 1.003 | 1.022 | 1.051 |
+| model 40 d (L_bol 1.24e43) | 1.336 | 0.613 | 1.019 | 1.036 | 0.997 | 1.098 |
+| SN 1998S +31 d (latest) | 1.442 | 0.538 | 1.040 | 1.044 | 1.026 | 1.122 |
+
+The model gets the direction of every trend right:
+- the continuum reddens (B/V falls and R/V rises), mostly between 20 and 40 d;
+- C III 4650 and He II 4686 fade to 1.02–1.04;
+- Hα weakens monotonically.
+
+At 40 d every line is within about 0.03 of 1998S +31 d. The continuum there is 7% too red in B/V and 14% high in R/V.
+
+At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too strong (2.6–4.8 depending on L). With the slow CSM at 0.1 of model A's density (D16A02D), the photosphere moves to 1.13e15 cm. Hα drops to 1.46 against 1.92. C III and He II reach 1998S strength, within 0.2. The continuum is still too red: B/V is 1.66 against 1.97.
+
+\* R/V at 2 d is not a continuum colour: the 6800–6900 Å window is in the electron-scattering wing of Hα, in the model and in 1998S alike.
+
+**Caveats.**
+- The 40 d model is not converged. After 16 iterations the median NLTE undamped change is 0.25, against a tolerance of 0.02. A continuation run is planned, and this row will be restated once it finishes.
+- No 1998S spectrum exists at 40 d. The nearest is +31 d.
+- The 2 d analog is not converged. After 16 iterations from a cold start the median NLTE change is 1.55, and B/V moved from 1.79 at iteration 8 to 1.66 at iteration 16.
+- D16A02H's emergent L is 3.5 times CMFGEN's 7.6e42. That run is steady-state, so it cannot follow the declining shock luminosity.
