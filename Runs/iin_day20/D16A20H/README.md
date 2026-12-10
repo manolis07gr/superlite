@@ -265,7 +265,7 @@ The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. Th
 
 | epoch | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
 |---|---|---|---|---|---|---|
-| **model 2 d analog (D16A02D)** | 1.662 | 0.558* | 1.505 | 1.209 | 0.987 | 1.464 |
+| **model 2 d analog (D16A02D), unconverged** | 1.66–1.79 | 0.53–0.56* | 1.51–1.54 | 1.21–1.25 | 0.97–0.99 | 1.46–1.50 |
 | model 2 d, model A's CSM (D16A02H, L_bol 2.75e43) | 1.702 | 0.498 | 1.099 | 1.149 | 1.082 | 2.635 |
 | SN 1998S +5 d | 1.970 | 0.382 | 1.363 | 1.408 | 1.040 | 1.915 |
 | CMFGEN 2 d | – | – | – | – | – | 1.210 |
@@ -282,7 +282,7 @@ The model gets the direction of every trend right:
 
 At 40 d every line is within about 0.03 of 1998S +31 d. The continuum there is 7% too red in B/V and 14% high in R/V.
 
-At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too strong (2.6–4.8 depending on L). With the slow CSM at 0.1 of model A's density (D16A02D), the photosphere moves to 1.13e15 cm. Hα drops to 1.46 against 1.92. C III and He II reach 1998S strength, within 0.2. The continuum is still too red: B/V is 1.66 against 1.97.
+At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too strong (2.6–4.8 depending on L). With the slow CSM at 0.1 of model A's density (D16A02D), the photosphere moves to 1.13e15 cm. Hα drops to 1.46 against 1.92. C III and He II reach 1998S strength, within 0.2. The continuum is still too red: B/V is 1.66–1.79 (iterations 16 and 8, unconverged) against 1.97.
 
 \* R/V at 2 d is not a continuum colour: the 6800–6900 Å window is in the electron-scattering wing of Hα, in the model and in 1998S alike.
 
