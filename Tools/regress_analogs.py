@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Regression record for the interaction-SN analogs.
+
+Each analog's emergent spectrum (output.fi_spectrum, or a CMFGEN-style two-column
+file) is reduced to a few numbers:
+  - band ratios: mean L_lambda in 3700-4500, 4500-5300, 6200-7000, 7000-8000 and
+    8000-9000 A over the mean in 5300-5900 A (the normalization used for the
+    observation comparisons in the Runs/ READMEs);
+  - L(3500-10000 A);
+  - EW and peak/continuum of the class's diagnostic lines (+-W around the line,
+    linear continuum from the windows at -(W+60)..-(W+20) and +(W+20)..+(W+60)).
+    The sign convention is emission positive.
+
+  record NAME SPEC [--lines SET] [--note TEXT]   store NAME's metrics (overwrites)
+  check  NAME SPEC [--btol 0.03] [--ewtol 0.15]  compare SPEC with the record
+  show   [NAME]                                  print the record
+
+A code change goes in only if every analog's FI-only spectrum on its saved
+state passes check.  The tolerances cover Monte Carlo noise: two runs from the
+same state agree to <= 2 % in the bands (D16A20H runH4/runH5).
+"""
+import argparse, json, os, sys
+import numpy as np
+
+REC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'regress', 'analogs.json')
+BANDS = [(3700, 4500), (4500, 5300), (6200, 7000), (7000, 8000), (8000, 9000)]
+NORM = (5300, 5900)
+LINESETS = {
+    'iin': [('Ha', 6563, 60), ('Hb', 4861, 50), ('HeI5876', 5876, 40),
+            ('HeII4686', 4686, 30), ('CIII4650', 4650, 20)],
+    'icn': [('CIII4650', 4650, 60), ('CIII5696', 5696, 60), ('CIV5801', 5801, 60),
+            ('CII6580', 6580, 60), ('OI7774', 7774, 60), ('OI8446', 8446, 60)],
+    'ibn': [('HeI5876', 5876, 60), ('HeI6678', 6678, 60), ('HeI7065', 7065, 60),
+            ('HeII4686', 4686, 40), ('CaII8500', 8580, 120)],
+}
+
+
+def load(path):
+    d = np.loadtxt(path, comments='#')
+    l, f = d[:, 0], d[:, 1]
+    o = np.argsort(l)
+    return l[o], f[o]
+
+
+def meas(l, f, lc, w):
+    def win(a, b):
+        return (l > lc + a) & (l < lc + b)
+    c1, c2 = (-(w + 60), -(w + 20)), (w + 20, w + 60)
+    fl, fr = np.median(f[win(*c1)]), np.median(f[win(*c2)])
+    xl, xr = lc + np.mean(c1), lc + np.mean(c2)
+    m = win(-w, w)
+    cont = fl + (fr - fl) * (l[m] - xl) / (xr - xl)
+    r = f[m] / cont
+    return float(np.trapezoid(r - 1, l[m])), float(r.max())
+
+
+def metrics(path, lineset):
+    l, f = load(path)
+    def mean(a, b):
+        q = (l > a) & (l < b)
+        return float(np.trapezoid(f[q], l[q]) / (l[q][-1] - l[q][0]))
+    n = mean(*NORM)
+    q = (l > 3500) & (l < 10000)
+    out = {'bands': {'%d-%d' % b: round(mean(*b) / n, 4) for b in BANDS},
+           'L_3500_10000': float('%.4e' % np.trapezoid(f[q], l[q])),
+           'lines': {}}
+    for nm, lc, w in LINESETS[lineset]:
+        ew, pk = meas(l, f, lc, w)
+        out['lines'][nm] = {'ew': round(ew, 2), 'peak': round(pk, 3)}
+    return out
+
+
+def rd():
+    return json.load(open(REC)) if os.path.exists(REC) else {}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('cmd', choices=['record', 'check', 'show'])
+    p.add_argument('name', nargs='?')
+    p.add_argument('spec', nargs='?')
+    p.add_argument('--lines', default='iin', choices=sorted(LINESETS))
+    p.add_argument('--note', default='')
+    p.add_argument('--btol', type=float, default=0.03)
+    p.add_argument('--ewtol', type=float, default=0.15)
+    a = p.parse_args()
+    db = rd()
+    if a.cmd == 'show':
+        for k, v in db.items():
+            if a.name in (None, k):
+                print(k, json.dumps(v, indent=1))
+        return
+    if a.cmd == 'record':
+        m = metrics(a.spec, a.lines)
+        m.update(lineset=a.lines, note=a.note)
+        db[a.name] = m
+        os.makedirs(os.path.dirname(REC), exist_ok=True)
+        json.dump(db, open(REC, 'w'), indent=1, sort_keys=True)
+        print('recorded', a.name, json.dumps(m['bands']))
+        return
+    ref = db[a.name]
+    m = metrics(a.spec, ref['lineset'])
+    bad = []
+    for k, v in ref['bands'].items():
+        d = m['bands'][k] / v - 1
+        flag = abs(d) > a.btol
+        bad += [k] if flag else []
+        print('%-10s ref %.3f new %.3f %+6.1f%% %s' % (k, v, m['bands'][k], 100 * d, 'FAIL' if flag else ''))
+    d = m['L_3500_10000'] / ref['L_3500_10000'] - 1
+    flag = abs(d) > a.btol
+    bad += ['L'] if flag else []
+    print('%-10s ref %.3e new %.3e %+6.1f%% %s' % ('L', ref['L_3500_10000'], m['L_3500_10000'], 100 * d, 'FAIL' if flag else ''))
+    for k, v in ref['lines'].items():
+        e0, e1 = v['ew'], m['lines'][k]['ew']
+        flag = abs(e1 - e0) > a.ewtol * abs(e0) + 1.0
+        bad += [k] if flag else []
+        print('%-10s EW ref %7.2f new %7.2f  peak %.3f -> %.3f %s' % (k, e0, e1, v['peak'], m['lines'][k]['peak'], 'FAIL' if flag else ''))
+    print('PASS' if not bad else 'FAIL: ' + ', '.join(bad))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

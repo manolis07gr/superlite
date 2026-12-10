@@ -109,7 +109,7 @@ macro-atom are `nltextrmod.f90`; `GAS/nlteh_gas_update.f90` is
 | `in_nltex_jbwin` (km/s, experimental; 0: off) | Incident intensity of the Sobolev lines from the flights in a window next to each line on the side its photons drift in from (to the blue of the line for a flight whose comoving wavelength grows), `in_nltex_jbwin` wide or up to the next line with a Sobolev depth ≥ 0.1: the path-length estimator of J_ν there, where it has at least 30 effective samples (the square of the sum of the contributions over the sum of their squares), before the resonance estimator. A drift across the window adds e c/(ν\|Q\|), as a resonance crossing; where electrons scatter a photon many times while it drifts through the window (a slow, electron-scattering CSM) every flight in the window adds to the estimate, and unlike the group J without the line's own photons it counts the photons of the line that drift back into it (scattered by electrons to the incident side, or emitted in a flow whose projected velocity gradient changes sign along their path). Aimed at the decelerating CSM of A7, where the resonance estimator of Hα is starved and the line falls back to the J of its group: on the held populations of `s10_A7p` with 2¹⁸ packets (one iteration, `s10_A7z300`, window 300 km/s) the resonance estimator has a median of 6 crossings per CSM cell (at most 14), the window 15–84 effective samples (median 42), at least 30 in 43 of the 53 CSM cells, where it gives J/B of Hα 0.15–0.60 (median 0.41) against the group J's 0.06–0.59 (median 0.31). (With 2¹⁶ packets, as the A7 runs from `s10_A7c` on had through `in_niter_early`, it had 2–19 samples and was never used.) | `nltextrmod.f90` (`nxt_window_tally`, `nxt_tally_finish`), `particle_advance.f90` |
 | (with the atoms) | Core-shell X-ray absorption of the NLTE ions (Verner & Yakovlev 1995; the model atoms describe the valence shell), absorbed into fast photoelectrons. | `bfxsmod.f`, `GAS/physical_opacity_nlte.f` |
 | `in_rayleigh` (with `in_bbsobolev`) | Rayleigh scattering by H I in the ground state, in the scattering opacity, as CMFGEN's `INC_RAY`. `'lyman'`: the Kramers–Heisenberg amplitude A(x) = Σ_n f_n x²/(x_n² − x²) + ∫ (df/dx′) x²/(x′² − x²) dx′ (x = ν/ν₁) over the Lyman resonances (hydrogenic f_n, n = 2–200) and the 1s continuum (the exact hydrogenic cross-section), σ = σ_T A² (Nussbaumer, Schmid & Vogel 1989; Lee & Kim 2004). Next to a resonance (n ≤ 4) it is capped at 10⁴ f_n² σ_T, as CMFGEN's `RAYLEIGH_SCAT`: 1732 σ_T within ≈ 1500 km/s of Lyα, where the lines carry their cores. Above the Lyman limit it is σ_T (1 + 1.66/√x) (Gavrila 1967), and far from the resonances Rayleigh's 1.265 σ_T x⁴. Group means over the sub-groups; coherent in the comoving frame. `'kurucz'` (default): Kurucz's (1970) fit, capped at Lyα, without the Lorentz wings of the Lyman lines (the earlier treatment). `'lymes'` (benchmark; needs `in_thm_thermal`): as `'lyman'`, but redistributed by the thermal electrons, as CMFGEN's incoherent scattering (`COH_ES = F`) treats it. `'none'`: off. In the IIn wind the Lyα wing gives the H I scattering a depth of 25–40 near Lyα above the photosphere (12 at 6×10¹⁵ cm), against 0.1–3.5 for the electrons. On CMFGEN's own populations it takes SuperLite's J at 1210–1220 Å from 7.0, 5.0, 2.4 and 1.5 times CMFGEN's to 1.6, 1.2, 1.05 and 0.86 times at 1.10, 1.13, 1.65 and 3.6×10¹⁵ cm (§4.4). `test_rayleigh`. | `rayleighmod.f90`, `GAS/physical_opacity_nlte.f`, `TRANSPORT1/transport11.f90` |
-| `in_tesolve` | Thermal balance with all NLTE elements: photoionization heating, recombination and collisional cooling from the model atoms, charge exchange, the LTE opacities of the remaining elements, Compton, deposition; every element re-solved at the first trial T, then those with at least 1 % of the heating and cooling terms (a held population gives the wrong T dependence of radiatively pumped levels). | `tebalmod.f90`, `GAS/te_update.f90` |
+| `in_tesolve` | Thermal balance with all NLTE elements: photoionization heating, recombination and collisional cooling from the model atoms, charge exchange, the LTE opacities of the remaining elements, Compton, deposition; every element re-solved at the first trial T, then those whose terms, with their gross collisional exchange, are at least 1 % of the non-collisional terms (a held population gives the wrong T dependence of radiatively pumped levels, and an element held in collisional balance pins the root at the old T: §4.10). | `tebalmod.f90`, `GAS/te_update.f90` |
 | `in_niter_early`, `in_src_n2s_early` | Fewer source packets in the first iterations, while the gas state converges. | `superlite.f90` |
 | `in_xray_table`, `in_xray_ff1/2`, `in_xray_t1/2`, `in_xray_v1/2`, `in_xray_smooth` | X-ray emission of shocks embedded in a wind as CMFGEN's `INC_XRAYS`, for winds and CMFGEN benchmarks. Up to two components, with filling factor f_k, shock temperature T_k and onset velocity V_k, emit η_ν = Σ_k e^{−V_k/v} f_k² Λ_ν(T_k) n_e,X N_atom. Λ_ν comes from CMFGEN's plasma table (`RS_XRAY_FLUXES` format; APEC spectra in `atomic/misc/gal_xray_hr.dat`, linear in log T). n_e,X counts H and He as fully ionized and 6 electrons per heavier atom; the densities are those of the smooth wind (`X_SM_WIND`). The power is mechanical, added to the injected energy and not to the thermal pool. The emission per group (`xs_group_emis`) is part of the emissivity of the source functions (`grd_emnbf`): the source function of the groups in local detailed balance and of the DDMC spectra, and the emissivity of the formal integral, as CMFGEN's source function holds its X-ray emissivity. In a group thick enough for local detailed balance the X-ray photons are absorbed near where they are emitted, so the photoionizations there take them only through S: without it the rates had J = S of the gas alone, and the X-ray-irradiated H/He wind kept the He ionization of the wind without X-rays (§4.4). | `xraysrcmod.f90`, `SOURCE/sourceenergy.f90`, `SOURCE/interior_source.f90`, `superlite.f90` (`xray_emnbf`) |
 | `fcl` column of `input.str` | Microclumping as in CMFGEN (Hillier & Miller 1999): the gas sits in clumps filling a fraction f of each cell's volume, with empty space between them. The gas state (EOS, NLTE populations, n_e, thermal balance, opacities and emissivities per unit volume) is that of the clump density ρ/f. The transport takes the volume means, f times these. Sobolev depths are computed with the volume-mean opacity, f K/Q, both in the statistical equilibrium and in the expansion opacity of the LTE lines, so saturated lines are not diluted. Processes ∝ ρ² (recombination, free-free, collisional cooling) are therefore enhanced by 1/f at fixed mean density, and electron scattering is not. Clumped CMFGEN models convert with `Tools/cmfgen_model.py` (RVTJ holds the clump density); clumpy CSM. | `inputstrmod.f`, `GAS/`, `nltextrmod.f90`, `superlite.f90` (`clump_scale`) |
@@ -172,7 +172,7 @@ for H, He and the abundant metals), charge exchange, core-shell X-ray opacity.
 **Next — physics needed for reliable line strengths across regimes**
 1. ~~He I / He II macro-atoms~~ (stage 3).
 2. ~~Ionization of the other elements beyond LTE~~ (stage 3).
-2b. ~~Super-levels (CMFGEN's F_TO_S)~~ (stage 3); ~~low-temperature dielectronic recombination~~ (CMFGEN's `die_data` as cross-section resonances); high-temperature (Burgess) dielectronic recombination at T ≳ 5×10⁴ K for the ions without such data, and explicit autoionizing levels (CMFGEN's `auto_data`); ~~non-thermal ionization and excitation of the metals (Spencer–Fano)~~ (`in_nt_sf`).
+2b. ~~Super-levels (CMFGEN's F_TO_S)~~ (stage 3); ~~low-temperature dielectronic recombination~~ (CMFGEN's `die_data` as cross-section resonances); high-temperature (Burgess) dielectronic recombination at T ≳ 5×10⁴ K for the ions without such data, and explicit autoionizing levels (CMFGEN's `auto_data`). Known limitation: CMFGEN has no `die_data` for C II, whose low-T DR runs through the 2s2p(³P°)nl autoionizing terms above the limit (`auto_data`, 14 terms), so the C II atom misses it. The atom's Milne α(C III→C II) is 5.3e-12 at 7 kK and 3.9e-12 at 10 kK, against Badnell's (2023 fits) RR + DR 8.3e-12 and 6.8e-12: 60–65 % of the total, ~60 % of the DR missing. O I is covered: 4.2e-13 against 4.3e-13 at 7 kK, the DR being in its OP cross-sections. The candidate fix (physics audit) is those terms or Badnell's DR as a recombination channel into the stabilized levels (Runs/iin_day20/D22U12S/README.md); ~~non-thermal ionization and excitation of the metals (Spencer–Fano)~~ (`in_nt_sf`).
 3. ~~Time-dependent ionization~~ (`in_nltex_prev`: statistical equilibrium and release of the ionization energy over model sequences; the time-dependent thermal energy of the gas comes with the hydro L(r) of the `lumg` source).
 4. ~~Non-thermal deposition of ⁵⁶Co γ-rays (Kozma & Fransson 1992)~~: `Tools/gamma_deposition.py` (Monte Carlo γ-ray transport with Compton scattering and photoabsorption, or gray absorption) gives the deposition of a homologous model for the `lumg` source, and `in_nt_lumg` routes it through the Spencer–Fano channels (`in_nt_sf`); §4.5.
 5. Shock structure: adiabatic vs radiative from the cooling time; ~~cooling-function spectra (line cooling at 10⁵–10⁷ K) instead of bremsstrahlung shapes~~ (CIE spectra, `in_shock_cie`; non-equilibrium ionization behind the shock still missing); T_e ≠ T_i behind fast shocks.
@@ -623,6 +623,77 @@ to 1.46), the Lyα escape (Sobolev β ≈ 10⁻³ against a static escape of ≈
 τ₀ = 0.8-1.9×10³: a static treatment traps more), a weak Balmer continuum (the CSM's J is
 1.6-2.8 times the diluted emergent continuum). Settling it needs CMFGEN's populations of
 the CSM of model A.
+
+
+Time evolution of the twin of model A (`Runs/iin_day20/D16A02H`, `D16A20H`,
+`D16A40H`). These are the structures of Dessart et al. 2016 Figs. 3-4 at 2, 20 and
+40 d, with the hybrid lumg source and T held fixed. The table of peak/continuum
+values against SN 1998S at +5, +20 and +31 d is in the D16A20H README.
+
+- **Direction.** Every trend has the right sign: the continuum reddens, mostly
+  between 20 and 40 d, C III 4650 and He II 4686 fade, and Hα falls.
+- **40 d.** Every line is within 0.03 of 1998S +31 d. This run is not converged
+  (median NLTE change 0.25 after 16 iterations).
+
+Three points about the 2 d epoch:
+
+- **Inner cut.** At 2 d the 14 innermost cells of the structure are cut. The
+  inner boundary is then at τ_es = 364, still deep in the diffusion regime.
+- **L_bol.** The hybrid source must be normalised to the luminosity that
+  crosses the CSM. With CMFGEN's emergent 7.6e42 the optical continuum is too
+  faint against the lines (Hα 4.1 of the continuum), and with 1.9e42 it is
+  fainter still (Hα 5.4). With 2.75e43 (D16A02H; emergent L 3.5 times CMFGEN's)
+  Hα falls to 2.6 against 1998S's 1.9 and CMFGEN's 1.2. So Hα/continuum is set
+  by the continuum, not by the line, which changes little. A steady state
+  cannot hold the radiation that the young shock has stored and is still
+  releasing, so this run overshoots L. That is a limit of the steady-state
+  model, not a parameter to tune.
+- **Thermal emission at fixed T (`in_lumg_thermal`).** It thermalises J at
+  τ_es = 10 (T_rad/T_e 1.05 against 0.55-0.75 with the lumg source). He II 4686
+  and C III 4650 then come out at the 1998S level (1.49 and 1.38 against 1.41
+  and 1.36), but the model emits 1.55e44 erg/s, 20 times CMFGEN's, and drifts
+  by 6-30% per iteration.
+
+  T_e comes from the input structure in all these runs (`in_tesolve = f`), at
+  18 kK at τ_es = 2/3. The 2 d continuum is too red (B/V 1.70 against 1.97)
+  because J stays below B(T_e) there, not because T_e is low. The construction
+  that keeps L and lets T_e respond is the lumg source with `in_tesolve`, which
+  is the next run (with the te_balance fix of 8c0a8f3).
+
+The model atoms of csm-physics 9bfd7c2 (`atoms_co2`: C II, N III and Fe II with
+the converter fix) raise λ4650 from 1.08 to 1.23 and He II 4686 from 1.14 to
+1.32 at 2 d. The continuum is unchanged (B/V 1.49). Both runs are unconverged,
+with a median change of about 0.3.
+
+**The T_e solve and the 2 d analog (`Runs/iin_day20/D16A02D`).**
+
+- **T_e solve on model A's CSM (e2S).** lumg with `in_tesolve` and `atoms_co2`,
+  at L 7.6e42 and 8 iterations. L is conserved to 0.5%.
+  - T_e at τ_es = 2/3 relaxes from 18.0 to 15.0 kK, and T_rad is 9.6 kK.
+  - The continuum gets redder, not bluer: B/V 1.47, against 1.56 with T_e held
+    fixed at the same L.
+  - The reason is geometric. 92% of the lumg power is deposited at τ_es 7–18,
+    in the shock region. Model A's slow CSM (w = 4πr²ρ = 6.3e17 g/cm, about
+    0.1 Msun/yr at 100 km/s, τ_es 7.1) puts τ_es = 2/3 at 1.95e15 cm. At that
+    radius L = 7.6e42 gives T_eff = 7.3 kK. A scattering photosphere's colour
+    temperature is about 1.4 T_eff, near 10 kK, and B/V 1.47 is the colour of
+    a 10 kK blackbody.
+  - Hα is 4.8 of the continuum.
+- **The 2 d analog.** 1998S's photosphere is ≲ 1e15 cm in the first week
+  (Chugai 2001; Fassia et al. 2000). Chugai 2001 gives τ_T ≈ 0.2–0.3 outside
+  1e15 cm (w ~ 1e16 g/cm), and Shivvers et al. 2015 give Mdot ≈ 6e-3 Msun/yr.
+  So the 2 d analog scales the slow-CSM density by 0.1 (τ_es 0.7, w 6.3e16
+  g/cm), between those values, and takes L_bol = 5e43 from Fassia et al. 2000.
+  This is part of the analog's definition, not a fit.
+  - τ_es = 2/3 moves to 1.13e15 cm, and T_rad there to 15.3 kK.
+  - Hα drops to 1.46 (1998S 1.92).
+  - C III 4650 and He II 4686 are 1.51 and 1.21 (1998S 1.36 and 1.41).
+  - B/V is 1.66 (1998S 1.97). It is unconverged: the median change is 1.55
+    after 16 iterations from a cold start, and B/V was 1.79 at iteration 8.
+  - At the photosphere T_rad/T_e is 0.5. A 1998S-like continuum of 22–24 kK
+    would need the photosphere nearer 5e14 cm (Chugai 2001).
+  - At 2 d the 6800–6900 Å "R" window is dominated by the electron-scattering
+    wing of Hα, so R/V there is not a continuum colour.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
@@ -2289,6 +2360,22 @@ from 3500 to 9500 Å closer to CMFGEN or unchanged (4000–4500 Å 0.69 → 0.79
 D22SCoNi the old code held 7–10 elements per cell, but the roots move only +0.2 to +3 % (heating
 dominates there). The IIn model D16A20H holds its temperatures fixed (`in_tesolve = f`) and is
 unaffected.
+
+Test: `Tests/unit/test_tebal.f90` case 4 (with He atoms), a dense He-rich cell (He/H = 30, n_H = 1e13) in a
+dilute 5e4 K field from 1e4 K: the full balance (every element re-solved) has one root, at 34 kK. With
+the net-term selection hydrogen was held and `te_balance` returned 13.0 kK, where the full balance is off
+by 98 % of its terms (the test fails); now 34.2 kK, 0.4 % (passes). Cost: one T update re-solves nearly
+every element (held: Na, and Ca in some cells); 645 s against 628 s for two iterations of D22SCoNi and
+413 against 387 s per Icn iteration (+5–7 %), so the selection stays (a full re-solve would cost about
+the same). The luminosity is unchanged: L_out/L_bol 0.993 (Ibn) and 0.990 (Icn) with either code.
+
+Affected before the fix: every run with `in_tesolve = t`, i.e. all the Ibn and Icn twins (D22S…,
+D22U…, IBN…, ICN; §4.9 and the D22* READMEs, including the early-epoch E06 series), the IIn models A4,
+A7, C14, C14H (§4.3 and the iin_day20 README), the CMFGEN wind benchmark with T from the thermal
+balance (`cmf_hhe_teS`, §4.4) and StaNdaRT toy01 (§4.5). The size of the error depends on how far
+the held elements were from collisional balance at the cell's T: large in the dense, weakly heated
+Icn shell (~1000 K), small in the Ibn twin (roots +0.2 to +3 %). Runs with `in_tesolve = f` (D16A20*,
+D22SCrT, D22UCMF, D22UT9/10, ζ Pup with fixed T) are unaffected.
 
 The O II → O III ionization that is 5–8 times CMFGEN's at this state is the non-thermal ionization (76–82 %
 of it in the shell), which that CMFGEN run did not include; photoionization and recombination agree
