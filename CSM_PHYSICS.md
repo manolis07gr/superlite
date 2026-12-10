@@ -2334,6 +2334,57 @@ on from C, with the populations re-solved).
   non-convergence of the shell. They come from where SuperLite's iteration settles: the
   shell T for the far UV, and the Fe II pseudo-continuum.
 
+- **The formal integral's luminosity deficit is in the rates' J (Dec 2026, F4Tb2 to FJ4).**
+  - At F4Tb2's state the formal integral (FI, 12 e.s. passes) emits 0.815 of the
+    injected luminosity, while the Monte Carlo (MC) emits 0.95 of CMFGEN's total.
+  - A per-cell tally of the FI's own J closes on its luminosity to 1e-4. It finds the
+    missing 0.555e42 erg/s in the line channel of cells 26–32 and 33–40. There, the
+    populations solved with the MC J cannot re-emit the 2000–3000 Å light that the
+    overlapping Mg II/Fe II forest reabsorbs: about 3400–4800 lines with τ > 1 per cell,
+    3–4 per 100 km/s.
+  - Switching off the rates' escape channels changes nothing: FI/injected is 0.808–0.815
+    with `dopes` and `cdest` on or off.
+  - The inner boundary (`IN_INNERBC = refl`, zero net flux) adds a spurious core term of
+    +0.131e42 (0.057 of injected) to the FI. A reflecting FI boundary is still to do.
+- **Test (A): the FI's J for 1500–4000 Å in the rates (diagnostic build only, not in the
+  repository).** `in_nltex_fij` already feeds the FI J for 5–912 Å. A second band,
+  1500–4000 Å at 60 km/s with 3 e.s. passes (21 min per iteration), replaces the group J
+  and each line's incident J there.
+  - Results over 2 + 3 + 3 + 3 iterations from F4Tb2:
+
+    | Run | FI/injected | FI/MC | cool/heat | NLTE median |
+    |---|---|---|---|---|
+    | F4Tb2 | 0.815 | 0.856 | 1.033 | 0.030 |
+    | FJ1 | 0.833 | | | |
+    | FJ2 | 0.878 | | | |
+    | FJ3 | 0.913 | | | |
+    | FJ4 | 0.942 | 0.985 | 0.975 | 0.058 |
+
+  - FJ4 is still moving: +0.029 in its last round.
+  - T_e rises 200–260 K in cells 26–32 and 510 K in cell 34.
+  - Against CMFGEN, FI 1000–1500, 1500–2000, 2000–3000 and 3000–4000 Å move from
+    0.65, 0.70, 0.65, 0.67 to 0.73, 0.99, 0.73, 0.82. The optical bands move from
+    0.86–0.87 to 0.96–1.04.
+  - The MC's own UV rises too: 1500–2000 Å from 0.75 to 0.95.
+  - The Mg II/Fe II band (2000–3000 Å) stays the largest gap.
+- **The regression record (`ibn_F4Tb2`) fails, but every FI band rises in absolute terms,
+  toward CMFGEN.**
+  - L(3500–10000 Å) is +16.6%: 1.319 to 1.539e42, against CMFGEN's 1.584e42.
+  - 4500–5300 Å falls 7.8% and 7000–8000 Å falls 6.5% only relative to the normalization
+    band 5300–5900 Å, which rises 18%, to 1.08 of CMFGEN.
+  - In absolute FI/CMF, 4500–5300 Å goes 0.92 to 1.01 and 7000–8000 Å goes 0.82 to 0.91.
+  - The change is broadband. In 100 Å bins the bin-minimum ratio FJ4/F4Tb2 tracks the
+    bin-mean ratio, so it is a pseudo-continuum change, not a few lines. It is largest at
+    5500–6100, 6800–7000 and 8000–8300 Å (+20–40%) and smallest under the strong lines.
+  - MC last emission changes from bound-free He and thermal emission to Fe lines (+3e40
+    erg/s at 7000–10000 Å). The rise is therefore Fe II pseudo-continuum, not the
+    Paschen/free-free shape of the warmer gas.
+  - Ca II 8460–8700 Å over the normalization band goes 0.509 to 0.457, against CMFGEN's
+    0.421. The tool's equivalent width falls from 81 to 46 Å. CMFGEN's own value (4.2 Å)
+    is not comparable: its continuum windows fall on blends.
+  - He II 4686 rises from 15.3 to 18.8 Å, against CMFGEN's 12.5 Å. The line flux grows
+    32% while the local continuum grows 7%.
+
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
 (`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
