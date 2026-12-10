@@ -458,5 +458,20 @@ code's models, not other physics.
 E06u continues E06t for 6 iterations: every band moves by at most 0.07
 (2021csp +14 d: 0.95 1.03 0.97 0.97 1.03; 2019hgp +9 d: 1.06 0.99 0.86 0.87
 0.69), so the spectrum is converged at band level, while the emission-weighted
-NLTE change stays at 0.49 (trace ions).  The early-epoch analog on the
-stratified structure (D22U12S with r x 0.6 and L 1.01e43, E07) follows.
+NLTE change stays at 0.49 (trace ions).  E07 puts the early epoch on the stratified structure (D22U12S with
+r x 0.6 and L 1.01e43, atoms_co2, cold start, 12 iterations):
+
+| epoch | E06u | E07 |
+|---|---|---|
+| 2019hgp +4 d  | 1.22 1.06 0.78 0.64 0.53 | 1.17 1.07 0.71 0.65 0.63 |
+| 2021csp +5 d  | 1.20 1.00 0.68 0.58 0.52 | 1.16 1.01 0.62 0.57 0.61 |
+| 2019hgp +9 d  | 1.06 0.99 0.86 0.87 0.69 | 1.02 1.00 0.78 0.85 0.81 |
+| 2021csp +14 d | 0.95 1.03 0.97 0.97 1.03 | 0.94 1.02 0.87 0.92 1.22 |
+
+Stratification fixes 8000-9000 at +4-9 d (O I 8446 and the Ca II
+triplet come out stronger, 0.52-0.69 -> 0.61-0.81) but brightens
+6200-7000 by about 0.07, so the stratified model does not beat the
+uniform one overall: 3700-5300 and 7000-8000 change by at most 0.05.  Its
+NLTE change is still 0.60 (median) after 12 iterations, so the 6200-7000
+shift is not final.  E06u remains the +9/+14 d analog; neither structure
+reaches the +4-5 d red continuum.
