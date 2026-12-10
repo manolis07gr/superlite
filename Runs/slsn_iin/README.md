@@ -115,8 +115,35 @@ Lines (`Tools/obs/sn2010jl_obs.py`, R = 1000, local linear continuum):
 - The H lines are too strong against CMFGEN (Hα EW 1.7×, Hβ 2.5×), and the Balmer decrement is too
   flat (1.8 against 2.6; SN 2010jl 3.6–4.0). He I 5876 is too weak (0.4×). The Hα EW is close to
   SN 2010jl's, but the line is too broad (1270 km/s).
-- Metal lines that CMFGEN's model cannot make: C III 4647–51 from the CSM just ahead of the CDS
-  (cells 52–60, 18–19 kK held; Sobolev τ ≈ 1) with He II 4686 (cell 52, τ 1.9), and Fe II / Ca II
-  structure at 5000–5500 and 7300 Å. SN 2010jl shows no 4650 feature at this epoch.
-- Not yet diagnosed: why H is stronger and He I weaker than in CMFGEN at the same held T (n = 2 and
-  the He I triplet populations in the CSM against LTE are the next check).
+- Metal lines that CMFGEN's model cannot make (H, He and Fe atoms only): a broad feature at
+  4600–4700 Å peaking at 4658 Å, the O II 4639–4676 multiplet from the dense shell (Sobolev τ 1–5 in
+  cell 46, 18 kK) with a little C III 4647–51; Fe II / Ca II structure at 5000–5500 and 7300 Å.
+  SN 2010jl shows no 4650 feature at this epoch. (A first reading called it C III; the C-free arm
+  below shows that carbon adds almost nothing to it.)
+
+Diagnosis (`Tools/nltex_departure.py` on the X30 state; the paper gives no CMFGEN populations):
+- He⁺/He = 0.95–1.00 through the CSM (cells 52–120); He²⁺ only next to the CDS (21 % in cell 48,
+  5 % in 52, 1 % in 56). H⁰/H 1e-7–2e-6. A weaker He I 5876 cannot come from too little He⁺.
+- He I triplets are overpopulated, not depleted: b(2³S) = 20–700, b(2³P°) = 10–50 in the CSM.
+- n = 2 of H: b₂ = 6–10 near the CDS, 40–200 at cells 76–92 (11–13 kK), b₂/b₁ ≈ 4–5 (J(Lyα) several
+  B(T_e)). τ(Lyα) in the CSM 1e2–5e3. The local Lyα source is the 26 kK shock cell (45 %).
+- Hα, Hβ and He I 5876 form mostly in cells 46–49 (dense shell and hot cells, 1800–4800 km/s); there
+  the local Hβ emission exceeds Hα's.
+- `in_nltex_jtrap` cannot cause this: its weight is 0.05 / 0.035 / 0.013 / 0.002 in cells 46–49.
+- Caveat on the reference: a local CMFGEN line run on the D16A20 structure (coordinator's machine)
+  matches SuperLite D16A20H in Hα (EW 8.9 vs 10.2 Å), while the published D16 figure has a weaker Hα.
+  The published model X spectra may likewise understate Hα; the He lines are the firmer test (there
+  He II 4686 was 11× too strong and He I 5876 in absorption in SuperLite).
+
+FI-only side arms on the X30 state (`in_fi_only`; the base arm reproduces chunk 6's L to 5 digits),
+checked with `Tools/regress_analogs.py` against `slsn_X30`:
+- C at 1e-8 by mass: PASS, every measure within 0.3 % (C II 7234 −1.3 %, the largest change 5 % at
+  7234.5 Å). Carbon is not behind any of the line differences with CMFGEN.
+- `in_fi_hotscale = f`: PASS, unchanged to 0.1 %. The hot-cell scaling of the formal integral does
+  nothing here, so it cannot cause the H and He line differences either.
+
+## Regression analog
+
+`slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
+`x30/c6/output.nltex_state` (with its `output.nltex_jmc`, `output.lumg_power`), inputs of X30/ with
+`in_fi_only = t`; atoms_co2.
