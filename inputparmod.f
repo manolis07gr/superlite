@@ -353,6 +353,10 @@ c-- injects (their injection / emissivity), continuum and lines, so that
 c-- the spectrum carries the energy of the Monte Carlo; f: their full
 c-- thermal emissivity at the fixed T)
       logical :: in_fi_hotscale = .false.
+c-- (lumg) allow in_L_bol to exceed the lum column's outer value by more
+c-- than 1 %: the excess is injected in the outermost cell.  Off, that is
+c-- a fatal input error (in_L_bol changed without rescaling the column).
+      logical :: in_lumg_outer = .false.
 c-- (with in_lumg_tkill: every other cell that is not thermalized emits in
 c-- the formal integral at most the power of its thermal pool in the Monte
 c-- Carlo, injection plus thermal absorption, continuum and lines)
@@ -557,6 +561,7 @@ c-- runtime parameter namelist
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
      & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
+     & in_lumg_outer,
      & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
@@ -750,6 +755,7 @@ c
       call insertr(in_fi_nesdv,in_r,ir)
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
+      call insertl(in_lumg_outer,in_l,il)
       call insertl(in_fi_escale,in_l,il)
       call insertr(in_fi_lcut,in_r,ir)
       call insertl(in_fi_lgrid,in_l,il)

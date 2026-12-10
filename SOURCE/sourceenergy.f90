@@ -46,9 +46,13 @@ subroutine sourceenergy
      if(grd_emit(grd_ncell) < 1d-4*in_L_bol) grd_emit(grd_ncell) = 0d0
 !-- (a larger difference is injected in the outermost cell: almost always an
 !-- in_L_bol that was changed without rescaling the lum column)
-     if(lmpi0 .and. grd_emit(grd_ncell) > 1d-2*in_L_bol) write(0,'(1x,a,f6.3,a)') &
-        'WARNING sourceenergy: a share', grd_emit(grd_ncell)/in_L_bol, &
-        ' of in_L_bol (above the lum column) is injected in the outermost cell'
+     if(grd_emit(grd_ncell) > 1d-2*in_L_bol) then
+        if(lmpi0) write(0,'(1x,a,f6.3,a)') &
+           'sourceenergy: a share', grd_emit(grd_ncell)/in_L_bol, &
+           ' of in_L_bol (above the lum column) goes into the outermost cell'
+        if(.not.in_lumg_outer) stop 'sourceenergy: in_L_bol exceeds the lum column'// &
+           ' (rescale the column, or set in_lumg_outer = t)'
+     endif
      tot_esurf = max(0d0, grd_lum(1))
      help = sum(grd_emit) + tot_esurf
      if(help<=0d0) stop 'sourceenergy: lumg source needs a lum column'
