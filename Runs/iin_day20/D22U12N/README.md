@@ -424,3 +424,12 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   C II 6580/7234 are thus about two orders of magnitude weaker in the twin than in CMFGEN's he12p0, where
   they dominate. CMFGEN at the U12T14 state gives C II populations only 2× higher. So the gap is the
   state, i.e. the model structure, not the C II physics.
+- `Tools/icn_lines.py` now measures each line within its own velocity extent (components ± 2150 km/s)
+  and also gives the equivalent width there; `--mask` gives a species' own EW from a masked spectrum.
+  Corrected table (EW [Å], emission > 0; CMFGEN / U12T14 / all fast e / +300 K):
+  4650 7.9/35.3/34.2/38.4, C III 5696 14.9/7.9/5.0/9.0, C IV 5801 3.9/9.7/7.8/8.7, "C II 6580"
+  82/52/55/51, "C II 7234" 166/32/29/35, O I 7774 86/62/63/60, O I 8446 87/43/46/43, 9234
+  195/61/68/49. Own EW of C II in U12T14 (C lines masked): 0.8 Å at 6580 and 0.8 Å at 7234. The
+  peaks within the own extent (CMFGEN / U12T14): 1.25/1.67, 1.33/1.20, 1.13/1.25, 2.25/1.81,
+  3.03/1.72, 2.46/1.68, 1.82/1.53, 2.71/1.64; the 7234 extent (7180–7288 Å) still reaches the
+  7287 Å feature, so its peak stays blended.
