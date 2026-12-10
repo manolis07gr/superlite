@@ -333,3 +333,27 @@ SN 2019hgp +22 d 1.08 / 0.88 / 1.21 / 1.28 / 1.41 (1.29 / 1.00 / 1.05 / 1.32 / 1
 1.44 / 1.02 / 1.09 / 0.95 / 0.93 (1.73 / 1.16 / 0.94 / 0.96 / 0.90); +4–9 d still 1.6–1.8 too faint in
 the blue (the early-epoch series). The remaining Icn gaps: C II 7234 and 6580, the 9234 feature, and the
 4650 Fe-group blend still 1.34 times CMFGEN's.
+
+### C II 7234/6580 and the 9234 feature at the U12T14 state (CMFGEN at the state, csm-icn)
+
+CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passes, every stage within
+1 %; one fixed-T lambda iteration):
+- C II level populations: CMFGEN's departure coefficients after its iteration are a uniform ~2 times
+  SuperLite's for every C II level (ground, 3s, 3p, 3d, 4p) in the line-forming cells: CMFGEN
+  recombines C III further at this state. The ratios that set the line source functions agree: 3d/3p
+  (7234) 1.71 / 1.67, 3p/3s (6580) 0.28 / 0.31. So the C II atom, rates and source functions are not
+  the 7234 gap.
+- Thermal balance: at SuperLite's T CMFGEN's heating exceeds its cooling by 9–32 % (depths 58–75;
+  collisional cooling 0.72–1.0 of SuperLite's), so CMFGEN's root would lie a few hundred K higher. With
+  U12g it cooled five times faster than the heating: the te_balance fix brought the two codes together.
+- Where 7234 forms (`Tools/nltex_line_cells.py`): optically thin (Sobolev τ ≈ 0.02), cells 29–38, the
+  3d population fed by C III recombination and collisions; the cooler shell lowered its escaping
+  emission from 8.7e38 (U12g) to 3.7e38 erg/s. Dessart+22's C II lines are all stronger (7234 2.98,
+  6580 2.22 against 1.57, 1.78), and CMFGEN at this state would make them weaker still (less C III).
+  Their he12p0 must hold more C III in the shell: a different converged state (EUV field, deposition),
+  not C II physics. The deposition profile of the twin against Dessart+22's is the next thing to check.
+- 9234: in U12T14 the feature is O I 9261–9263 and 9203 Å (1.4e41 erg/s) with Mg II 9213–9244 Å
+  (2.3e40); C II 9234 carries 4e36. Its gap (1.64 vs 2.68) goes with the other O I lines (7774 1.68 vs
+  2.00, 8446 1.50 vs 1.80).
+- The +22 d near-IR excess of the observations (8000–9000 Å obs/model 1.41 for U12T14, 1.54 for
+  CMFGEN he12p0): both models miss it alike, so it is the late-epoch model, not the physics.
