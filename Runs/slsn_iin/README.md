@@ -147,6 +147,48 @@ checked with `Tools/regress_analogs.py` against `slsn_X30`:
 - `in_fi_hotscale = f`: PASS, unchanged to 0.1 %. The hot-cell scaling of the formal integral does
   nothing here, so it cannot cause the H and He line differences either.
 
+## X30T results (variable T, 29.9 d)
+
+Three chunks of 6 iterations from X30's state (the second X30T start, with injection in cells 1–53 only).
+Not fully converged: the median population change fell from ~0.3 (chunks 1–2) to 0.17 at the end of
+chunk 3 (X30 reached 0.04–0.07). T still moves by under 0.5 % per iteration, and ~30 cells end each
+iteration at the statistical-equilibrium iteration limit. The numbers below are trends, not final values.
+
+T (kK, end of chunk 3, with X30's held value in brackets):
+- Inner ejecta: cells 20–25 at 21–22 (16–18).
+- Dense shell: cells 47–49 at 17.8 / 24.1 / 33.4 (18.0 / 26.0 / 38.7).
+- Shock cell 50: 59.6 (32.0). It carries 45 % of L_bol in 1.5e31 g, and without the 30 kK
+  thermal-emission cap it can only cool by free-free emission and lines. It levelled off after ~12
+  iterations.
+- Cells 51–52, just outside the shock: 29.0 / 26.0 (19.0 / 18.9), still rising 0.3–0.4 kK per iteration.
+- Outer CSM: 10.4 (8.2–9.8).
+
+Lines (`Tools/obs/sn2010jl_obs.py`), X30 → X30T (observed LRIS/DEIMOS):
+
+| Line | X30 → X30T | Observed |
+|---|---|---|
+| Hα EW (Å) | 200 → 231 | 154–185 |
+| Hα FWHM (km/s) | 1270 → 1500 | 520–1050 |
+| Hβ EW (Å) | 55 → 66 | 29–31 |
+| He I 5876 EW (Å) | 5.9 → 14.4 | 9–10; CMFGEN model X 14.4 |
+| Ca II 8542 EW (Å) | −1 → 15 | 1.5 |
+| **Hα/Hβ flux** | **1.79 → 1.82** | **3.6–4.1**; CMFGEN 2.6 |
+
+- **Variable T does not move the Balmer decrement.** The near-case-B ratio does not come from the
+  held T.
+- **He II 4686 more than doubles** (EW 4.3 → 11.0 Å in the regression measure). The hot shock cell
+  ionises its neighbours: He²⁺/He in cells 51–53 is 0.77 / 0.60 / 0.23 against 0.09 / 0.05 / 0.04 in
+  X30. This moves away from CMFGEN, as in D16A20, where SuperLite's 4686 is already 11× the local
+  CMFGEN EW.
+
+`regress_analogs.py check slsn_X30` on X30T fails, as expected for this experiment:
+- bands +3 to +6 % and −3 to −5 %;
+- L +14 %;
+- Hβ EW +24 %;
+- He II 4686 EW ×2.5.
+
+The T solve with a shock cell that keeps its power is therefore not a candidate default for IIn.
+
 ## Regression analog
 
 `slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
