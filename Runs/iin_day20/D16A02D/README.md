@@ -26,8 +26,9 @@ The analog parameters come from the literature, not from a fit to the spectrum.
   - lumg source with the T_e solve: in_tesolve = t, in_lumg_tkill = 0, with the te_balance fix (b36d25d).
   - Model atoms `atoms_co2` (`@ATOMS@`).
   - The run was 16 iterations from a cold start (in_nltex_init = 'none'), in chunks of 2 iterations each
-    warm-started from the previous one.
-  - `init/output.nltex_state.gz` is the state after iteration 16, for continuing it.
+    warm-started from the previous one, then 4 more (2 chunks) to iteration 20.
+  - `init/output.nltex_state.gz` is the state after iteration 20, for continuing it and for the
+    regression FI.
   - The spectrum is a separate formal-integral run on that state (in_fi_only, 3600–7000 Å, 20 km/s,
     12 e.s. passes, in_fi_hotscale = t).
 
@@ -37,7 +38,8 @@ Line columns are peak over continuum, and colours are continuum flux ratios (`To
 
 | run | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
 |---|---|---|---|---|---|---|
-| **this run, iteration 16** | 1.662 | 0.558 | 1.505 | 1.209 | 0.987 | 1.464 |
+| **this run, iteration 20** | 1.675 | 0.561 | 1.449 | 1.179 | 1.014 | 1.397 |
+| this run, iteration 16 | 1.662 | 0.558 | 1.505 | 1.209 | 0.987 | 1.464 |
 | this run, iteration 8 | 1.792 | 0.530 | 1.535 | 1.254 | 0.974 | 1.496 |
 | e2S: model A's CSM, L 7.6e42, same physics, it 8 | 1.470 | 0.571 | 1.539 | 1.791 | 1.135 | 4.796 |
 | D16A02H: model A's CSM, L 2.75e43, T_e fixed | 1.702 | 0.498 | 1.099 | 1.149 | 1.082 | 2.635 |
@@ -51,8 +53,17 @@ Line columns are peak over continuum, and colours are continuum flux ratios (`To
 - **B/V.** The continuum is bluer than with model A's CSM at either luminosity, but not blue enough: 1.66
   against 1.97. B/V fell from 1.79 at iteration 8 to 1.66 at iteration 16. The red continuum rose by
   5–11% from 5200 to 6800 Å while the blue stayed flat. So the iteration-8 value was not converged, and
-  this one is not either: the median NLTE undamped change is 1.55 after 16 iterations, against a tolerance
-  of 0.02.
+  this one is not either: the median NLTE undamped change is 1.55 after 16 iterations and 0.82 after 20,
+  against a tolerance of 0.02. From iteration 16 to 20, B/V went back up to 1.68 and T_e at τ_es = 10
+  stayed at 19.6–19.7 kK, so the reddening between 8 and 16 did not continue.
+- **Monte Carlo and formal integral disagree at iteration 20.** The escaping Monte Carlo L in
+  3600–5000 / 5000–7000 Å was 1.34e42 / 1.08e42 at iteration 16 and 3.05e42 / 3.66e42 at iteration 20.
+  The formal integral on the same states gives 1.57e42 / 1.01e42 and 1.70e42 / 1.13e42. In the Monte Carlo
+  run about 5e42 erg/s moved from 2.5–10 µm (9.6e42 → 4.3e42) into the optical and near-IR. The
+  escaped "thermal" channel (last emission thermal, which includes the lumg source's own emission)
+  grew from 9.1e42 to 2.4e43, while line emission fell from 3.7e43 to 2.2e43, mostly below 912 Å.
+  `output.emitchan` cannot split the lumg source from k-packet thermal emission. The table uses the
+  formal integral.
 - **R/V is not a continuum colour.** From 6000 to 6950 Å the flux lies above the 16 kK blackbody that
   fits 4200 Å, and still falls at 6950 Å. The 6800–6900 Å window sits in the electron-scattering wing of
   Hα (+11,000 to +15,000 km/s). The same window on 1998S measures the same mixture, so the comparison is
