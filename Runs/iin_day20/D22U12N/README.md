@@ -296,3 +296,20 @@ L is unchanged (2.50e42 erg/s; 3400–9800 Å −2 %, 9800–25000 Å +9 %); the
 over the Monte Carlo at 3400–9800 Å falls from +31 % to +17 %. The too-hot shell over-ionized the Fe
 group (the 4650 blend) and suppressed O I. C II 7234 (weaker now) and the O II → O III ionization
 (below) remain.
+
+### O II → O III: the fast electrons, not the radiation field
+
+The earlier finding "SuperLite ionizes O II 5–8 times faster than CMFGEN" compared different physics.
+SuperLite's rates at the U12g state (`SL_RATEDUMP`, cell 33, per oxygen particle): O II → O III by photons
+below 504 Å 1.52e-6 /s, by fast electrons (`in_nt_lumg` = 0.2081, the decay share) 4.84e-6 /s, other
+processes < 1e-11; recombination 5.34e-6 /s. Cells 29 and 35: fast electrons 82 % and 80 % of the
+ionization. Per volume in cell 33 (n_O = 7.55e9 cm⁻³) against CMFGEN at the same state (O2PRRR,
+depth 63), which ran without non-thermal electrons (`TRT_NON_TE = F`): photoionization 1.15e4 /
+7.5e3 cm⁻³ s⁻¹, recombination 4.0e4 / 4.9e4 cm⁻³ s⁻¹. The radiation field agrees: weighted with the
+O II cross-section shapes, SuperLite's group J and CMFGEN's J at cell 33 give the same photoionization
+from 4S (0.98), 2D (0.94) and 2P (0.89). SuperLite's J is 4–115 times CMFGEN's only in narrow windows
+(231, 244–250 and 250.5–262.5 Å) where CMFGEN has strong absorption that SuperLite's groups lack; they
+carry < 1 % of the O II photoionization. The fast electrons take about 6 % of the ionizations their
+power can make (0.21 of the deposition, W ≈ 40 eV), a plausible share for the dominant O II. The O III
+excess is therefore the non-thermal ionization, which Dessart+22's he12p0 also has from the decays; a
+CMFGEN run at the state with `TRT_NON_TE = T` would test the rate itself.
