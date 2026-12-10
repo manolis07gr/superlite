@@ -391,11 +391,12 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   ground state, 12 % cascades (4f, 4p, 5f), 8 % absorption in 7234 itself, 6 % recombination from C III;
   electron collisions < 0.1 %. 92 % of the outflow is 7234. The dump of the ground → 3d lines
   (`SL_LINEDUMP=33,6,32,40`) splits the 74 %: 88 % of it is non-thermal excitation by the fast electrons
-  of the decay share; the 687 Å radiative term is a small net absorption. SuperLite puts all non-thermal
-  excitation of an ion into the upper level of the strongest line from its ground state (`nx_rates`),
-  which for C II is 3d; CMFGEN spreads it over the transitions by their cross-sections. So most of
-  SuperLite's C II 7234 emission is fed by that lumping (with all power as fast electrons it rises 4.1×,
-  3.65e38 → 1.5e39 erg/s).
+  of the decay share (the Spencer-Fano rate of the ground → 3d transition, 17 % of all non-thermal
+  rates out of the C II ground state); the 687 Å radiative term is a small net absorption. With all
+  power as fast electrons the 7234 emission rises 4.1× (3.65e38 → 1.5e39 erg/s). (The Spencer-Fano
+  solution, `in_nt_sf`, spreads the excitation over all transitions by their cross-sections, as
+  CMFGEN; only the older non-SF branch for H I and He I puts it into one state, and no run here uses
+  that branch with fast-electron power.)
 - J at 687 Å in the shell happens to have T_rad = T_e within 1–3 % (cells 27–45). Read as 687 Å pumping, that suggested a
   Boltzmann-like dependence of 3d on T_e (E/k = 2.09e5 K, a factor 2 per 160 K). **The test refutes
   it.** With T_e held 300 K higher in every cell (`SL_TEHOLD=1,80,0`, a310616; 4 iterations from U12T14):
@@ -412,3 +413,14 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   5.32 M⊙ at 3e15 cm, 2e42 erg/s); no clumping; no CSM; the power profile width and the heat/fast-electron
   split are not given; the composition is the stratified he12p0 ejecta mixed by a 0.06 M_ej boxcar (four
   passes), where the twin is uniform; the CDS is "hot (∼10000 K)" where the power is deposited.
+- Masked formal integrals of U12T14 (6300–7600 Å, nes = 12, `in_fi_mask`). The 7234 and 6580 columns of
+  the tables above are **not** C II in SuperLite's spectrum:
+  - 7234: removing the C lines in 7150–7300 Å leaves the peak at 1.57 (C II adds ≤ 2 % at 7190–7210 Å);
+    removing all lines there (130 Fe, 34 Co, 31 Cr, 18 Ti, ...) raises it to 1.84 (they absorb). The
+    peak in the ±40 Å window of `icn_lines.py` is the rising flank of the 7287 Å feature.
+  - 6580: removing the C lines in 6520–6640 Å changes the peak 1.78 → 1.77; removing all lines (107 Fe,
+    26 Cr, 22 Ti, 19 Co, 15 Ni, ...) lowers it to 1.29. So the feature is an Fe-group blend.
+
+  C II 6580/7234 are thus about two orders of magnitude weaker in the twin than in CMFGEN's he12p0, where
+  they dominate. CMFGEN at the U12T14 state gives C II populations only 2× higher. So the gap is the
+  state, i.e. the model structure, not the C II physics.
