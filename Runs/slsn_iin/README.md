@@ -72,7 +72,10 @@ if it can be digitized.
 
 1. X30 fixed T: ~10 iterations from scratch (D16A20 took ~20) in 2-h chunks, warm-started from the last
    state, then the formal integral at 3500–10000 Å.
-2. X30T: variable T from X30.
+2. X30T: variable T from X30 (`in_tesolve = t`; chunk 1 warm-starts from X30's last state with
+   `PREV=<x30 dir>/c6 run_chunk.sh X30T <work> 1`). `in_lumg_tkill` and `in_fi_hotscale` cannot be used
+   with the T solve and are off; `in_nltex_jtrap` stays, and since the T balance uses the same blended J,
+   the trapped ejecta (J ≈ B(T_e)) keep close to their held T while the CSM finds its own.
 
 ## X30 results (fixed T, 29.9 d)
 
