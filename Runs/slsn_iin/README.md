@@ -1,0 +1,63 @@
+# Superluminous SN IIn analog: SN 2010jl (plan)
+
+## Structure: model X of Dessart, Audit & Hillier (2015)
+
+Dessart, Audit & Hillier (2015, MNRAS 449, 4304; arXiv:1503.05463), Table 1, model X: the reference
+interaction model they set up for SN 2010jl and compare with its spectra (their Fig. 12; Zhang et al. 2012).
+- Ejecta: 9.8 Msun, 1e51 erg (V_max 9608 km/s). Density flat inside ~3000 km/s, ρ ∝ v⁻⁸ outside.
+  The ejecta are 11.6 d old when the interaction starts.
+- CSM: a 100 km/s wind of 0.1 Msun/yr inside 1e16 cm and 1e-3 Msun/yr out to 2e16 cm, 2.89 Msun in all.
+- Composition (HERACLES): H 0.633, He 0.36564, Fe 0.00136.
+- HERACLES (multi-group radiation hydro): L_bol peaks at 3.02e43 erg/s at 19.4 d after interaction
+  onset; ∫L dt = 3.2e50 erg.
+
+The radial structure comes from their **Fig. 5, 29.9 d after the onset of interaction** (41.5 d after
+explosion). Fig. 5 shows T, V, ρ, the luminosity of the 8 groups, the opacities and the optical depth
+against radius, as vector curves in the PDF, with the same layout as Fig. 3 of Dessart+16 that
+D16A20 was built from. The text at this epoch gives R_phot ≈ 7e15 cm, an electron-scattering optical
+depth of the CSM of ~15, and a diffusion time from the shock of ~35 d. The CDS is at ~2e15 cm (V ≈ 5000 km/s).
+Their CMFGEN spectra of model X post-process these snapshots with T held at the HERACLES values.
+
+Note on L: the brief asked for "~1e44". Model X, the 2010jl model, peaks at 3e43 erg/s, which matches 2010jl
+(peak ~3e43 in the literature). The 1e44-class models of the paper (Xe3, Xe3m6, Xe10) are faster and more
+massive interactions, not 2010jl. The twin takes model X's own L(r) at 29.9 d, ~1–2e43 erg/s.
+
+## Setup: the conventions of the IIn twin D16A20 (Runs/iin_day20/D16A20)
+
+- `Tools/dessart/` extraction of the vector curves (pdftocairo -svg; `pdf_vector_paths.py`), with a new
+  calibration for this figure. Checks: total mass (9.8 + ~2.9 Msun, minus the CSM beyond the grid) and
+  L(r) at the outer edge.
+- `build_modelA.py`-style input.str: ~120 cells refined where ρ and V change fast. temp = HERACLES T,
+  held (`in_tesolve = f`). lum = L(r), the sum of the groups (`in_srctype = 'lumg'`, `in_nt_lumg = 0`,
+  as heat). Shock cells off (`in_shock_dvmin = 1e12`).
+  The digitised groups sum to 2.72e43 erg/s because the brightest are clipped at the plot's 1e43
+  axis limit; `in_L_bol` = 2.98e43 is the Fig. 3 light curve at 29.9 d. The lum column is scaled by
+  1.096 to match it, so the injection keeps the digitised L(r) shape (chunk 1, run unscaled, put the
+  missing 8.8 % into the outermost cell).
+- Composition: uniform H 0.633, He 0.36564, with solar metals (Asplund et al. 2009) scaled into the rest,
+  as D16A20. CMFGEN's model X had fewer metals; SuperLite keeps C–Fe, which lets the 2010jl metal lines
+  be compared.
+- input.par: D16A20's (NLTE atoms H, He, C–Fe, Sobolev lines, `in_trn_tauddmc = 30`). Atoms: atoms_co2
+  (converter e4217dd).
+- Then a variable-T run (`in_tesolve = t`) from the converged fixed-T state, to see how the thermal
+  balance differs from HERACLES's T.
+
+## Observed spectrum
+
+SN 2010jl in UGC 5189A, z = 0.0107, Milky Way E(B−V) = 0.027 (to check against NED and the reddening map).
+Explosion date to adopt from the literature: the earliest detection, early October 2010, ~MJD 55474–55478
+(Stoll et al. 2011; Fransson et al. 2014). To be pinned down before comparing. 41.5 d after explosion is
+then MJD ≈ 55516–55520. Public WISeREP spectra nearby (local copies, not committed):
+- Kast, MJD 55515.6 (3436–10700 Å): the main comparison.
+- Kast 55530.5 and DIS 55533.0: +15 d, to check the evolution.
+- DEIMOS 55507.7 (4428–9626 Å, higher resolution): the Hα profile.
+
+Measures: continuum shape (bands), EW, FWHM and the electron-scattering wings of Hα, Hα/Hβ, He I,
+Ca II and Fe II. Also against their CMFGEN spectrum of model X near this epoch (their Fig. 11/12, 41.7 d)
+if it can be digitized.
+
+## Runs (2-h chunks)
+
+1. X30 fixed T: ~10 iterations from scratch (D16A20 took ~20) in 2-h chunks, warm-started from the last
+   state, then the formal integral at 3500–10000 Å.
+2. X30T: variable T from X30.

@@ -30,13 +30,15 @@ Measured with `Tools/icn_lines.py`: peak and EW within each line's own extent (�
 |---|---|---|---|---|---|---|---|---|
 | peak CMFGEN | 1.25 | 1.33 | 1.13 | 2.25 | 3.03 | 2.46 | 1.82 | 2.71 |
 | peak U12T14 (uniform) | 1.67 | 1.20 | 1.25 | 1.81 | 1.72 | 1.68 | 1.53 | 1.64 |
-| peak D22U12S | 1.61 | 1.21 | 1.17 | 1.74 | 2.27 | 1.89 | 1.47 | 2.12 |
+| peak D22U12S (atoms_co2, reference) | 1.61 | 1.21 | 1.17 | 1.73 | 2.29 | 1.89 | 1.48 | 2.09 |
+| peak D22U12S (old atoms_co) | 1.61 | 1.21 | 1.17 | 1.74 | 2.27 | 1.89 | 1.47 | 2.12 |
 | EW [Å] CMFGEN | 7.9 | 14.9 | 3.9 | 82 | 166 | 86 | 87 | 195 |
 | EW U12T14 | 35.3 | 7.9 | 9.7 | 52 | 32 | 62 | 43 | 61 |
-| EW D22U12S | 32.5 | 6.4 | 7.4 | 45 | 36 | 77 | 48 | 123 |
+| EW D22U12S (atoms_co2, reference) | 32.7 | 6.3 | 7.4 | 44 | 36 | 77 | 49 | 121 |
+| EW D22U12S (old atoms_co) | 32.5 | 6.4 | 7.4 | 45 | 36 | 77 | 48 | 123 |
 
 Bands (5500–6500 Å = 1), relative to CMFGEN, 3500–4000 ... 8500–9500 Å:
-U12T14 0.96 0.81 0.87 0.87 1.00 1.00 1.07 0.98; D22U12S 1.19 0.91 0.83 0.85 1.00 1.09 1.12 1.02.
+U12T14 0.96 0.81 0.87 0.87 1.00 1.00 1.07 0.98; D22U12S 1.19 0.91 0.83 0.85 1.00 1.09 1.13 1.03 (atoms_co: 1.12 1.02 in the last two).
 
 The heated zone is about 1000 K hotter: T_e at cell 33 is 7960 K against 6900 K in U12T14. It holds
 ~15× less Fe group, which made ~80 % of the collisional cooling excess over CMFGEN found in D22U12N.
@@ -68,3 +70,46 @@ Obs/model band medians (`Tools/obs/icn_obs.py`, normalised over 5300–5900 Å),
 
 Against the observations, D22U12S is about as close as CMFGEN in the blue. It is still 10–20 % short
 of the red band (6200–7000 Å), the C II 6580 region.
+
+**Atom set.** D22U12S is the Icn reference twin and runs on `atoms_co2` (fixed converter, e4217dd).
+It was first run on `atoms_co`, made before the fix. That set fills the spin-forbidden gap of C II
+2s2p² ⁴P and gives α(C III→C II) = 2.3e-11 at 7 kK, 4× too high (atoms_co2: 5.3e-12). The rerun
+(10 iterations on atoms_co2 from the atoms_co state, then the StratA formal integral) changes little:
+- C III/C doubles (cell 33: 1.4e-4 → 2.8e-4), as the lower α predicts. C stays > 99 % C II through
+  the line-forming cells 25–41, so the C II lines cannot change: 6580 EW 45 → 44 Å, 7234 36 → 36 Å.
+  The C-masked own-EW runs were not repeated for that reason.
+- T_e at cell 33 7962 → 8000 K; Fe III/Fe 0.22 → 0.27; O I/O 0.042 → 0.031.
+- Line peaks change by ≤ 0.03 and EWs by ≤ 2 Å (9234: 123 → 121 Å).
+- Obs/model band medians change by ≤ 0.04 (most by 0.01–0.02). The table above is from the atoms_co
+  run; with atoms_co2 the 6200–7000 Å column is 0.90 / 0.99 / 1.28 / 0.73 / 1.07.
+
+## Low-T dielectronic recombination (C III→C II, O II→O I)
+
+SuperLite has no explicit DR. Recombination is the Milne sum over the model atom's levels, so DR enters only
+through resonances in the OP cross-sections. The local CMFGEN comparison runs had `[DIE_*] = F` to match.
+Milne totals of atoms_co2 (`milne.py`-style integration; H I gives 4.10e-13 at 10⁴ K, Case A 4.18e-13),
+against the Badnell fits (Strathclyde tables, 2023; M = 1):
+
+| | T [K] | SuperLite atom | Badnell RR | Badnell DR | Badnell total |
+|---|---|---|---|---|---|
+| C III→C II | 7000 | 5.3e-12 | 3.1e-12 | 5.2e-12 | 8.3e-12 |
+| | 8000 | 4.7e-12 | 2.9e-12 | 4.8e-12 | 7.7e-12 |
+| | 10000 | 3.9e-12 | 2.5e-12 | 4.3e-12 | 6.8e-12 |
+| O II→O I | 7000 | 4.2e-13 | 3.5e-13 | 0.8e-13 | 4.3e-13 |
+| | 10000 | 3.9e-13 | 2.7e-13 | 0.8e-13 | 3.5e-13 |
+
+- **Carbon: a gap.** The atom gives 60–65 % of the Badnell total at 7–10 kK, about 3e-12 short, i.e.
+  ~60 % of the low-T DR is missing. The 2s2p(³P°)nl resonances that carry it lie above the C III limit
+  (CMFGEN's `auto_data`, 14 autoionizing terms). The C II 3s/3p/3d cross-sections in the atom have no
+  near-threshold resonances; their recombination is pure RR.
+- **Oxygen: no gap.** O I matches the Badnell total within 2–10 %. DR is 20 % of the total and is covered
+  by the OP cross-sections.
+
+**Expected effect on 6580/7234: small.**
+- In ionization equilibrium the total recombination flux equals the ionization rate, whatever α is. A 1.6×
+  larger α lowers C III/C II by 1.6× but does not raise the recombination input into C II.
+- DR only changes which C II levels that input reaches. Recombination supplies 6 % of C II 3d's
+  population flow (cell 33; 74 % is non-thermal excitation from the ground).
+- So adding DR redistributes a few per cent of the 3d feeding and cannot close the ~100× gap in C II's own
+  EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
+  stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
