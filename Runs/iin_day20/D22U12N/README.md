@@ -472,6 +472,13 @@ Stratification fixes 8000-9000 at +4-9 d (O I 8446 and the Ca II
 triplet come out stronger, 0.52-0.69 -> 0.61-0.81) but brightens
 6200-7000 by about 0.07, so the stratified model does not beat the
 uniform one overall: 3700-5300 and 7000-8000 change by at most 0.05.  Its
-NLTE change is still 0.60 (median) after 12 iterations, so the 6200-7000
-shift is not final.  E06u remains the +9/+14 d analog; neither structure
-reaches the +4-5 d red continuum.
+NLTE change is still 0.60 (median) after 12 iterations.
+
+E07b continues E07 for 6 iterations (NLTE median 0.39):
+2019hgp +4 d 1.18 1.02 0.69 0.61 0.55; 2021csp +5 d 1.16 0.97 0.60 0.54
+0.55; 2019hgp +9 d 1.02 0.96 0.76 0.80 0.68; 2021csp +14 d 0.93 0.99 0.86
+0.86 1.08.  The 8000-9000 gain was transient (back to E06u's 0.52-0.69
+within 0.03) and 6200-7000 stays 0.08-0.11 brighter than E06u, so the
+stratified structure is closed as a no-gain result at the early epoch.
+E06u remains the +9/+14 d analog; neither structure reaches the +4-5 d red
+continuum.
