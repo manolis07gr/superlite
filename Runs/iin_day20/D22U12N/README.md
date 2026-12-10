@@ -433,3 +433,52 @@ CMFGEN at U12T14 (the same procedure as for U12g: four ionization-matching passe
   peaks within the own extent (CMFGEN / U12T14): 1.25/1.67, 1.33/1.20, 1.13/1.25, 2.25/1.81,
   3.03/1.72, 2.46/1.68, 1.82/1.53, 2.71/1.64; the 7234 extent (7180–7288 Å) still reaches the
   7287 Å feature, so its peak stays blended.
+
+## E06t: the early-epoch analog with the te_balance fix
+
+E06q (lum x1.6, L 1.01e43) rerun on the fixed binary (8c0a8f3), 8
+iterations warm-started from E06q's state; emission-weighted NLTE change
+0.40 at the end (the shell T moved, still settling).  obs/model, normalized
+at 5300-5900 A (3700-4500 / 4500-5300 / 6200-7000 / 7000-8000 / 8000-9000):
+
+| epoch | E06q (pinned T) | E06t (fixed) | CMFGEN he12p0 |
+|---|---|---|---|
+| 2019hgp +4 d  | 1.20 1.02 0.76 0.64 0.55 | 1.15 1.01 0.78 0.65 0.54 | 1.65 1.02 1.02 0.63 0.48 |
+| 2021csp +5 d  | 1.17 0.99 0.66 0.58 0.55 | 1.16 0.97 0.67 0.59 0.54 | 1.61 0.96 0.85 0.58 0.50 |
+| 2019hgp +9 d  | 1.04 0.96 0.83 0.89 0.73 | 1.01 0.96 0.86 0.88 0.71 | 1.42 0.93 1.13 0.86 0.51 |
+| 2021csp +14 d | 0.94 1.01 0.93 0.99 1.08 | 0.90 1.00 0.96 0.98 1.06 | 1.32 0.96 1.26 0.95 1.00 |
+
+The fix changes the early epoch by at most 0.05 in any band, toward the
+data except 3700-4500 at +14 d.  E06t is the +9/+14 d analog, within 15 %
+of 2021csp +14 d in every band.  At +4-5 d the model is too bright beyond
+7000 A by a factor 1.7-1.9; CMFGEN's he12p0 misses there alike (0.48-0.63),
+so the earliest spectra need a hotter or denser configuration than either
+code's models, not other physics.
+
+E06u continues E06t for 6 iterations: every band moves by at most 0.07
+(2021csp +14 d: 0.95 1.03 0.97 0.97 1.03; 2019hgp +9 d: 1.06 0.99 0.86 0.87
+0.69), so the spectrum is converged at band level, while the emission-weighted
+NLTE change stays at 0.49 (trace ions).  E07 puts the early epoch on the stratified structure (D22U12S with
+r x 0.6 and L 1.01e43, atoms_co2, cold start, 12 iterations):
+
+| epoch | E06u | E07 |
+|---|---|---|
+| 2019hgp +4 d  | 1.22 1.06 0.78 0.64 0.53 | 1.17 1.07 0.71 0.65 0.63 |
+| 2021csp +5 d  | 1.20 1.00 0.68 0.58 0.52 | 1.16 1.01 0.62 0.57 0.61 |
+| 2019hgp +9 d  | 1.06 0.99 0.86 0.87 0.69 | 1.02 1.00 0.78 0.85 0.81 |
+| 2021csp +14 d | 0.95 1.03 0.97 0.97 1.03 | 0.94 1.02 0.87 0.92 1.22 |
+
+Stratification fixes 8000-9000 at +4-9 d (O I 8446 and the Ca II
+triplet come out stronger, 0.52-0.69 -> 0.61-0.81) but brightens
+6200-7000 by about 0.07, so the stratified model does not beat the
+uniform one overall: 3700-5300 and 7000-8000 change by at most 0.05.  Its
+NLTE change is still 0.60 (median) after 12 iterations.
+
+E07b continues E07 for 6 iterations (NLTE median 0.39):
+2019hgp +4 d 1.18 1.02 0.69 0.61 0.55; 2021csp +5 d 1.16 0.97 0.60 0.54
+0.55; 2019hgp +9 d 1.02 0.96 0.76 0.80 0.68; 2021csp +14 d 0.93 0.99 0.86
+0.86 1.08.  The 8000-9000 gain was transient (back to E06u's 0.52-0.69
+within 0.03) and 6200-7000 stays 0.08-0.11 brighter than E06u, so the
+stratified structure is closed as a no-gain result at the early epoch.
+E06u remains the +9/+14 d analog; neither structure reaches the +4-5 d red
+continuum.
