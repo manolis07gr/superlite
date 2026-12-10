@@ -399,10 +399,6 @@ c-- with the Monte Carlo J leave the formal solution 15 % short)
       real*8 :: in_nltex_fij2wl1 = 0d0, in_nltex_fij2wl2 = 0d0
       real*8 :: in_nltex_fij2dv = 60d0
       integer :: in_nltex_fij2nes = 3, in_nltex_fij2rpc = 2
-c-- shift the grids of in_nltex_fij and in_nltex_fij2 by a fraction of a
-c-- step every iteration (it times the golden ratio, modulo 1): with
-c-- in_nltex_jbavg the line J averages over the phases of the grid
-      logical :: in_nltex_fijjit = .false.
 c-- convergence test of the NLTE iteration: the run ends (formal integral
 c-- and outputs of the last iteration as usual) when the median over the
 c-- cells of the largest relative change of a state above 1e-4 between a
@@ -576,7 +572,7 @@ c-- runtime parameter namelist
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
-     & in_nltex_fijjit,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
+     & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
@@ -781,7 +777,6 @@ c
       call insertr(in_nltex_fij2dv,in_r,ir)
       call inserti(in_nltex_fij2nes,in_i,ii)
       call inserti(in_nltex_fij2rpc,in_i,ii)
-      call insertl(in_nltex_fijjit,in_l,il)
       call insertr(in_nltex_tol,in_r,ir)
       call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_ng,in_i,ii)

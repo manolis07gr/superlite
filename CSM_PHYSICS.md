@@ -2396,6 +2396,28 @@ on from C, with the populations re-solved).
   - He II 4686 rises from 15.3 to 18.8 Å, against CMFGEN's 12.5 Å. The line flux grows
     32% while the local continuum grows 7%.
 
+- **(B), the production form of (A): `in_nltex_fij2wl1/wl2/dv/nes/rpc`.** This is a second
+  `in_nltex_fij` band, off by default; with it off the output is byte-identical to the code
+  before it.
+  - What the line J is: the J tallied on the formal integral's comoving grid. It is a forest
+    average at the grid scale, not the intensity at +5 v_D. A finer grid does not converge it
+    per line: 30 against 60 km/s differs by 3–4% (median), 12–13% at the 90th percentile.
+  - V1 compares the variants from one MC iteration on FJ4's populations against (A)'s
+    setting (60 km/s, 3 passes, 2 rays per cell). Lines are at 1550–3950 Å in cells 20–45.
+  - Passes: they hardly move the line J (1 vs 3 passes: 0.3%). The group J of some cells is
+    5% low with 1 pass and within 1.3% with 2.
+  - Grid spacing: per-line scatter is 4–5% at 120 km/s and 6–7% at 180 km/s (90th percentile
+    14–21%). It is unbiased, with a geometric mean within 0.5%.
+  - One ray per cell, at the cell centre, gives the same statistics as two at 56% of the
+    cost.
+  - Grid-phase jitter is a negative result. An option shifted the grid by a fraction of a step
+    every iteration, so that with `in_nltex_jbavg` each line's J would average over phases.
+    Shifting the phase moves a line's J by 1.3% (median), and the mean over four phases
+    deviates from the reference as much as one phase does (5.7%). The deviation is the
+    grid's smoothing scale, not sampling noise. The option was removed.
+  - The choice is 120 km/s, 2 passes, 1 ray per cell, at about 3.5 min per iteration;
+    (A)'s setting takes 18.4 min.
+
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
 (`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one

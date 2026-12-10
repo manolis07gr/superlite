@@ -529,7 +529,7 @@ program superlite
         call nxt_jfill_cells(grd_ncell,grp_ng)
         call nxt_tally_finish(grd_ncell,grd_vol)
 !-- (experimental) the J of a starved band from the formal solution
-        if(in_nltex_fij>0 .or. in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_update(it)
+        if(in_nltex_fij>0 .or. in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_update
 !-- (diagnostics, SL_JSCALE=wl1,wl2,f: the group J of the rates and of the
 !-- thermal balance between wl1 and wl2 [A] times f; a sensitivity test of
 !-- the populations to a band of the radiation field, not physics)
@@ -818,37 +818,29 @@ function cv_median(a) result(md)
     md = a(ix((size(a)+1)/2))
 end function cv_median
 !
-subroutine fij_update(it)
+subroutine fij_update
 !-- (in_nltex_fij) the J of the groups between in_nltex_fijwl1 and
 !-- in_nltex_fijwl2 for the rates from the formal solution with the source
 !-- functions of this iteration (electron-scattering passes from the Monte
 !-- Carlo J): deterministic where the Monte Carlo has few or no packets (the
 !-- X-rays and the He II continuum of a thin wind), as CMFGEN's J.  The
 !-- groups in local detailed balance keep theirs (Lambda* S + J_ext).
-!-- (in_nltex_fij2) the same in a second band; in_nltex_fijjit shifts the
-!-- grids by a fraction of a step that changes every iteration
-  integer,intent(in) :: it
-  real*8 :: f
-  f = 0d0
-  if(in_nltex_fijjit) f = mod(it*0.6180339887498949d0,1d0)
-  if(in_nltex_fij>0) call fij_band(in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,in_nltex_fijnes,2,f, &
+!-- (in_nltex_fij2) the same in a second band
+  if(in_nltex_fij>0) call fij_band(in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,in_nltex_fijnes,2, &
        'in_nltex_fij)')
   if(in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_band(in_nltex_fij2wl1,in_nltex_fij2wl2,in_nltex_fij2dv, &
-       in_nltex_fij2nes,in_nltex_fij2rpc,f,'in_nltex_fij2)')
+       in_nltex_fij2nes,in_nltex_fij2rpc,'in_nltex_fij2)')
 end subroutine fij_update
 !
-subroutine fij_band(wa,wb,dv,nes,rpc,f,lab)
-!-- one band of fij_update: wa, wb [A], grid dv [km/s] shifted by f steps
-  real*8,intent(in) :: wa,wb,dv,f
+subroutine fij_band(wa,wb,dv,nes,rpc,lab)
+!-- one band of fij_update: wa, wb [A], grid dv [km/s]
+  real*8,intent(in) :: wa,wb,dv
   integer,intent(in) :: nes,rpc
   character(*),intent(in) :: lab
   integer :: l,ig,n,k,nb
-  real*8 :: s
   real*8,allocatable :: jf(:,:),jbf(:,:)
   allocate(jf(grp_ng,grd_ncell),jbf(nxa_nlin,grd_ncell))
-  s = 1d0
-  if(f > 0d0) s = exp(f*dv*1d5/pc_c)
-  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,wa*s*1d-8,wb*s*1d-8, &
+  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,wa*1d-8,wb*1d-8, &
        dv,in_fi_npc,impi,nmpi,lmpi0,dop=in_fi_doppler,nes=nes,jgout=jf,jbout=jbf,rpc=rpc)
 !-- (the intensity incident on the lines in the band: the Monte Carlo
 !-- resonance estimator is starved there as the group J is, and its
