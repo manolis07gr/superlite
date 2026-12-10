@@ -244,3 +244,72 @@ E06q is the +9 to +14 d analog: every band is within 27% of both SN 2019hgp and 
 At +4–5 d the model is still too red: it is about 1.8× too bright at 8000–9000 Å.
 NLTE is not converged to tolerance: the median undamped change is still 0.19–0.26 after 14 iterations.
 E06r (E06q with radii ×0.8) is the candidate for +4 d.
+
+### U12T: the shell's temperature was pinned (te_balance fix, csm-icn de518d2)
+
+CMFGEN at the U12g state (cur_cmf_18jun25, CMFS3 grid with D22U12N's composition, density and n_e,
+departure coefficients from U12g matched to SuperLite's ionization within ~3 % per stage by four
+`dc_fix_ionization.py` passes, one fixed-T lambda iteration, GENCOOL) and SuperLite's `te_terms` at
+the same populations agree on the collisional cooling. Net bound-bound cooling, erg/s/cm³, SuperLite /
+CMFGEN:
+
+| cell (depth) | T_e | Fe | Co | Ni | total | heating (SuperLite) |
+|---|---|---|---|---|---|---|
+| 29 (74) | 7.4 kK | 6.8e-5 / 5.8e-5 | 6.9e-5 / 6.3e-5 | 7.0e-6 / 6.1e-6 | 1.5e-4 / 1.3e-4 | 2.0e-5 |
+| 33 (63) | 8.4 kK | 3.0e-4 / 2.6e-4 | 3.3e-4 / 3.2e-4 | 5.7e-5 / 5.1e-5 | 7.1e-4 / 6.7e-4 | 1.4e-4 |
+| 35 (58) | 7.9 kK | 2.1e-4 / 2.1e-4 | 2.2e-4 / 2.5e-4 | 3.1e-5 / 3.2e-5 | 4.9e-4 / 5.1e-4 | 1.1e-4 |
+
+(cell 33 also O 5.0e-6 / 6.5e-6, Mg 8.2e-6 / 8.0e-6, Si 6.2e-6 / 9.7e-6, S 2.2e-6 / 2.1e-6, Ca 2.8e-6 /
+2.6e-6, C 2.5e-6 / 8.0e-6.) Both codes therefore cool the U12g shell about five times faster than it
+is heated: U12g was not in thermal balance. (CMFGEN: SCRTEMP, POINT1 and POINT2 of an earlier run make
+it restart from them; delete them before each NUM_ITS = 0 pass, or the passes compound silently.)
+
+The cause was the root search of the thermal balance. After its first evaluation `te_balance`
+re-solved only the elements whose terms were at least 1 % of the cell's, counting each element's NET
+collisional term. Sulfur, in collisional balance at the old T (net small, gross large), was held at
+its old populations (`SL_TESCAN`: "16 F"); off the old T those populations gave a collisional term of
+−1.3e-2 erg/s/cm³ at 6.2 kK, 100 times everything else, and in cell 33 the net collisional term went
+from +7.1e-4 at T_old to −1.2e-4 at 1.5 % lower T. The root stayed within ~1 % of the old temperature
+whatever the heating (U12g's last T change factor: 0.996–1.012). Now an element is held only if its
+terms, with its gross collisional exchange, are below 1 % of the non-collisional terms (LTE opacity,
+photoionization, recombination, Compton, external heating).
+
+U12T: 6 iterations from U12g with the fix (2^21 packets, atoms_co, J rebuilt by 2 iterations of the old
+code first). f(T) is smooth and monotonic; cell 33's root is 7.16 kK at the first T update and
+7.07–7.11 kK after, T approaching it by half the gap per iteration. Shell T_e (cells 29/31/33/35/37):
+6428/6797/7059/6840/6348 K against 7393/8009/8369/7844/6583 K. Cell 33: Fe III 0.59 → 0.23, Co III
+0.43 → 0.11, Mg III 0.80 → 0.28, O I 0.009 → 0.029; C stays > 99.9 % C II (C III −15 %), O III −15 %.
+Emission-region convergence median 0.18.
+
+Final spectra (nes = 12, `Tools/icn_lines.py`: R = 300, peak within ±40 Å over the 10 % quantile within
+±250 Å, the same measure for all):
+
+| | 4650 | C III 5696 | C IV 5801 | C II 6580 | C II 7234 | O I 7774 | O I 8446 | 9234 |
+|---|---|---|---|---|---|---|---|---|
+| CMFGEN he12p0 | 1.25 | 1.32 | 1.13 | 2.22 | 2.98 | 2.00 | 1.80 | 2.68 |
+| U12g (T pinned) | 1.97 | 1.18 | 1.19 | 1.69 | 1.72 | 1.48 | 1.36 | 1.27 |
+| U12T | 1.69 | 1.18 | 1.24 | 1.72 | 1.57 | 1.64 | 1.40 | 1.46 |
+
+Bands over 5500–6500 Å relative to CMFGEN (3500–4000 … 8500–9500 Å): U12g 0.86 0.69 0.82 0.80 1.00 1.06
+1.10 0.92; U12T 0.95 0.79 0.86 0.85 1.00 1.01 1.10 0.97: every band closer or unchanged. The Monte Carlo
+L is unchanged (2.50e42 erg/s; 3400–9800 Å −2 %, 9800–25000 Å +9 %); the formal integral's excess
+over the Monte Carlo at 3400–9800 Å falls from +31 % to +17 %. The too-hot shell over-ionized the Fe
+group (the 4650 blend) and suppressed O I. C II 7234 (weaker now) and the O II → O III ionization
+(below) remain.
+
+### O II → O III: the fast electrons, not the radiation field
+
+The earlier finding "SuperLite ionizes O II 5–8 times faster than CMFGEN" compared different physics.
+SuperLite's rates at the U12g state (`SL_RATEDUMP`, cell 33, per oxygen particle): O II → O III by photons
+below 504 Å 1.52e-6 /s, by fast electrons (`in_nt_lumg` = 0.2081, the decay share) 4.84e-6 /s, other
+processes < 1e-11; recombination 5.34e-6 /s. Cells 29 and 35: fast electrons 82 % and 80 % of the
+ionization. Per volume in cell 33 (n_O = 7.55e9 cm⁻³) against CMFGEN at the same state (O2PRRR,
+depth 63), which ran without non-thermal electrons (`TRT_NON_TE = F`): photoionization 1.15e4 /
+7.5e3 cm⁻³ s⁻¹, recombination 4.0e4 / 4.9e4 cm⁻³ s⁻¹. The radiation field agrees: weighted with the
+O II cross-section shapes, SuperLite's group J and CMFGEN's J at cell 33 give the same photoionization
+from 4S (0.98), 2D (0.94) and 2P (0.89). SuperLite's J is 4–115 times CMFGEN's only in narrow windows
+(231, 244–250 and 250.5–262.5 Å) where CMFGEN has strong absorption that SuperLite's groups lack; they
+carry < 1 % of the O II photoionization. The fast electrons take about 6 % of the ionizations their
+power can make (0.21 of the deposition, W ≈ 40 eV), a plausible share for the dominant O II. The O III
+excess is therefore the non-thermal ionization, which Dessart+22's he12p0 also has from the decays; a
+CMFGEN run at the state with `TRT_NON_TE = T` would test the rate itself.
