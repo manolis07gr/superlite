@@ -1,10 +1,14 @@
-import sys; sys.path.insert(0,'/home/user/obs/cmp'); from common import *
+# usage: icn_obs.py label=fi_spectrum [label=fi_spectrum ...] [--png out.png]
+import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from common import *
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 W='/home/user/obs/wiserep/'
 f8=np.loadtxt('/home/user/superlite/Runs/iin_day20/D22U12N/fig8_he12p0_full.txt'); f8=f8[np.argsort(f8[:,0])]
 mods=[('CMFGEN he12p0 (D+22 Fig 8)',(f8[:,0],f8[:,1]+1e-3),'#e87ba4'),
-      ('SuperLite he12p0, old code',sl('/home/user/sl_runs/d22/runu12n/D22U12N/output.fi_spectrum'),'0.6'),
-      ('SuperLite he12p0, current code',sl('/home/user/sl_runs/d22/runu12n/U12v2/output.fi_spectrum'),'k')]
+      ]
+args=sys.argv[1:]; png='icn_obs.png'
+if '--png' in args: i=args.index('--png'); png=args[i+1]; del args[i:i+2]
+for a,col in zip(args,['k','0.6','#36c','#c63','#963']):
+    nm,path=a.split('=',1); mods.append(('SuperLite '+nm,sl(path),col))
 objs=[('2019hgp/2019hgp_2019-06-12_22-02-47_WHT-4.2m_ACAM_ZTF.ascii',0.0641,0.017,'SN 2019hgp 06-12 (~+4 d)'),
       ('2019hgp/2019hgp_2019-06-17_21-44-01_NOT_ALFOSC_ZTF.ascii',0.0641,0.017,'SN 2019hgp 06-17 (~+9 d)'),
       ('2019hgp/2019hgp_2019-06-30_09-50-46_Keck1_LRIS_ZTF.txt',0.0641,0.017,'SN 2019hgp 06-30 (~+22 d)'),
@@ -24,4 +28,4 @@ for a,(fn,z,e,lab) in zip(ax,objs):
     a.legend(fontsize=7,loc='upper right'); a.set_ylim(0,3)
     for w0 in [4650,5696,5801,6580,7234,7774,8500]: a.axvline(w0,color='0.85',lw=0.6,zorder=0)
 ax[0].set_xlim(3400,9500); ax[-1].set_xlabel('rest wavelength [A]  (grey: C III 4650, C III 5696, C IV 5801, C II 6580, C II 7234, O I 7774, Ca II 8500)')
-fig.tight_layout(); fig.savefig('/home/user/obs/cmp/icn_obs.png',dpi=95)
+fig.tight_layout(); fig.savefig(png,dpi=95)

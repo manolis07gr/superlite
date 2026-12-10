@@ -109,7 +109,7 @@ macro-atom are `nltextrmod.f90`; `GAS/nlteh_gas_update.f90` is
 | `in_nltex_jbwin` (km/s, experimental; 0: off) | Incident intensity of the Sobolev lines from the flights in a window next to each line on the side its photons drift in from (to the blue of the line for a flight whose comoving wavelength grows), `in_nltex_jbwin` wide or up to the next line with a Sobolev depth ≥ 0.1: the path-length estimator of J_ν there, where it has at least 30 effective samples (the square of the sum of the contributions over the sum of their squares), before the resonance estimator. A drift across the window adds e c/(ν\|Q\|), as a resonance crossing; where electrons scatter a photon many times while it drifts through the window (a slow, electron-scattering CSM) every flight in the window adds to the estimate, and unlike the group J without the line's own photons it counts the photons of the line that drift back into it (scattered by electrons to the incident side, or emitted in a flow whose projected velocity gradient changes sign along their path). Aimed at the decelerating CSM of A7, where the resonance estimator of Hα is starved and the line falls back to the J of its group: on the held populations of `s10_A7p` with 2¹⁸ packets (one iteration, `s10_A7z300`, window 300 km/s) the resonance estimator has a median of 6 crossings per CSM cell (at most 14), the window 15–84 effective samples (median 42), at least 30 in 43 of the 53 CSM cells, where it gives J/B of Hα 0.15–0.60 (median 0.41) against the group J's 0.06–0.59 (median 0.31). (With 2¹⁶ packets, as the A7 runs from `s10_A7c` on had through `in_niter_early`, it had 2–19 samples and was never used.) | `nltextrmod.f90` (`nxt_window_tally`, `nxt_tally_finish`), `particle_advance.f90` |
 | (with the atoms) | Core-shell X-ray absorption of the NLTE ions (Verner & Yakovlev 1995; the model atoms describe the valence shell), absorbed into fast photoelectrons. | `bfxsmod.f`, `GAS/physical_opacity_nlte.f` |
 | `in_rayleigh` (with `in_bbsobolev`) | Rayleigh scattering by H I in the ground state, in the scattering opacity, as CMFGEN's `INC_RAY`. `'lyman'`: the Kramers–Heisenberg amplitude A(x) = Σ_n f_n x²/(x_n² − x²) + ∫ (df/dx′) x²/(x′² − x²) dx′ (x = ν/ν₁) over the Lyman resonances (hydrogenic f_n, n = 2–200) and the 1s continuum (the exact hydrogenic cross-section), σ = σ_T A² (Nussbaumer, Schmid & Vogel 1989; Lee & Kim 2004). Next to a resonance (n ≤ 4) it is capped at 10⁴ f_n² σ_T, as CMFGEN's `RAYLEIGH_SCAT`: 1732 σ_T within ≈ 1500 km/s of Lyα, where the lines carry their cores. Above the Lyman limit it is σ_T (1 + 1.66/√x) (Gavrila 1967), and far from the resonances Rayleigh's 1.265 σ_T x⁴. Group means over the sub-groups; coherent in the comoving frame. `'kurucz'` (default): Kurucz's (1970) fit, capped at Lyα, without the Lorentz wings of the Lyman lines (the earlier treatment). `'lymes'` (benchmark; needs `in_thm_thermal`): as `'lyman'`, but redistributed by the thermal electrons, as CMFGEN's incoherent scattering (`COH_ES = F`) treats it. `'none'`: off. In the IIn wind the Lyα wing gives the H I scattering a depth of 25–40 near Lyα above the photosphere (12 at 6×10¹⁵ cm), against 0.1–3.5 for the electrons. On CMFGEN's own populations it takes SuperLite's J at 1210–1220 Å from 7.0, 5.0, 2.4 and 1.5 times CMFGEN's to 1.6, 1.2, 1.05 and 0.86 times at 1.10, 1.13, 1.65 and 3.6×10¹⁵ cm (§4.4). `test_rayleigh`. | `rayleighmod.f90`, `GAS/physical_opacity_nlte.f`, `TRANSPORT1/transport11.f90` |
-| `in_tesolve` | Thermal balance with all NLTE elements: photoionization heating, recombination and collisional cooling from the model atoms, charge exchange, the LTE opacities of the remaining elements, Compton, deposition; every element re-solved at the first trial T, then those with at least 1 % of the heating and cooling terms (a held population gives the wrong T dependence of radiatively pumped levels). | `tebalmod.f90`, `GAS/te_update.f90` |
+| `in_tesolve` | Thermal balance with all NLTE elements: photoionization heating, recombination and collisional cooling from the model atoms, charge exchange, the LTE opacities of the remaining elements, Compton, deposition; every element re-solved at the first trial T, then those whose terms, with their gross collisional exchange, are at least 1 % of the non-collisional terms (a held population gives the wrong T dependence of radiatively pumped levels, and an element held in collisional balance pins the root at the old T: §4.10). | `tebalmod.f90`, `GAS/te_update.f90` |
 | `in_niter_early`, `in_src_n2s_early` | Fewer source packets in the first iterations, while the gas state converges. | `superlite.f90` |
 | `in_xray_table`, `in_xray_ff1/2`, `in_xray_t1/2`, `in_xray_v1/2`, `in_xray_smooth` | X-ray emission of shocks embedded in a wind as CMFGEN's `INC_XRAYS`, for winds and CMFGEN benchmarks. Up to two components, with filling factor f_k, shock temperature T_k and onset velocity V_k, emit η_ν = Σ_k e^{−V_k/v} f_k² Λ_ν(T_k) n_e,X N_atom. Λ_ν comes from CMFGEN's plasma table (`RS_XRAY_FLUXES` format; APEC spectra in `atomic/misc/gal_xray_hr.dat`, linear in log T). n_e,X counts H and He as fully ionized and 6 electrons per heavier atom; the densities are those of the smooth wind (`X_SM_WIND`). The power is mechanical, added to the injected energy and not to the thermal pool. The emission per group (`xs_group_emis`) is part of the emissivity of the source functions (`grd_emnbf`): the source function of the groups in local detailed balance and of the DDMC spectra, and the emissivity of the formal integral, as CMFGEN's source function holds its X-ray emissivity. In a group thick enough for local detailed balance the X-ray photons are absorbed near where they are emitted, so the photoionizations there take them only through S: without it the rates had J = S of the gas alone, and the X-ray-irradiated H/He wind kept the He ionization of the wind without X-rays (§4.4). | `xraysrcmod.f90`, `SOURCE/sourceenergy.f90`, `SOURCE/interior_source.f90`, `superlite.f90` (`xray_emnbf`) |
 | `fcl` column of `input.str` | Microclumping as in CMFGEN (Hillier & Miller 1999): the gas sits in clumps filling a fraction f of each cell's volume, with empty space between them. The gas state (EOS, NLTE populations, n_e, thermal balance, opacities and emissivities per unit volume) is that of the clump density ρ/f. The transport takes the volume means, f times these. Sobolev depths are computed with the volume-mean opacity, f K/Q, both in the statistical equilibrium and in the expansion opacity of the LTE lines, so saturated lines are not diluted. Processes ∝ ρ² (recombination, free-free, collisional cooling) are therefore enhanced by 1/f at fixed mean density, and electron scattering is not. Clumped CMFGEN models convert with `Tools/cmfgen_model.py` (RVTJ holds the clump density); clumpy CSM. | `inputstrmod.f`, `GAS/`, `nltextrmod.f90`, `superlite.f90` (`clump_scale`) |
@@ -172,7 +172,7 @@ for H, He and the abundant metals), charge exchange, core-shell X-ray opacity.
 **Next — physics needed for reliable line strengths across regimes**
 1. ~~He I / He II macro-atoms~~ (stage 3).
 2. ~~Ionization of the other elements beyond LTE~~ (stage 3).
-2b. ~~Super-levels (CMFGEN's F_TO_S)~~ (stage 3); ~~low-temperature dielectronic recombination~~ (CMFGEN's `die_data` as cross-section resonances); high-temperature (Burgess) dielectronic recombination at T ≳ 5×10⁴ K for the ions without such data, and explicit autoionizing levels (CMFGEN's `auto_data`); ~~non-thermal ionization and excitation of the metals (Spencer–Fano)~~ (`in_nt_sf`).
+2b. ~~Super-levels (CMFGEN's F_TO_S)~~ (stage 3); ~~low-temperature dielectronic recombination~~ (CMFGEN's `die_data` as cross-section resonances); high-temperature (Burgess) dielectronic recombination at T ≳ 5×10⁴ K for the ions without such data, and explicit autoionizing levels (CMFGEN's `auto_data`). Known limitation: CMFGEN has no `die_data` for C II, whose low-T DR runs through the 2s2p(³P°)nl autoionizing terms above the limit (`auto_data`, 14 terms), so the C II atom misses it. The atom's Milne α(C III→C II) is 5.3e-12 at 7 kK and 3.9e-12 at 10 kK, against Badnell's (2023 fits) RR + DR 8.3e-12 and 6.8e-12: 60–65 % of the total, ~60 % of the DR missing. O I is covered: 4.2e-13 against 4.3e-13 at 7 kK, the DR being in its OP cross-sections. The candidate fix (physics audit) is those terms or Badnell's DR as a recombination channel into the stabilized levels (Runs/iin_day20/D22U12S/README.md); ~~non-thermal ionization and excitation of the metals (Spencer–Fano)~~ (`in_nt_sf`).
 3. ~~Time-dependent ionization~~ (`in_nltex_prev`: statistical equilibrium and release of the ionization energy over model sequences; the time-dependent thermal energy of the gas comes with the hydro L(r) of the `lumg` source).
 4. ~~Non-thermal deposition of ⁵⁶Co γ-rays (Kozma & Fransson 1992)~~: `Tools/gamma_deposition.py` (Monte Carlo γ-ray transport with Compton scattering and photoabsorption, or gray absorption) gives the deposition of a homologous model for the `lumg` source, and `in_nt_lumg` routes it through the Spencer–Fano channels (`in_nt_sf`); §4.5.
 5. Shock structure: adiabatic vs radiative from the cooling time; ~~cooling-function spectra (line cooling at 10⁵–10⁷ K) instead of bremsstrahlung shapes~~ (CIE spectra, `in_shock_cie`; non-equilibrium ionization behind the shock still missing); T_e ≠ T_i behind fast shocks.
@@ -2111,18 +2111,232 @@ above).
 
 (`Runs/iin_day20/D22SCoNi/README.md`, branch csm-ibn.) The twin's deposition is CMFGEN's (Dessart
 et al. 2022 Fig. 7: a Gaussian of 50 km/s per unit volume). Fe II, Co II and Ni II are photoionized by
-the O I recombination continuum (860-910 A; 91-96 % of their ionization in the core and the He layer);
-in the dense core those groups are optically thick and in local detailed balance, J = B(T)/b(O I).
-Forcing the Fe group to singly ionized, with or without a 9000 K core, and scaling the rate J at
-504-1700 A returns the core to 99 % Fe III within one solve: there is no second, Fe II-rich solution,
-and the core's Fe ionization is set locally by T_e (the thermostat of the collisional coupling to the
-trapped line radiation, root 10.6-12 kK) and the O I balance. The Fe-group ionization is the lever of
+the O I recombination continuum (860-910 A; 91-96 % of their ionization in the core and the He layer).
+Forcing the Fe group to singly ionized, with or without a 9000 K core, returns the core to 99 % Fe III
+within one solve: there is no second, Fe II-rich solution (the core's T_e is the thermostat of the
+collisional coupling to the trapped line radiation, root 10.6-12 kK). With the rate J at 504-1700 A
+scaled by 0.01 the core stays 87-99 % Fe III, Fe II then being ionized below 504 A and above 1600 A;
+Saha at 12 kK gives Fe III/Fe II ~ 1e5, at 7 kK (n_e 2e9) ~ 3, so the Fe III is about what T_e allows. The Fe-group ionization is the lever of
 the UV excess: with the shell's Fe group singly ionized the Monte Carlo spectrum has 1000-1500 A at
 1.55 of CMFGEN (4.1 otherwise), 4000-5500 A at 0.91 (0.81).
 Convergence: the logged median change is set by trace states near 1e-4 of their element; ion fractions
 move 4-8 % per iteration and the spectrum 1-3 %. `in_nltex_jbavg` (new, off by default) averages the
 incident line J over iterations as `in_nltex_javg` does the group J; with both at 0.5 and 2^19 packets the
-logged median fell from 0.46-0.74 to 0.30-0.43.
+logged median fell from 0.46-0.74 to 0.30-0.43. Ten more iterations with 2^20 packets and both weights at 0.7, counting the states above 1e-2 (`in_nltex_tolmin`, new; default 1e-4): 0.04-0.08, with no sign alternation (a slow relaxation, which the J averaging also slows); the optical bands stay within 1 % and 1000-1500 A rises 1 % per iteration. In the He layer Fe II is photoionized mostly from its ground term by He I 584 A photons (`Tools/ibn/fe2_ionization_audit.py`). A bounded CMFGEN reference (`Tools/cmfgen_ibn/`) did not converge. `in_nltex_ng` (experimental, off by default): Ng extrapolation of each cell's last four damped solves (log populations). From the same state and random numbers the plain extrapolation raised the median change over the states above 1e-2 from 0.035-0.058 (no Ng) to 0.63, 0.30, 0.33 in the solves after it: it extrapolates the Monte Carlo noise. It now applies only when the sequence contracts and the coefficients stay below 3, each state's step limited to twice its last step (not yet validated). `output.emitchan` has the bands 912-1500, 1500-2000 and 2000-3000 A: in D22SCoNi the escaping 912-1500 A light was last emitted by lines of Fe (29 %), Co (23 %), Cr (10 %), Si (8 %), C (8 %), Ni (8 %), Ti (6 %).
+
+CMFGEN's cooling at SuperLite's state (`Tools/cmfgen_ibn/gencool_read.py`): one CMFGEN iteration with T fixed and
+SuperLite's departure coefficients writes GENCOOL after its transfer and rate evaluation, before the
+population solve, so these are CMFGEN's rates and J for SuperLite's T and populations. It cools less than
+SuperLite, not more: 4.3e41 erg/s in total (bound-free -3.9e41, i.e. net heating; collisional +6.7e41;
+free-free +1.5e41) against 2.27e42 of heating. The emergent L of that iteration, 6.2e42 erg/s (2.7 times
+the deposition), is 14 times its thermal cooling: SuperLite's populations are out of statistical
+equilibrium in CMFGEN's field. The earlier "3x L" was this inconsistency, not a missing cooling term.
+Per volume [erg/s/cm^3]:
+
+| | core (2000 km/s, 12.2 kK) SuperLite / CMFGEN | He layer (2105 km/s, 7.6 kK) SuperLite / CMFGEN |
+|---|---|---|
+| heating | 1.15e-4 / 1.35e-4 | 8.7e-7 / 1.73e-6 |
+| collisional net | 9.6e-5 / 4.9e-5 (C II 3.2e-5; Fe III -5.4e-6, Co III -1.9e-6, Ni III -1.4e-6) | 6.2e-7 / 2.9e-7 (Mg II 5.3e-7; Fe II -1.7e-7, Co II -7.9e-8, Ni II -5.6e-8) |
+| bound-free net | +2.8e-6 / -2.7e-5 (He I -1.6e-5, C II -8.5e-6) | -4.4e-7 / -2.2e-8 |
+| LTE opacity (SuperLite) / free-free | 1.7e-5 / 1.1e-5 | 5.9e-7 / 9.6e-9 |
+| total cooling | = heating / 3.3e-5 | = heating / 2.8e-7 |
+
+The SuperLite column is from run R (T within 1.4 % of the state given to CMFGEN). In CMFGEN's field, the Fe-group III (core) and II (He layer) lines
+heat the gas (J above their source function). SuperLite's LTE-opacity term includes the extension
+lines (`in_nltex_bbext`), which CMFGEN with the same atoms does not have.
+
+**Corrected twin D22SF4.** This twin follows the composition of the paper's Fig. 4: stable Fe per
+layer, and 56Ni of 0.0445 Msun in the Fe/He shell, half decayed to 56Fe at this epoch. The old
+twin had about 40 % too little Fe group (it lacked the decay 56Fe). With the corrected twin,
+the UV excess at 1000–1500 Å goes from 5.0x to 6.4x CMFGEN, and 3800–5500 Å stays 14–15 % faint
+(run F4, `Runs/iin_day20/D22SF4/README.md`). The ionization is unchanged: Fe and Co are 96–99 %
+doubly ionized from the core outward. The gap to CMFGEN is therefore not a composition effect.
+Without the extension lines (`in_nltex_bbext = f`, run F4NB), no band moves by more than 5 %
+(1000–1500 Å: 6.7x, 3800–5500 Å: 15 % faint). Unlike the dense-wind benchmark of §4.4, the
+extension lines are not the cause here.
+
+**Collisional term per element, core (cell 34, 12.2 kK) against GENCOOL (depth 57, 12.15 kK)**,
+bound-bound, erg/s/cm³, positive = cooling. Sources: `Tools/cell_jtest.f90` with
+`SL_LINECMP=t` on run C (the state CMFGEN was given); `SL_TESCAN` in run CS2 (one iteration
+on from C, with the populations re-solved).
+
+| populations | C | N | O | Mg | Si | Fe | Co | Ni |
+|---|---|---|---|---|---|---|---|---|
+| SuperLite, C's saved state | 6.1e-5 | 1.2e-5 | 8.2e-6 | 1.5e-5 | 1.3e-5 | -5.3e-6 | -1.7e-6 | -1.0e-6 |
+| SuperLite, re-solved, own J | 5.2e-5 | 1.1e-5 | 7.3e-6 | 1.3e-5 | 1.1e-5 | +6.5e-7 | +3e-8 | -3.8e-7 |
+| SuperLite, re-solved, CMFGEN's J | 5.0e-5 | 1.0e-5 | 7.3e-6 | 8.6e-6 | 8.3e-6 | +5.2e-6 | +2.8e-6 | +5.6e-7 |
+| SuperLite, CS2 (`SL_TESCAN`) | 4.8e-5 | 1.0e-5 | 6.4e-6 | 1.4e-5 | 1.2e-5 | +3.8e-6 | -1.8e-6 | -1.1e-6 |
+| CMFGEN (GENCOOL) | 3.3e-5 | 5.8e-6 | 3.0e-6 | 5.3e-6 | 1.1e-5 | -5.2e-6 | -1.5e-6 | -1.2e-6 |
+
+- **Fe, Co and Ni.** At the same populations they agree with GENCOOL to 3–30 %, including the
+  sign. The Fe sign flip seen in CS2 comes from re-solving the populations, not from the
+  collision data or the radiation field. C's state is not a fixed point of the statistical
+  equilibrium: one solve with its own J moves Fe III so that its collisional term changes sign.
+  This is the non-convergence of §4.9 (a median change of 0.15–0.35 per iteration).
+- **J in the lines.** Solving the populations with CMFGEN's J instead of SuperLite's lowers
+  the total collisional cooling by only 7 %, and makes Fe cool more, not less. A lower
+  line-incident J in SuperLite is therefore not the cause of the over-cooling.
+  - Isolated resonance lines agree in J_b/S (Mg II 2796: 0.057 against CMFGEN's 0.067, with
+    CMFGEN's J taken 5 Doppler widths to the blue).
+  - In the UV forest CMFGEN's J there is 2–40 times higher (Si III 1892, N II 2143, Fe III
+    1435–1895 Å). Both are far below S, and the escape probabilities are small, so the net
+    radiative rates of the main cooling lines differ by at most 30 %. Pair sums of hν × net:
+    C II 2326 3.4e-5 / 2.3e-5, Mg II 2796 1.19e-5 / 1.18e-5, N II 2143 8.9e-6 / 7.9e-6,
+    Si III 1892 5.0e-6 / 4.8e-6, O II 2471 equal.
+  - All of these lines have the resonance estimator, not the group fallback.
+- **C, N, O and Mg** cool 1.8–2.8 times more than in GENCOOL at the same departure coefficients,
+  but CMFGEN's populations then have a different n_e. DC_METH R gives CMFGEN 0.73 times
+  SuperLite's n_e at depth 57: 5.85e9 against 8.03e9 from the departure-coefficient file. The
+  ratio across the shell ranges from 0.53 to 1.29, so the ionization is not SuperLite's.
+  Collisional cooling scales with n_e times the ion density. In the He layer (depth 40), where
+  the two n_e agree (ratio 1.03), the codes agree: Mg 5.7e-7 / 5.3e-7, Fe -2.5e-7 / -1.7e-7
+  (Fe II), Co -1.4e-7 / -7.9e-8, Ni -1.0e-7 / -5.6e-8.
+  - The GENCOOL comparison in the core therefore does not test the collision data of the light
+    ions. For that, CMFGEN needs SuperLite's n_e (populations rather than departure
+    coefficients).
+  - The total-cooling verdict above (CMFGEN cools less than SuperLite at SuperLite's state)
+    carries the same caveat in the core.
+- **Matched n_e (cmfs3_ne): a bad start.** The SN_HYDRO_DATA of the CMFGEN start can carry
+  SuperLite's n_e (`snhydro_d22sconi.py --ne-state`): 8.77e9 against 8.96e9 at depth 56 (cell
+  34). That run still did not keep SuperLite's ionization. In the He layer (cell 40) CMFGEN's He
+  II was 4.0e5 cm^-3 against 2.0e9, and every III stage was short by 1e-5 to 1e-20.
+  - The cause is the file format, not the method. Without a `!Format date` line,
+    `REGRID_LOG_DC_V1` takes an XzV_IN file whose last value is below 0.2 for b-1 and adds 1
+    to every departure coefficient. Small departure coefficients then become about 1, i.e. an
+    LTE start. `DC_METH R` does read the ion density of each depth record.
+  - Scaling the top stage alone (`dc_rescale_top.py`) cannot help: CMFGEN renormalizes each
+    species, and that cancels it.
+  - The fix: `superlite2cmfgen_dc.py` now writes the format line and 7-value depth records.
+    `dc_fix_ionization.py` then matches the ratio of each stage to the next to SuperLite's,
+    with a `NUM_ITS = 0` CMFGEN run (about a minute) as the test bench
+    (`Tools/cmfgen_ibn/README.md`). After three passes every stage at cells 34 and 40 is within
+    10 % of SuperLite (run cmfs3_clean). For the Icn twin it takes three passes and gives 5 %
+    in cells 29–37.
+  - All CMFGEN-side numbers above that came from cmfs3_ne or earlier starts are suspect. That
+    includes the n_e caveat for C, N, O and Mg and the He-layer agreement. The comparisons
+    below come from cmfs3_clean: one CMFGEN iteration at SuperLite's T, n_e and ionization
+    (SuperLite run C, the old atoms with the C II bug below).
+- **Collisional cooling from the clean start** (bound-bound, erg/s/cm^3, SuperLite / CMFGEN
+  GENCOOL; cell 34 / depth 56 at 12.2 kK, cell 40 / depth 38 at 7.5 kK):
+
+  | | total | He | C | N | O | Mg | Si | Fe | Co | Ni |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | cell 34 | 1.01e-4 / 1.24e-4 | 1.1e-6 / 1.4e-6 | 6.1e-5 / 7.6e-5 | 1.2e-5 / 1.1e-5 | 8.2e-6 / 9.8e-6 | 1.5e-5 / 1.8e-5 | 1.3e-5 / 1.7e-5 | -5.3e-6 / -5.6e-6 | -1.7e-6 / -2.0e-6 | -9.9e-7 / -1.2e-6 |
+  | cell 40 | 4.6e-7 / 5.6e-7 | 7.4e-9 / 9.7e-9 | 1.4e-7 / 1.5e-7 | 1.5e-7 / 1.6e-7 | 9.3e-10 / 1.0e-9 | 5.7e-7 / 6.7e-7 | 1.4e-7 / 1.6e-7 | -2.5e-7 / -2.8e-7 | -1.4e-7 / -1.9e-7 | -1.0e-7 / -1.2e-7 |
+
+  CMFGEN's element densities at depth 56 are 1.13–1.21 times SuperLite's cell 34 (interpolation
+  across the density gradient), and 1.01–1.03 times at depth 38. Per unit element density the
+  two codes agree within 10–15 % for every element in both cells, signs included (Co in cell
+  40: 25 %). The collision data and the collisional cooling are therefore not a difference
+  between the codes. The earlier O and Mg factor of 1.6–2.6 came from the bad start.
+- **Ionization rates from the clean start (cell 34, per volume).** SuperLite's own J against
+  CMFGEN:
+  - Fe II ionization: 1.09e4 / 1.15e4 cm^-3 s^-1.
+  - Co II: 1.37e4 / 0.94e4; Ni II: 3.3e3 / 4.2e3.
+  - He I: 2.25e7 / 2.48e7; O I: 1.61e6 / 1.59e6; Mg II: 3.0e5 / 3.6e5.
+  - The earlier "CMFGEN ionizes Fe II twice as fast" came from a CMFGEN J computed with the
+    bad start's populations; from the clean start Fe II agrees within 6 %.
+  - C II ionization is 6.6e6 / 3.9e6. With the old atoms, SuperLite's C II has the spurious
+    quartet cross-section (next item).
+- **EUV J from the clean start.** CMFGEN's J/B(T_e) at depth 56 is 0.020 (228–504 Å), 0.028
+  (504–600), 0.031 (600–700), 0.039 (700–800) and 0.061 (800–912). SuperLite's at cell 34 is
+  0.037–0.083 over 504–912 Å, about 1.3 times higher.
+  - The bad start's CMFGEN J was 0.065–0.17, which made SuperLite look three times low.
+  - In the Icn twin (U12g, shell cells 29–37, 7.4–8.4 kK, CMFGEN at SuperLite's state)
+    4π∫J dν agrees within about 10 % in both 228–504 and 504–912 Å.
+  - The C II C III→C II balance agrees within 15–25 % there. So does the departure
+    coefficient of the C II 9234 upper level (4p ²P° – 5s ²S; 5s within 10–15 % in cells
+    29–33).
+- **C II quartet cross-section bug (fixed in the atoms_co2 set).** CMFGEN's `phot_data_A`
+  gives the C II quartets (2s2p² ⁴P, 2p³ ⁴S°, 2s2p(³P°)3s ⁴P°) σ = 0 from the edge up to
+  u = 1.31, 1.90 and 2.64, then a step. The converter's `np.unique` turned the step into a ramp
+  and its edge fill (`sig[0] = sig[1]`) overwrote the zero.
+  - That gave a spurious ~10 Mb cross-section at the ⁴P edge near 650 Å. The ⁴P
+    recombination came out 180 times CMFGEN's, and the total C III→C II α twice CMFGEN's
+    (6.07e-12 against 3.18e-12 at 12.2 kK; 3.16e-12 after the fix).
+  - `cmfgen2superlite_atom.py` now keeps tabulated zero-edge steps. `Tools/atomsets/scan_zero_edge.py`
+    lists the levels concerned.
+  - Effect on the Ibn twin (run F4C, F4 continued with the fixed atoms) is small:
+    - The bands move by up to 6 % (1000–1500 Å: 6.4 to 6.0 times CMFGEN; 3800–5500 Å: 0.853
+      to 0.849).
+    - The core ionization barely changes: cell 34 C III 0.199 to 0.188.
+    - C III doubles only where the EUV is thin (cell 40: 0.015 to 0.028).
+    - Untested explanation: in the thick core the false ⁴P photoionization undid most of the
+      false ⁴P recombination.
+  - The convergence is unchanged: the median change per solve is still 0.08–0.14.
+- **Convergence of the Ibn twin by region.** The convergence test (median over all cells of the
+  undamped change of the populations, `in_nltex_tol = 0.02`) never passed for F4 and its
+  continuations: 0.14–0.16 after 10–17 iterations. `SL_RESIDDUMP` shows where that comes from.
+  - The line-forming shell is converged. Cells 28–40 have a median change of 0.008–0.018, and
+    no cell is above 0.02 after 15 iterations.
+  - The log now also prints the change by region (report only; the test itself is
+    unchanged). The region is weighted by each cell's thermal emission (k-packet emissivity
+    times clump volume). At F4E, 90 % of the emission comes from 10 cells (27–36). Their
+    median change is 0.0088, and so is the emission-weighted median. The other cells give
+    0.17.
+  - The residual sits in the tenuous outer CSM (cells 44–80: n_e 1e3–1.5e7, T 1–6 kK) and,
+    less, in the hot inner ejecta (cells 1–27: 0.07–0.14).
+  - In the outer CSM it is a drift, not an oscillation: the sign of each cell's change stays
+    the same for many iterations. Over 15 iterations N III vanished (N all N II), the outer
+    T reached the 1000 K floor, and He I keeps recombining. In cell 80 the He I fraction went
+    0.12 → 0.76, with each step 20 % smaller than the last; cells 55–60 still grow by ×1.2
+    per iteration. The drift continues at a fixed T (cell 80), so it is not a T_e–ionization
+    feedback. It looks like the ionizing field responding, one iteration at a time, to the
+    outer opacity.
+  - Effect on the spectrum, F4C → F4E (7 more iterations): the 1000–1500 Å band falls 5.5 %
+    (5.96 to 5.63 × CMFGEN). The other bands move by ≤ 3 % and the optical bands by ≤ 0.3 %.
+    The outer-CSM He I 10830 absorption stays at 0.27 deep at -3650 km/s.
+- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates
+  and the collisional cooling. The 15 % blue deficit and the UV excess of the Ibn twin
+  therefore do not come from a rate or transfer difference at a given state. They come from
+  where SuperLite's iteration settles (T, n_e, ionization), or from its non-convergence.
+
+### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
+
+(`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
+fixed-T lambda iteration from U12g's departure coefficients, every stage matched within ~3 % by
+`dc_fix_ionization.py`) and SuperLite's `te_terms` agree on the net collisional cooling of the dense
+shell: Fe, Co and Ni (90 % of it) within 0–20 % in cells 29, 33 and 35, in total 1.5/1.3, 7.1/6.7,
+4.9/5.1 ×10⁻⁴ erg/s/cm³. Both cool the shell about five times faster than it is heated, so U12g was not
+in thermal balance although its T had stopped moving.
+
+The cause was in `te_balance`. After its first evaluation it re-solves only the elements whose terms
+are at least 1 % of the cell's, and it counted each element's net collisional term. An element in
+collisional balance at the old T (net term small, gross exchange large; here sulfur) was held at its
+old populations, and off the old T those populations gave a collisional term that swung by ~10² times
+the heating within a few per cent of T (cell 33: −1.3e-2 erg/s/cm³ at 6.2 kK; +7.1e-4 at T_old and
+−1.2e-4 at 1.5 % below). The root stayed at the old temperature whatever the heating. Now the gross
+collisional exchange counts, against the non-collisional terms (LTE opacity, photoionization,
+recombination, Compton, external heating). `SL_TESCAN` lists the re-solved elements per trial.
+
+Effect: Icn shell (cells 29–37) 950–1300 K cooler in 6 iterations (cell 33 8370 → 7060 K), the Fe group
+and Mg recombine (cell 33 Fe III 0.59 → 0.23, Mg III 0.80 → 0.28), O I triples. Against CMFGEN's
+he12p0 (peak over the local continuum, R = 300): 4650 1.97 → 1.69 (CMFGEN 1.25), O I 7774 1.48 → 1.64
+(2.00), O I 8446 1.36 → 1.40 (1.80), 9234 1.27 → 1.46 (2.68), C II 7234 1.72 → 1.57 (2.98); every band
+from 3500 to 9500 Å closer to CMFGEN or unchanged (4000–4500 Å 0.69 → 0.79 of CMFGEN). In the Ibn twin
+D22SCoNi the old code held 7–10 elements per cell, but the roots move only +0.2 to +3 % (heating
+dominates there). The IIn model D16A20H holds its temperatures fixed (`in_tesolve = f`) and is
+unaffected.
+
+Test: `Tests/unit/test_tebal.f90` case 4 (with He atoms), a dense He-rich cell (He/H = 30, n_H = 1e13) in a
+dilute 5e4 K field from 1e4 K: the full balance (every element re-solved) has one root, at 34 kK. With
+the net-term selection hydrogen was held and `te_balance` returned 13.0 kK, where the full balance is off
+by 98 % of its terms (the test fails); now 34.2 kK, 0.4 % (passes). Cost: one T update re-solves nearly
+every element (held: Na, and Ca in some cells); 645 s against 628 s for two iterations of D22SCoNi and
+413 against 387 s per Icn iteration (+5–7 %), so the selection stays (a full re-solve would cost about
+the same). The luminosity is unchanged: L_out/L_bol 0.993 (Ibn) and 0.990 (Icn) with either code.
+
+Affected before the fix: every run with `in_tesolve = t`, i.e. all the Ibn and Icn twins (D22S…,
+D22U…, IBN…, ICN; §4.9 and the D22* READMEs, including the early-epoch E06 series), the IIn models A4,
+A7, C14, C14H (§4.3 and the iin_day20 README), the CMFGEN wind benchmark with T from the thermal
+balance (`cmf_hhe_teS`, §4.4) and StaNdaRT toy01 (§4.5). The size of the error depends on how far
+the held elements were from collisional balance at the cell's T: large in the dense, weakly heated
+Icn shell (~1000 K), small in the Ibn twin (roots +0.2 to +3 %). Runs with `in_tesolve = f` (D16A20*,
+D22SCrT, D22UCMF, D22UT9/10, ζ Pup with fixed T) are unaffected.
+
+The O II → O III ionization that is 5–8 times CMFGEN's at this state is the non-thermal ionization (76–82 %
+of it in the shell), which that CMFGEN run did not include; photoionization and recombination agree
+within 1.5 and 0.8 (README).
 
 ## 5. Running
 
@@ -2217,4 +2431,4 @@ departure coefficients, Sobolev optical depths, escape probabilities per cell),
 `output.tebal_<rank>` with `in_tesolve` (heating and cooling terms per cell at the last
 iteration; with the environment variable `SL_TESCAN=<cell>,<cell>,...` also
 `output.tescan_<cell>`, the balance function f(T) around the old T_e in every
-iteration, with n_e and the top-state fraction of the first element); with `SL_RATEDUMP=<cell>,...` `output.ratedump_<cell>`, the rates of the statistical equilibrium of those cells at every iteration (the net flows into the ground state of H from each state and by charge exchange; per Lyman line (the first six) and Hα the escape probability without and with β_es, the incident intensities of the resonance estimator, of the trapped-photon e.s. term and in the rates, the source function, the net radiative rate and, with `in_nltex_esrates`, the e.s. term of the expectation `nx_bew`; and per element and ion stage the flows up and down and the net charge exchange, and the same flows by process: photoionization in the bands < 504, 504–912, 912–1600 and > 1600 Å, electron-impact and fast-electron ionization, radiative + stimulated and three-body recombination, the `P` lines); with `SL_JSCALE=wl1,wl2,f` the group J of the rates and of the thermal balance between wl1 and wl2 Å is multiplied by f after each Monte Carlo/formal-solution update (a sensitivity test, not physics; groups in local detailed balance, `in_nltex_ldb`, take their J inside the solve and are not affected); with `SL_RESIDDUMP=t` (standard error) the state that sets each cell's undamped change of the convergence test (`in_nltex_tol`): iteration, cell, T_e, the change, element, ion charge, state within the element and its fractions before and after the solve; with `SL_FIJCELL=1` and `in_fi_nes` also `output.fi_jcell`, the J of the formal integral per cell on its comoving grid.  Unit tests: `Tests/unit/run_tests.sh`.
+iteration, with n_e and the top-state fraction of the first element); with `SL_RATEDUMP=<cell>,...` `output.ratedump_<cell>`, the rates of the statistical equilibrium of those cells at every iteration (the net flows into the ground state of H from each state and by charge exchange; per Lyman line (the first six) and Hα the escape probability without and with β_es, the incident intensities of the resonance estimator, of the trapped-photon e.s. term and in the rates, the source function, the net radiative rate and, with `in_nltex_esrates`, the e.s. term of the expectation `nx_bew`; and per element and ion stage the flows up and down and the net charge exchange, and the same flows by process: photoionization in the bands < 504, 504–912, 912–1600 and > 1600 Å, electron-impact and fast-electron ionization, radiative + stimulated and three-body recombination, the `P` lines); with `SL_JSCALE=wl1,wl2,f` the group J of the rates and of the thermal balance between wl1 and wl2 Å is multiplied by f after each Monte Carlo/formal-solution update (a sensitivity test, not physics); with `SL_RESIDDUMP=t` (standard error) the state that sets each cell's undamped change of the convergence test (`in_nltex_tol`): iteration, cell, T_e, the change, element, ion charge, state within the element and its fractions before and after the solve; with `SL_FIJCELL=1` and `in_fi_nes` also `output.fi_jcell`, the J of the formal integral per cell on its comoving grid.  Unit tests: `Tests/unit/run_tests.sh`.

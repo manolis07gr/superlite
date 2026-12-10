@@ -109,6 +109,11 @@ module nltexmod
 !-- from each of its states, charge exchange apart [1/s per particle of
 !-- the element], nx_dflx(1:ns))
   integer,public :: nx_dump_el = 0, nx_dump_st = 0
+!-- (nx_dump_in: the flows of nx_dion and nx_dproc with the populations at
+!-- the start of the step instead of its solution: with one iteration
+!-- (maxit = 1) the rates of a given state, e.g. a saved one, out of
+!-- balance where it is not a solution)
+  logical,public :: nx_dump_in = .false.
   real*8,allocatable,public :: nx_dflx(:)
 !-- and per element and ion stage j: the flows from ion j to ion j+1 (or the
 !-- top state) and back without charge exchange, and the net charge exchange
@@ -122,6 +127,9 @@ module nltexmod
 !-- nx_dgl: the band photoionization rates of the levels of the element)
   real*8,allocatable,public :: nx_dproc(:,:,:)  !(8,nxa_maxion,nxa_nel)
   real*8,allocatable :: nx_dgl(:,:)             !(4,nxa_nlv)
+!-- nx_dlv: per level, photoionization (all bands) and, on the first level of
+!-- each state, electron-impact ionization [1/s per particle of the element]
+  real*8,allocatable,public :: nx_dlv(:,:)      !(2,nxa_nlv)
 !-- level dissolution (nltedismod), set by the caller per cell: the cell's
 !-- parameters (nxd_cell; nx_dis(1) = 0: none)
   real*8,public :: nx_dis(3) = 0d0
@@ -1625,7 +1633,7 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
   integer :: ado
   logical :: lgth,lld
   real*8 :: gpo,gnw,cxj,gz
-  integer :: gnj,gnk,gl,gu
+  integer :: gnj,gnk,gl,gu,lds
   logical :: les,lesk,lfar,lfark,lovl,lstv
   real*8 :: m(nxa_el(iel)%ns,nxa_el(iel)%ns),xn(nxa_el(iel)%ns),xr(nxa_el(iel)%ns)
   real*8 :: msv(nxa_el(iel)%ns,nxa_el(iel)%ns)
@@ -1845,6 +1853,20 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
         if(k /= gu) nx_ld_m(9) = nx_ld_m(9) + m(k,gu)
      enddo
      nx_ld_m(9) = nx_ld_m(9)*max(x(gu),0d0)
+!-- (the flows into and out of s_u and s_l per source state [per particle
+!-- of the element per s]: total and its electron-impact part; a source in
+!-- the next ion is recombination)
+     do j=1,2
+        lds = gu
+        if(j == 2) lds = gl
+        do k=1,ns
+           if(k == lds) cycle
+           if(m(lds,k)*max(x(k),0d0) < 1d-3*nx_ld_m(10) .and. m(k,lds)*max(x(lds),0d0) < 1d-3*nx_ld_m(9)) cycle
+           write(0,'(a,i3,a,i3,4es11.3)') ' linedump: flow state',lds,' <-',k, &
+                m(lds,k)*max(x(k),0d0),ne*r%cq(k,lds)*max(x(k),0d0), &
+                m(k,lds)*max(x(lds),0d0),ne*r%cq(lds,k)*max(x(lds),0d0)
+        enddo
+     enddo
   endif
   ltd = .false.
   if(present(xp) .and. present(dti)) ltd = dti > 0d0
@@ -2059,10 +2081,15 @@ contains
 !-- per ion stage: flows to the next stage and back (msv: no charge
 !-- exchange), and the net charge exchange to the next stage
     integer :: j,ia,ib,s,t,a1,a2,b1,b2,kk
+    real*8 :: y(size(xn))
     if(.not.allocated(nx_dion)) allocate(nx_dion(3,nxa_maxion,nxa_nel))
     nx_dion(:,:,iel) = 0d0
+    y = xn
+    if(nx_dump_in) y = x
     if(.not.allocated(nx_dproc)) allocate(nx_dproc(8,nxa_maxion,nxa_nel))
     nx_dproc(:,:,iel) = 0d0
+    if(.not.allocated(nx_dlv)) allocate(nx_dlv(2,size(nxa_lvs)))
+    nx_dlv(:,nxa_el(iel)%lvoff+1:nxa_el(iel)%lvoff+nxa_el(iel)%nlv) = 0d0
     do j=1,nxa_el(iel)%nion
        ia = nxa_el(iel)%ion(j)
        a1 = nxa_ion(ia)%soff + 1
@@ -2077,8 +2104,8 @@ contains
        endif
        do s=a1,a2
           do t=b1,b2
-             nx_dion(1,j,iel) = nx_dion(1,j,iel) + msv(t,s)*xn(s)
-             nx_dion(2,j,iel) = nx_dion(2,j,iel) + msv(s,t)*xn(t)
+             nx_dion(1,j,iel) = nx_dion(1,j,iel) + msv(t,s)*y(s)
+             nx_dion(2,j,iel) = nx_dion(2,j,iel) + msv(s,t)*y(t)
           enddo
        enddo
 !-- (by process: nx_dproc)
@@ -2086,19 +2113,24 @@ contains
           kk = 0
           do t=1,nxa_el(iel)%nlv
              if(nxa_lvs(nxa_el(iel)%lvoff+t) /= s) cycle
-             if(allocated(nx_dgl)) nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + xn(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+             if(allocated(nx_dgl)) then
+                nx_dproc(1:4,j,iel) = nx_dproc(1:4,j,iel) + y(s)*r%w(t)*nx_dgl(:,nxa_el(iel)%lvoff+t)
+                nx_dlv(1,nxa_el(iel)%lvoff+t) = y(s)*r%w(t)*sum(nx_dgl(:,nxa_el(iel)%lvoff+t))
+             endif
+             if(kk==0) nx_dlv(2,nxa_el(iel)%lvoff+t) = y(s)*ne*r%ci(s)
+             kk = 1
           enddo
-          nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + xn(s)*ne*r%ci(s)
-          nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + xn(s)*nti(s)
-          nx_dproc(7,j,iel) = nx_dproc(7,j,iel) + xn(b1)*ne*(r%ar(s) + r%gst(s))
-          nx_dproc(8,j,iel) = nx_dproc(8,j,iel) + xn(b1)*ne*ne*r%c3(s)
+          nx_dproc(5,j,iel) = nx_dproc(5,j,iel) + y(s)*ne*r%ci(s)
+          nx_dproc(6,j,iel) = nx_dproc(6,j,iel) + y(s)*nti(s)
+          nx_dproc(7,j,iel) = nx_dproc(7,j,iel) + y(b1)*ne*(r%ar(s) + r%gst(s))
+          nx_dproc(8,j,iel) = nx_dproc(8,j,iel) + y(b1)*ne*ne*r%c3(s)
        enddo
        if(present(ncx)) then
           do kk=1,ncx
              if(cxf(kk)>=a1 .and. cxf(kk)<=a2 .and. cxt(kk)>=b1 .and. cxt(kk)<=b2) &
-                  nx_dion(3,j,iel) = nx_dion(3,j,iel) + cxr(kk)*xn(cxf(kk))
+                  nx_dion(3,j,iel) = nx_dion(3,j,iel) + cxr(kk)*y(cxf(kk))
              if(cxf(kk)>=b1 .and. cxf(kk)<=b2 .and. cxt(kk)>=a1 .and. cxt(kk)<=a2) &
-                  nx_dion(3,j,iel) = nx_dion(3,j,iel) - cxr(kk)*xn(cxf(kk))
+                  nx_dion(3,j,iel) = nx_dion(3,j,iel) - cxr(kk)*y(cxf(kk))
           enddo
        endif
     enddo

@@ -291,3 +291,24 @@ At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too str
 - No 1998S spectrum exists at 40 d. The nearest is +31 d.
 - The 2 d analog is not converged. After 16 iterations from a cold start the median NLTE change is 1.55, and B/V moved from 1.79 at iteration 8 to 1.66 at iteration 16.
 - D16A02H's emergent L is 3.5 times CMFGEN's 7.6e42. That run is steady-state, so it cannot follow the declining shock luminosity.
+
+## Lines against our local CMFGEN on the same structure
+
+Our CMFGEN run on model A's structure (FIX_T, blanketed CMF lines,
+`GLOBAL_LINE = BLANK`) against runH5's 12-pass spectrum.  EW and peak are
+measured within ±60 Å of the line, against a linear continuum from ±80-120 Å;
+a negative EW is net absorption:
+
+| line | CMFGEN (local) | SuperLite D16A20H |
+|---|---|---|
+| Hα | EW 8.9 Å, peak 1.70 | EW 10.2 Å, peak 1.58 |
+| Hβ | 2.4, 1.29 | -1.5, 1.26 |
+| He I 5876 | 1.1, 1.11 | -4.0, 1.00 |
+| He II 4686 | 1.5, 1.05 | 17.1, 1.27 |
+
+With matched CMFGEN settings, Hα agrees: EW within 15 %, peak within 0.12.  The
+"Hα core 4-5x CMFGEN" above came from the published Fig. 6 (peak 1.05).  Our
+CMFGEN on the same structure gives a much stronger Hα than the published
+model, so that gap is mostly a difference between the published CMFGEN setup
+and ours, not SuperLite's H physics.  The real discrepancies are in helium:
+He II 4686 is 11x CMFGEN's and He I 5876 is in absorption.

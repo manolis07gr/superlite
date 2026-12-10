@@ -496,12 +496,23 @@ def cross_section(term, nu, edge, nef, zion, hyd):
     raise NotImplementedError('cross-section type %d' % typ)
 
 
+def tab_zero_edge(term):
+    """a type 20/21 table with an explicit sigma = 0 at u <= 1 (a real gap, not a missing edge value)"""
+    typ, a, unorm = term
+    return typ in (20, 21) and len(unorm) > 0 and unorm[0] <= 1.0 and a[0] <= 0.0
+
+
 def u_grid(term):
     typ, a, unorm = term
     if typ == 0:
         return np.array([1.0, 1e3])
     if typ in (20, 21):
         u = np.array(unorm, dtype=float)
+        # a u tabulated twice is a step (e.g. C II 2s2p2 4P: zero below the
+        # C III 2s2p 3Po channel at u = 1.313, 9.8 Mb above): keep it as
+        # two points, the first just below
+        dup = np.concatenate([u[1:] == u[:-1], [False]])
+        u = np.where(dup, u * (1 - 1e-7), u)
         u = u[u >= 1.0]
         if len(u) == 0 or u[0] > 1.0:
             u = np.concatenate([[1.0], u])
@@ -816,8 +827,12 @@ def main():
             ug = u_grid(term)
             sig = np.array([cross_section(term, u * edge, edge, nef, zion, hyd) for u in ug])
             ug = ug * edge / edge0              # tabulated against nu/nu0 of the level
-            if sig[0] <= 0 and len(sig) > 1:
-                # threshold value as the first tabulated value above it (CMFGEN SET_TO_EDGE)
+            if sig[0] <= 0 and len(sig) > 1 and not tab_zero_edge(term):
+                # threshold value as the first tabulated value above it, for a
+                # table that starts above the edge; a table with sigma = 0 at
+                # u = 1 is zero there (C II 4P, 4So: a spin-forbidden gap below
+                # the excited channel; filling it gave C II 4P a recombination
+                # coefficient 180 times CMFGEN's)
                 sig[0] = sig[1]
             # further routes: summed on the union of the grids
             extra = []
@@ -832,7 +847,7 @@ def main():
                 nefb = zion * math.sqrt(nu_inf / edgeb)
                 ugb = u_grid(termb)
                 sgb = np.array([cross_section(termb, u * edgeb, edgeb, nefb, zion, hyd) for u in ugb])
-                if sgb[0] <= 0 and len(sgb) > 1:
+                if sgb[0] <= 0 and len(sgb) > 1 and not tab_zero_edge(termb):
                     sgb[0] = sgb[1]
                 extra.append((termb, edgeb, nefb, ugb * edgeb / edge0, sgb))
             if extra:

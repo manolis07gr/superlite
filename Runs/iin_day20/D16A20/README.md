@@ -25,3 +25,17 @@ snapshots with the temperature held fixed (their Sect. 2), at 2.0, 11.6,
   `modelA_halpha_cmfgen.npz`, raw plot coordinates; profiles normalized and
   shifted, compared by shape) and their optical spectrum (Fig. 5, a raster
   image).
+
+## Not a test of the thermal balance
+
+CMFGEN's model A was computed with `FIX_T = T` (the hydro temperatures),
+and its GENCOOL net cooling is ±100-200 % of the total at almost every
+depth: its T is not in radiative equilibrium.  It therefore cannot
+validate `in_tesolve`.  A run from D16A20H's state with `in_tesolve = t`
+(fixed binary 8c0a8f3, `in_lumg_tkill = 0`, 4 iterations, D16A20TS) moved
+T_e away from the hydro values as expected for a balance it was never in:
+inner ejecta -11 to -13 %, the dense shell within 0-4 %, the shock cell
+(61) 34 -> 52 kK and the outer CSM (r > 2.45e15 cm) 8.0-8.6 -> 12.9-14.5 kK,
+all still moving.  The IIn thermal balance is checked against CMFGEN only
+where CMFGEN solved T itself (the H/He wind benchmark, §4.4 of
+CSM_PHYSICS.md).

@@ -1,0 +1,115 @@
+# D22U12S: the he12p0 dense shell with a stratified composition (approximate)
+
+D22U12N with the uniform composition replaced by the stratified he12p0 ejecta. The seven main
+shells of Dessart et al. (2021, arXiv:2109.12350, Table A.13: Fe/He, Si/S, O/Si, O/Ne/Mg, O/C,
+O/C/He, C/He/O; 0.114 ... 0.143 Msun) are laid out in Lagrangian mass and mixed with a boxcar of
+0.06 M_ej four times, as Dessart+22 (arXiv:2111.13360, Sect. 4.1) do. The profile is then mapped
+into the Gaussian shell. Each element mass is scaled to the uniform twin's, so only the
+stratification changes; the factors are C 1.006, O 1.004, Fe 1.005, Co 0.894, Ni 1.242, Na 0.129
+(the uniform twin set Na = 1e-3 O). The decay power follows the 56Co. Approximate: the Ertl+20
+profiles themselves are not public, so the shells are uniform before the mixing.
+
+Made with
+
+    Tools/dessart/he12p0_strat_profile.py he12p0_strat.prof --match ../D22U12N/input.str
+    Tools/ibn_cds_reference.py <dir> --t 173.611111 --mcds 5.32 --mej 1e-4 --mdot 1e-5 \
+      --power 2e42 --decay 5.2563e41 --comp ../D22U12N/he12p0_uni.comp --comp-csm --dvpow 50 \
+      --comp-profile he12p0_strat.prof --decay-col co56
+
+Where the power is deposited (1930–2020 km/s) the shell is O/Ne/Mg (O 0.65, Ne 0.26, C 0.06,
+Fe 7.7e-4, Co 1.6e-4: ~15 times less Fe group than the uniform twin); outside 2030 km/s it is
+C-rich (C 0.38–0.47, O 0.28–0.51, He 0.03–0.14); the Fe group sits below 1880 km/s.
+Run: warm start from the U12T14 state of D22U12N, input.par as U12T14's.
+12 iterations; formal integral as U12T14's (3400–9800 Å).
+
+## Results
+
+Measured with `Tools/icn_lines.py`: peak and EW within each line's own extent (±2150 km/s, R = 300).
+
+| | 4650 | C III 5696 | C IV 5801 | "C II 6580" | "C II 7234" | O I 7774 | O I 8446 | 9234 |
+|---|---|---|---|---|---|---|---|---|
+| peak CMFGEN | 1.25 | 1.33 | 1.13 | 2.25 | 3.03 | 2.46 | 1.82 | 2.71 |
+| peak U12T14 (uniform) | 1.67 | 1.20 | 1.25 | 1.81 | 1.72 | 1.68 | 1.53 | 1.64 |
+| peak D22U12S (atoms_co2, reference) | 1.61 | 1.21 | 1.17 | 1.73 | 2.29 | 1.89 | 1.48 | 2.09 |
+| peak D22U12S (old atoms_co) | 1.61 | 1.21 | 1.17 | 1.74 | 2.27 | 1.89 | 1.47 | 2.12 |
+| EW [Å] CMFGEN | 7.9 | 14.9 | 3.9 | 82 | 166 | 86 | 87 | 195 |
+| EW U12T14 | 35.3 | 7.9 | 9.7 | 52 | 32 | 62 | 43 | 61 |
+| EW D22U12S (atoms_co2, reference) | 32.7 | 6.3 | 7.4 | 44 | 36 | 77 | 49 | 121 |
+| EW D22U12S (old atoms_co) | 32.5 | 6.4 | 7.4 | 45 | 36 | 77 | 48 | 123 |
+
+Bands (5500–6500 Å = 1), relative to CMFGEN, 3500–4000 ... 8500–9500 Å:
+U12T14 0.96 0.81 0.87 0.87 1.00 1.00 1.07 0.98; D22U12S 1.19 0.91 0.83 0.85 1.00 1.09 1.13 1.03 (atoms_co: 1.12 1.02 in the last two).
+
+The heated zone is about 1000 K hotter: T_e at cell 33 is 7960 K against 6900 K in U12T14. It holds
+~15× less Fe group, which made ~80 % of the collisional cooling excess over CMFGEN found in D22U12N.
+Fe III/Fe rises from 0.10 to 0.22. C III/C stays at ~1.4e-4.
+
+C II is still almost absent. With the carbon lines masked in the formal integral (6520–6640 and
+7150–7300 Å), C II's own EW is 1.2 Å at 6580 and 0.7 Å at 7234 (U12T14: 0.8 and 0.8). The escaping
+Sobolev emission in 7231/7236/7237 falls from 3.7e38 to 2.6e38 erg/s, because C is only 6 % by mass
+where the power goes in. Its emission moves outwards to cells 35–36 (C-rich, 2030–2045 km/s).
+
+The features grow from other lines:
+- "7234": O I 7254 (τ ≈ 7 in cell 33) and Ti II 7217 dominate the range.
+- 9234: Mg II 9218/9244 (τ 7300/3700 in cell 33, up from 2000/1000) and O I 9263–9266 in the
+  O/Ne/Mg zone; the EW doubles.
+- O I 7774 rises by a quarter.
+
+So the stratification brings T and the oxygen and magnesium lines closer to CMFGEN, but it does not
+make the C II lines. Whatever makes CMFGEN's 6580/7234 does not come from the composition layout.
+
+Obs/model band medians (`Tools/obs/icn_obs.py`, normalised over 5300–5900 Å), CMFGEN / U12T14 / D22U12S:
+
+| spectrum | 3700–4500 | 4500–5300 | 6200–7000 | 7000–8000 | 8000–9000 |
+|---|---|---|---|---|---|
+| 2019hgp +4 d | 1.65/1.83/1.68 | 1.02/1.05/1.15 | 1.02/0.85/0.91 | 0.63/0.65/0.61 | 0.48/0.41/0.44 |
+| 2019hgp +9 d | 1.42/1.63/1.47 | 0.93/0.97/1.05 | 1.13/0.97/1.01 | 0.86/0.84/0.80 | 0.51/0.49/0.52 |
+| 2019hgp +22 d | 0.97/1.08/0.99 | 0.84/0.88/0.96 | 1.49/1.21/1.30 | 1.24/1.28/1.22 | 1.54/1.41/1.47 |
+| 2021csp +5 d | 1.61/1.72/1.61 | 0.96/0.99/1.11 | 0.85/0.75/0.74 | 0.58/0.55/0.54 | 0.50/0.44/0.47 |
+| 2021csp +14 d | 1.32/1.44/1.31 | 0.96/1.02/1.12 | 1.26/1.09/1.09 | 0.95/0.95/0.91 | 1.00/0.93/0.97 |
+
+Against the observations, D22U12S is about as close as CMFGEN in the blue. It is still 10–20 % short
+of the red band (6200–7000 Å), the C II 6580 region.
+
+**Atom set.** D22U12S is the Icn reference twin and runs on `atoms_co2` (fixed converter, e4217dd).
+It was first run on `atoms_co`, made before the fix. That set fills the spin-forbidden gap of C II
+2s2p² ⁴P and gives α(C III→C II) = 2.3e-11 at 7 kK, 4× too high (atoms_co2: 5.3e-12). The rerun
+(10 iterations on atoms_co2 from the atoms_co state, then the StratA formal integral) changes little:
+- C III/C doubles (cell 33: 1.4e-4 → 2.8e-4), as the lower α predicts. C stays > 99 % C II through
+  the line-forming cells 25–41, so the C II lines cannot change: 6580 EW 45 → 44 Å, 7234 36 → 36 Å.
+  The C-masked own-EW runs were not repeated for that reason.
+- T_e at cell 33 7962 → 8000 K; Fe III/Fe 0.22 → 0.27; O I/O 0.042 → 0.031.
+- Line peaks change by ≤ 0.03 and EWs by ≤ 2 Å (9234: 123 → 121 Å).
+- Obs/model band medians change by ≤ 0.04 (most by 0.01–0.02). The table above is from the atoms_co
+  run; with atoms_co2 the 6200–7000 Å column is 0.90 / 0.99 / 1.28 / 0.73 / 1.07.
+
+## Low-T dielectronic recombination (C III→C II, O II→O I)
+
+SuperLite has no explicit DR. Recombination is the Milne sum over the model atom's levels, so DR enters only
+through resonances in the OP cross-sections. The local CMFGEN comparison runs had `[DIE_*] = F` to match.
+Milne totals of atoms_co2 (`milne.py`-style integration; H I gives 4.10e-13 at 10⁴ K, Case A 4.18e-13),
+against the Badnell fits (Strathclyde tables, 2023; M = 1):
+
+| | T [K] | SuperLite atom | Badnell RR | Badnell DR | Badnell total |
+|---|---|---|---|---|---|
+| C III→C II | 7000 | 5.3e-12 | 3.1e-12 | 5.2e-12 | 8.3e-12 |
+| | 8000 | 4.7e-12 | 2.9e-12 | 4.8e-12 | 7.7e-12 |
+| | 10000 | 3.9e-12 | 2.5e-12 | 4.3e-12 | 6.8e-12 |
+| O II→O I | 7000 | 4.2e-13 | 3.5e-13 | 0.8e-13 | 4.3e-13 |
+| | 10000 | 3.9e-13 | 2.7e-13 | 0.8e-13 | 3.5e-13 |
+
+- **Carbon: a gap.** The atom gives 60–65 % of the Badnell total at 7–10 kK, about 3e-12 short, i.e.
+  ~60 % of the low-T DR is missing. The 2s2p(³P°)nl resonances that carry it lie above the C III limit
+  (CMFGEN's `auto_data`, 14 autoionizing terms). The C II 3s/3p/3d cross-sections in the atom have no
+  near-threshold resonances; their recombination is pure RR.
+- **Oxygen: no gap.** O I matches the Badnell total within 2–10 %. DR is 20 % of the total and is covered
+  by the OP cross-sections.
+
+**Expected effect on 6580/7234: small.**
+- In ionization equilibrium the total recombination flux equals the ionization rate, whatever α is. A 1.6×
+  larger α lowers C III/C II by 1.6× but does not raise the recombination input into C II.
+- DR only changes which C II levels that input reaches. Recombination supplies 6 % of C II 3d's
+  population flow (cell 33; 74 % is non-thermal excitation from the ground).
+- So adding DR redistributes a few per cent of the 3d feeding and cannot close the ~100× gap in C II's own
+  EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
+  stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
