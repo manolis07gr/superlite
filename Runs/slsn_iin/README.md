@@ -189,6 +189,98 @@ Lines (`Tools/obs/sn2010jl_obs.py`), X30 → X30T (observed LRIS/DEIMOS):
 
 The T solve with a shock cell that keeps its power is therefore not a candidate default for IIn.
 
+## X30 lines: Balmer decrement and He I trough
+
+**Data:** the X30 c6 state with its `output.nltex_jmc`, and the base FI-only spectrum. No new runs.
+**Tools:** `Tools/nltex_line_cells.py`, `Tools/nltex_departure.py`, and the MC J of the jmc against B(T_e).
+**Same mechanism as D16A20H.** It is the one behind the D16A20H shell trough (`Runs/iin_day20/D16A20H/README.md`, "Hα/Hβ/He I shell trough"). The excited levels of H and He I are set by their bound-free balance with a continuum of T_rad ≈ 10–11 kK, in gas at T_e 16–39 kK.
+
+### Balmer decrement (1.80 by the obs-tool windows; SN 2010jl 3.6–4.0, CMFGEN 2.6)
+
+**Where Hα and Hβ form.** Escaping Sobolev emission by region:
+
+| region | Hα | Hβ | ratio |
+|---|---|---|---|
+| ejecta, cells ≤ 45 (buried) | 5.5e41 | 1.01e42 | 0.54 |
+| shell, cells 46–49 | 8.0e41 | 1.00e42 | 0.80 |
+| CSM, cells ≥ 50 | 4.5e41 | 3.1e41 | 1.47 |
+
+**Optical depths per cell.** Hα is thick everywhere it forms; Hβ is thick in cells 47–48.
+
+| cell | v (km/s) | T_e (kK) | τ Hα / Hβ | τ_es to the outer edge | b2 / b3 / b4 | T_S Hα / Hβ (kK) |
+|---|---|---|---|---|---|---|
+| 46 | 5042–4644 | 16.6 | 14 / 2.1 | 13.7 | 2.1 / 1.31 / 1.11 | 12.2 / 12.2 |
+| 47 | 4644–3803 | 18.0 | 110 / 16.5 | 12.2 | 3.1 / 1.47 / 1.17 | 11.2 / 11.4 |
+| 48 | 3803–2477 | 26.0 | 210 / 31 | 9.1 | 10.0 / 2.93 / 1.63 | 10.6 / 10.0 |
+| 49 | 2477–1048 | 38.7 | 6.7 / 1.0 | 6.6 | 22 / 5.8 / 3.7 | 11.5 / 11.5 |
+| 52 | 225 | 18.9 | 5.9 / 0.89 | 6.0 | 5.9 / 2.5 / 1.64 | 11.0 / 10.4 |
+| 65 | 165 | 17.1 | 49 / — | ~4 | 10.5 / 4.0 / 2.35 | 9.8 / 9.2 |
+| 75 / 85 / 95 | 112 / 104 / 104 | 13.6 / 11.4 / 10.4 | Hα 44 / 17 / 0.14 | ≤ 1 | | 7.5 / 5.5 / 3.8 (Hα) |
+
+**Why the decrement is flat.**
+- Hα and Hβ have nearly the same source temperature, about 10–12 kK, out to cell 65. With S ≈ B(T_S) in thick lines, the local energy ratio is (S_ν ν)_Hα/(S_ν ν)_Hβ = 0.57–0.79 in cells 44–55.
+- The populations follow the MC continuum. J/B(T_e) at the Balmer and Paschen edges, and the b3/b2 predicted from them:
+
+| cell | J/B Balmer | J/B Paschen | b3/b2 predicted | b3/b2 actual |
+|---|---|---|---|---|
+| 46 | 0.38 | 0.80 | 0.48 | 0.62 |
+| 47 | 0.33 | 0.67 | 0.49 | 0.48 |
+| 48 | 0.078 | 0.29 | 0.27 | 0.29 |
+| 52 | 0.073 | 0.19 | 0.38 | 0.43 |
+
+**Electron scattering is not the cause.**
+- The flux beyond every matter velocity (|v| > 5100 km/s, a pure e.s. wing) is 7 % of Hα.
+- The decrement is the same at every velocity: 1.87 at |v| < 1000 km/s, 1.69 at 1000–2500, 1.60 at 2500–5100. These bins carry 39/39/15 % of Hα and 37/40/16 % of Hβ.
+- The same ±6000 km/s window for both lines gives 1.72.
+
+### Can a cooler outer CSM reach 3.6–4 in this structure?
+
+**The Sobolev estimate is not reliable.**
+- At the X30 density, cells ≥ 75 already emit a local Sobolev Hα of 2.4e41 erg/s (ratio 2.0), more than the whole emergent Hα line of 1.64e41.
+- That CSM is nearly static (100–200 km/s) and Hα-thick (τ 17–61). Its line photons are absorbed again in neighbouring cells. So its local Sobolev emission is not what escapes.
+- Net of the continuum J, (1 − J/S), with S set to B(T_S) for every cell ≥ 75:
+
+| T_S (kK) | net Hα (erg/s) | net Hβ (erg/s) | ratio |
+|---|---|---|---|
+| 6 | 2.7e41 | 1.6e41 | 1.6 |
+| 5 | 1.1e41 | 4.2e40 | 2.6 |
+| 4 | 1.6e40 | ≤ 0 | — |
+
+**A bound from the emergent profile.**
+- The outer CSM can only add to the narrow and intermediate core, |v| < 1000 km/s. That bin holds 39 % of Hα and 37 % of Hβ.
+- The rest, from the shell and inner CSM, is Hα 1.0e41 and Hβ 5.7e40, a ratio of 1.75.
+- Keep that part and add an outer component of ratio R_o. A total of 3.8 then needs an outer Hα of 1.17e41/(1 − 3.8/R_o). That is 4.9e41 for R_o = 5 (case-C-like), three times the present emergent Hα, which would put the Hα EW near 600 Å (SN 2010jl: 155–185 Å).
+- Even the most favourable estimate above (5 kK: +1.1e41 / +4.2e40) gives a total of about 2.1.
+
+**So the decrement cannot reach the observed value by cooling the outer CSM alone.** The shell and inner CSM (cells 46–55) carry most of the H line flux with a ratio of about 1.75, set by T_S ≈ 11 kK in thick lines. The decrement can only move if those cells change: their T_e, or the J they see, or a different shell structure.
+
+### He I 5876 (EW 5.9 Å; SN 2010jl 9–10, CMFGEN 14)
+
+**Ionisation is not the cause.** He I/He is about 1e-4 in cells 44–47. Cell 48 is 79 % He⁺ and 21 % He²⁺. The CSM is 91–100 % He⁺.
+
+**The profile has three parts:**
+- a broad blue absorption trough, minimum 0.91 at −3000 to −3400 km/s;
+- a red emission plateau at 1.15;
+- a narrow P-Cyg absorption at −90 km/s (0.72), from the slow CSM (τ5876 2.4–12 in cells 55–80).
+
+EW by velocity bin:
+
+| bin (km/s) | −5000 to −1800 | −1800 to −300 | ±300 | +300 to +1800 | +1800 to +5000 |
+|---|---|---|---|---|---|
+| EW (Å) | −3.06 | +0.78 | +1.32 | +4.37 | +1.49 |
+
+Mirroring the red side onto the blue would give about 10.5 Å.
+
+**The trough comes from the shell.** Cells 46–48 cover 2500–5000 km/s, with τ5876 of 1.1 / 8.5 / 14.5.
+- b(3³D)/b(2³P) = 0.73 / 0.57 / 0.30, so T_S(5876) = 13.7 / 12.7 / 11.3 kK. That is below the continuum they cover, which forms at τ_es 9–14.
+- J/B at the 2³P edge (3425 Å) against the 3³D edge (8150 Å) predicts b(3³D)/b(2³P) = 0.44 / 0.26 / 0.35 in cells 47 / 48 / 52. The actual values are 0.57 / 0.30 / 0.24.
+
+**Why Hα shows no trough.** Its shell τ is 110–210, and the CSM adds 4.5e41 of Hα against 7e40 of He I. The Hα blue wing stays above 1.04 of the continuum.
+
+### Next
+
+The next test is a bracket that holds the shell and inner CSM (cells 46–48 and 51–55) at T_R instead of the hydro T. It will be run only if the same bracket removes the trough in D16A20H with the bands within tolerance. Targets: He I EW toward 9–10 Å, and the decrement up from 1.8.
+
 ## Regression analog
 
 `slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
