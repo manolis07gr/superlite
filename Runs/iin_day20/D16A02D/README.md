@@ -43,7 +43,9 @@ The analog parameters come from the literature, not from a fit to the spectrum.
     0.54, 0.43, 0.37, 0.26, 0.20 (tolerance 0.02). Each chunk keeps the init populations in its first
     iteration and restarts the damping at 0.5 (the chunks did not carry `output.nltex_dmp_*`), so the
     16 iterations are 8 NLTE updates at fixed damping. The change still falls by 20–30% per update; a
-    continuation in longer chunks with the damping history should converge faster. Between iterations 8 and 16 the record bands moved by 7–15% (3500–10000 Å
+    continuation in longer chunks with the damping history should converge faster. The record `iin_D16A02D` is
+    from this under-converged state: expect it to FAIL after the queued 8-iteration continuation
+    (e2E_09), an intended re-record with before/after, not a regression. Between iterations 8 and 16 the record bands moved by 7–15% (3500–10000 Å
     spectrum of iteration 8 against the record: 3700–4500 +10%, 4500–5300 +15%, 6200–7000 +8%; L −1.4%),
     while the 3600–7000 Å line peaks and colours moved by less than 0.06 (table). A continuation will
     fail the record's band tolerance until it converges; re-record then.

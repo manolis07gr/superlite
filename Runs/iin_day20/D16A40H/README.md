@@ -32,8 +32,23 @@ The formal integral gives L = 4.79e42 erg/s over 3600-7000 Å at iteration 26
 
 **Not converged.** The median NLTE undamped change fell from 1.9 to 0.25 over
 the first 16 iterations. Over the 10-iteration continuation it went 0.29, 0.13,
-0.12, 0.15, 0.16 (per 2-iteration chunk): it has stalled at 0.12-0.16, against a
-tolerance of 0.02, so more iterations alone will not converge it. Between
+0.12, 0.15, 0.16 (per 2-iteration chunk), 0.12-0.16 against a tolerance of 0.02.
+That is not a measured stall: each 2-iteration chunk keeps the init populations in
+its first iteration, and the chunks did not carry `output.nltex_dmp_*`, so the
+damping restarted at 0.5 each time. The continuation was 5 NLTE updates at fixed
+damping. An 8-iteration continuation with the damping history (e40c_06) is
+queued; the record `iin_D16A40` is from this under-converged state, so expect it
+to FAIL after that continuation (an intended re-record with before/after, not a
+regression). Between
 iterations 16 and 26, B/V moved by 0.003, but R/V fell 0.613 -> 0.579 and
 C III 4650 and He II 4686 lost 0.05 and 0.03 of peak. Treat the two rows as
 the spread of the unconverged model.
+
+## Open item: deep J_FI/J_MC
+
+At τ_es > 60 the formal integral's 4000-10000 Å J is 1.6-3.9 times the Monte
+Carlo's (e40c_05, the 3500-10000 Å FI fw40c); it is 0.97-0.99 at τ_es 20-6 and
+the systematic 1.18-1.20 outside the injection cells (63-67). Not investigated;
+it does not reach the emergent spectrum at the 1 % level, since those layers are
+under τ_es > 60.
+
