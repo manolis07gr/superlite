@@ -3892,6 +3892,9 @@ subroutine nxt_read_init(fname,ncell,mass,lprint)
   nxt_warm = .true.
 !-- the radiation field of that state (output.nltex_jmc next to it)
   k = index(fname,'nltex_state',back=.true.)
+  if(k==0 .and. lprint) write(0,'(1x,3a)') 'nxt_read_init: WARNING ',trim(fname), &
+     ' has no "nltex_state" in its name, so its output.nltex_jmc and damping history are not read'// &
+     ' (the transport restarts from J = B(T_R)); keep the output.nltex_state name next to them'
   if(k>0) call nxt_read_jmc(fname(:k-1)//'nltex_jmc'//fname(k+11:),ncell,mass,lprint)
 !-- and the history of the adaptive damping (output.nltex_dmp_<rank>)
   if(k>0) nxt_dmpfile = fname(:k-1)//'nltex_dmp_'
