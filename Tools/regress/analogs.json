@@ -110,38 +110,38 @@
   "note": "SN 1998S 2 d analog D16A02D (model A at 2 d, slow CSM x0.1, L_bol 5e43, T_e solve): fi-only (3500-10000 A, 20 km/s, 12 passes, hotscale) of the e2E iteration-36 state (20 erroneous + 16 corrected iterations; NLTE median change 0.20, not converged); Runs/iin_day20/D16A02D/README.md"
  },
  "iin_D16A20H": {
-  "L_3500_10000": 8.2886e+42,
+  "L_3500_10000": 8.3878e+42,
   "bands": {
-   "3700-4500": 1.8191,
-   "4500-5300": 1.3713,
-   "6200-7000": 0.6277,
-   "7000-8000": 0.4256,
-   "8000-9000": 0.295
+   "3700-4500": 2.0597,
+   "4500-5300": 1.3356,
+   "6200-7000": 0.628,
+   "7000-8000": 0.4348,
+   "8000-9000": 0.299
   },
   "lines": {
    "CIII4650": {
-    "ew": 5.64,
-    "peak": 1.209
+    "ew": 1.3,
+    "peak": 1.075
    },
    "Ha": {
-    "ew": 10.23,
-    "peak": 1.585
+    "ew": 5.71,
+    "peak": 1.607
    },
    "Hb": {
-    "ew": -0.26,
-    "peak": 1.262
+    "ew": -1.23,
+    "peak": 1.27
    },
    "HeI5876": {
-    "ew": -2.24,
-    "peak": 1.005
+    "ew": -1.44,
+    "peak": 1.015
    },
    "HeII4686": {
-    "ew": 8.8,
-    "peak": 1.226
+    "ew": 3.05,
+    "peak": 1.098
    }
   },
   "lineset": "iin",
-  "note": "IIn 20 d analog (1998S); runH5 12-pass FI"
+  "note": "IIn 20 d analog (1998S); FI of the converged jtrap state jt6 (fwJT6)"
  },
  "iin_D16A40": {
   "L_3500_10000": 6.5291e+42,

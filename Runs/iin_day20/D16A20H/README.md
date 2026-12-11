@@ -259,6 +259,30 @@ tests. The formal integral does not depend on the number of MPI ranks (the same
 masked run on 1 and 3 ranks is bit-identical).
 
 
+## Regression record and init state (jt6)
+
+`init/output.nltex_state.gz` is now the converged jtrap state jt6 (it was the runH5 state).
+Record `iin_D16A20H` was re-recorded from the FI of jt6 (fwJT6, `--lines iin`), and the check PASSes.
+Before (runH5 12-pass FI) → after (fwJT6):
+
+| quantity | runH5 | fwJT6 |
+|---|---|---|
+| 3700-4500 | 1.819 | 2.060 |
+| 4500-5300 | 1.371 | 1.336 |
+| 6200-7000 | 0.628 | 0.628 |
+| 7000-8000 | 0.426 | 0.435 |
+| 8000-9000 | 0.295 | 0.299 |
+| L 3500-10000 | 8.29e42 | 8.39e42 |
+| C III 4650 EW / peak | 5.64 / 1.209 | 1.30 / 1.075 |
+| Hα EW / peak | 10.23 / 1.585 | 5.71 / 1.607 |
+| Hβ EW / peak | −0.26 / 1.262 | −1.23 / 1.270 |
+| He I 5876 EW / peak | −2.24 / 1.005 | −1.44 / 1.015 |
+| He II 4686 EW / peak | 8.80 / 1.226 | 3.05 / 1.098 |
+
+What changed:
+- The spurious He I 3889, C III and He II emission is reduced by jtrap.
+- The blue trough below is in this record; the shell T_e test removes it.
+
 ## Time evolution: 2 d, 20 d, 40 d against SN 1998S
 
 The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D (rerun after a setup error that put 45% of L in the outermost cell, see its README): model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
