@@ -75,6 +75,40 @@
   "lineset": "icn",
   "note": "Icn +9/+14 d analog (2019hgp/2021csp); D22U12N E06u, mpi8"
  },
+ "iin_D16A02D": {
+  "L_3500_10000": 6.1597e+42,
+  "bands": {
+   "3700-4500": 2.0134,
+   "4500-5300": 1.5673,
+   "6200-7000": 0.7282,
+   "7000-8000": 0.4447,
+   "8000-9000": 0.3636
+  },
+  "lines": {
+   "CIII4650": {
+    "ew": 7.6,
+    "peak": 1.238
+   },
+   "Ha": {
+    "ew": -2.2,
+    "peak": 1.165
+   },
+   "Hb": {
+    "ew": 4.86,
+    "peak": 1.172
+   },
+   "HeI5876": {
+    "ew": -7.9,
+    "peak": 0.939
+   },
+   "HeII4686": {
+    "ew": 1.25,
+    "peak": 1.179
+   }
+  },
+  "lineset": "iin",
+  "note": "SN 1998S 2 d analog D16A02D (model A at 2 d, slow CSM x0.1, L_bol 5e43, T_e solve): fi-only (3500-10000 A, 20 km/s, 12 passes, hotscale) of the e2E iteration-36 state (20 erroneous + 16 corrected iterations; NLTE median change 0.20, not converged); Runs/iin_day20/D16A02D/README.md"
+ },
  "iin_D16A20H": {
   "L_3500_10000": 8.2886e+42,
   "bands": {
@@ -109,40 +143,6 @@
   "lineset": "iin",
   "note": "IIn 20 d analog (1998S); runH5 12-pass FI"
  },
- "slsn_X30": {
-  "L_3500_10000": 7.0754e+42,
-  "bands": {
-   "3700-4500": 1.7997,
-   "4500-5300": 1.4436,
-   "6200-7000": 0.7895,
-   "7000-8000": 0.4657,
-   "8000-9000": 0.3043
-  },
-  "lines": {
-   "CIII4650": {
-    "ew": 10.89,
-    "peak": 1.414
-   },
-   "Ha": {
-    "ew": 158.47,
-    "peak": 8.204
-   },
-   "Hb": {
-    "ew": 48.46,
-    "peak": 3.597
-   },
-   "HeI5876": {
-    "ew": 9.52,
-    "peak": 1.437
-   },
-   "HeII4686": {
-    "ew": 4.33,
-    "peak": 1.297
-   }
-  },
-  "lineset": "iin",
-  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings): fi-only from /home/user/runs/x30/c6/output.nltex_state; Runs/slsn_iin/README.md"
- },
  "iin_D16A40": {
   "L_3500_10000": 6.5291e+42,
   "bands": {
@@ -176,5 +176,39 @@
   },
   "lineset": "iin",
   "note": "IIn 40 d analog (1998S +31 d); D16A40H iteration-26 state (e40c_05), 12-pass FI 3500-10000 A, mpi11"
+ },
+ "slsn_X30": {
+  "L_3500_10000": 7.0754e+42,
+  "bands": {
+   "3700-4500": 1.7997,
+   "4500-5300": 1.4436,
+   "6200-7000": 0.7895,
+   "7000-8000": 0.4657,
+   "8000-9000": 0.3043
+  },
+  "lines": {
+   "CIII4650": {
+    "ew": 10.89,
+    "peak": 1.414
+   },
+   "Ha": {
+    "ew": 158.47,
+    "peak": 8.204
+   },
+   "Hb": {
+    "ew": 48.46,
+    "peak": 3.597
+   },
+   "HeI5876": {
+    "ew": 9.52,
+    "peak": 1.437
+   },
+   "HeII4686": {
+    "ew": 4.33,
+    "peak": 1.297
+   }
+  },
+  "lineset": "iin",
+  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings): fi-only from /home/user/runs/x30/c6/output.nltex_state; Runs/slsn_iin/README.md"
  }
 }
