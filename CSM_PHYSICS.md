@@ -2286,10 +2286,176 @@ on from C, with the populations re-solved).
   - Effect on the spectrum, F4C → F4E (7 more iterations): the 1000–1500 Å band falls 5.5 %
     (5.96 to 5.63 × CMFGEN). The other bands move by ≤ 3 % and the optical bands by ≤ 0.3 %.
     The outer-CSM He I 10830 absorption stays at 0.27 deep at -3650 km/s.
-- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates
-  and the collisional cooling. The 15 % blue deficit and the UV excess of the Ibn twin
-  therefore do not come from a rate or transfer difference at a given state. They come from
-  where SuperLite's iteration settles (T, n_e, ionization), or from its non-convergence.
+  - F4E → F4F (9 more solves): the shell median falls from 0.014 to 0.0026 and the other
+    cells from 0.19 to 0.096. The 1000–1500 Å band goes 5.63 → 5.50, a step half the
+    previous one, so it levels off near 5.4 and not near 1. The 1500–2000 Å band stays at
+    2.50, and the bands from 2000 to 9500 Å move by ≤ 0.3 %.
+  - The far-UV drift comes from the shell, not the outer CSM. Its T falls by 3–5 K per
+    iteration in cells 32–33 and by 0.5–1.2 % in cells 26–30. At hν/kT ≈ 9 that changes the
+    1000–1500 Å flux by about 5 % over 7 iterations, evenly in every bin. The excess itself
+    is not a convergence artefact.
+- **State or transfer.** CMFGEN's transfer at SuperLite's populations and T (`cmfs3_clean`,
+  one iteration with T fixed) reproduces SuperLite's UV excess, and in absolute units its
+  bands are within 10 % of SuperLite's at run C's state. The UV excess and the blue deficit
+  are therefore in the state (T, n_e, populations), not in SuperLite's transfer.
+  - At that state CMFGEN has net heating at most shell depths, and the dominant ion stages
+    barely change in its solve.
+  - A further lambda iteration from CMFGEN's output (`cmfs3_lam`, T fixed) changes the
+    departure coefficients of Fe II and Co II in the shell by 1–2 % and those of He I by up
+    to 7 %. The 1000–1500 Å band falls by only 2 % (1500–2000 Å: 0.4 %), against an excess
+    of 5.5. Relaxing the Fe-group level populations at SuperLite's T does not remove the
+    far UV; it comes from the shell T and structure.
+  - Caveat: a lambda iteration converges slowly in thick lines. CMFGEN's `SCALE_OPT = NONE`
+    clips each change separately, so its small "minimum scale" applies only to a few
+    extreme outer-depth entries.
+- **He I triplets at equal populations.** SuperLite's formal integral at run C's state (`FIC`,
+  12 e.s. passes) against CMFGEN at the same state.
+  - Relative to the local continuum, CMFGEN's cores (|v| < 1500 km/s) are 1.3–2.1 times
+    SuperLite's.
+  - A single CMFGEN iteration always uses coherent e.s.: `COH_ES = F` takes effect only
+    once an EDDFACTOR/ES_J_CONV exists, and the first run's OBSFLUX was byte-identical. A
+    flux-only pass with incoherent e.s. (`FLUX_CAL_ONLY`, three passes) moves 10–20 % of
+    each core into the wings. The ratios become 1.63 (10830), 1.51 (3889), 1.32 (5876),
+    1.20 (7065), 1.18 (6678 and 4471), on the air scale.
+  - The rest is the continuum. In absolute L_λ, CMFGEN/SuperLite is 0.92–1.13 in the cores
+    (10830 1.13, 3889 1.06, 5876 1.02, 7065 1.01, 6678 0.93, 4471 0.92). It is 0.78–0.95 in
+    the continuum windows at ±5000–7000 km/s.
+  - Masking the lines of one element at a time around 10830 (`in_fi_mask`, 9500–12000 Å,
+    all cells, mode 0; 14 elements) finds no overlap absorption. Without Fe the windows
+    fall to 0.83–0.87 of the unmasked spectrum and the core to 0.92. Fe II emission makes
+    13–17 % of the pseudo-continuum there. Every element other than Fe, Co, C and Mg
+    changes the core by less than 1 %.
+  - So the triplet line emission agrees within about 10 % once CMFGEN uses incoherent
+    e.s. The apparent deficit is SuperLite's brighter pseudo-continuum, which belongs to
+    the state, as above.
+- **What remains.** At the same state, the two codes agree on the EUV J, the ionization rates,
+  the collisional cooling and the He I line emission. The UV excess and the blue deficit of
+  the Ibn twin do not come from a rate or transfer difference at a given state, nor from
+  non-convergence of the shell. They come from where SuperLite's iteration settles: the
+  shell T for the far UV, and the Fe II pseudo-continuum.
+
+- **The formal integral's luminosity deficit is in the rates' J (Dec 2026, F4Tb2 to FJ4).**
+  - At F4Tb2's state the formal integral (FI, 12 e.s. passes) emits 0.815 of the
+    injected luminosity, while the Monte Carlo (MC) emits 0.95 of CMFGEN's total.
+  - A per-cell tally of the FI's own J closes on its luminosity to 1e-4. It finds the
+    missing 0.555e42 erg/s in the line channel of cells 26–32 and 33–40. There, the
+    populations solved with the MC J cannot re-emit the 2000–3000 Å light that the
+    overlapping Mg II/Fe II forest reabsorbs: about 3400–4800 lines with τ > 1 per cell,
+    3–4 per 100 km/s.
+  - Switching off the rates' escape channels changes nothing: FI/injected is 0.808–0.815
+    with `dopes` and `cdest` on or off.
+  - The inner boundary (`IN_INNERBC = refl`, zero net flux) adds a spurious core term of
+    +0.131e42 (0.057 of injected) to the FI. A reflecting FI boundary is still to do.
+- **Test (A): the FI's J for 1500–4000 Å in the rates (diagnostic build only, not in the
+  repository).** `in_nltex_fij` already feeds the FI J for 5–912 Å. A second band,
+  1500–4000 Å at 60 km/s with 3 e.s. passes (21 min per iteration), replaces the group J
+  and each line's incident J there.
+  - Results over 2 + 3 + 3 + 3 iterations from F4Tb2:
+
+    | Run | FI/injected | FI/MC | cool/heat | NLTE median |
+    |---|---|---|---|---|
+    | F4Tb2 | 0.815 | 0.856 | 1.033 | 0.030 |
+    | FJ1 | 0.833 | | | |
+    | FJ2 | 0.878 | | | |
+    | FJ3 | 0.913 | | | |
+    | FJ4 | 0.942 | 0.985 | 0.975 | 0.058 |
+
+  - FJ4 is still moving: +0.029 in its last round.
+  - T_e rises 200–260 K in cells 26–32 and 510 K in cell 34.
+  - Against CMFGEN, FI 1000–1500, 1500–2000, 2000–3000 and 3000–4000 Å move from
+    0.65, 0.70, 0.65, 0.67 to 0.73, 0.99, 0.73, 0.82. The optical bands move from
+    0.86–0.87 to 0.96–1.04.
+  - The MC's own UV rises too: 1500–2000 Å from 0.75 to 0.95.
+  - The Mg II/Fe II band (2000–3000 Å) stays the largest gap.
+- **The regression record (`ibn_F4Tb2`) fails, but every FI band rises toward CMFGEN in
+  absolute terms.** The record's band ratios are normalized to 5300–5900 Å. That band
+  rises 18% and now overshoots CMFGEN, so the normalized 4500–5300 Å (−7.8%) and
+  7000–8000 Å (−6.5%) "drops" are an artefact of the normalization. Absolute FI/CMF:
+
+  | Band [Å] | F4Tb2 | FJ4 |
+  |---|---|---|
+  | 3700–4500 | 0.77 | 0.93 |
+  | 4500–5300 | 0.92 | 1.01 |
+  | 5300–5900 | 0.91 | 1.08 |
+  | 6200–7000 | 0.91 | 1.11 |
+  | 7000–8000 | 0.82 | 0.91 |
+  | 8000–9000 | 0.85 | 1.01 |
+  | L(3500–10000 Å) | 0.83 | 0.97 |
+
+  - The overshoot of 5300–7000 Å by 8–11% is what needs justifying, not the normalized
+    drops.
+  - The change is broadband. In 100 Å bins the bin-minimum ratio FJ4/F4Tb2 tracks the
+    bin-mean ratio, so it is a pseudo-continuum change, not a few lines. It is largest at
+    5500–6100, 6800–7000 and 8000–8300 Å (+20–40%) and smallest under the strong lines.
+  - MC last emission changes from bound-free He and thermal emission to Fe lines (+3e40
+    erg/s at 7000–10000 Å). The rise is therefore Fe II pseudo-continuum, not the
+    Paschen/free-free shape of the warmer gas.
+  - Ca II 8460–8700 Å over the normalization band goes 0.509 to 0.457, against CMFGEN's
+    0.421. The tool's equivalent width falls from 81 to 46 Å. CMFGEN's own value (4.2 Å)
+    is not comparable: its continuum windows fall on blends.
+  - He II 4686 rises from 15.3 to 18.8 Å, against CMFGEN's 12.5 Å. The line flux grows
+    32% while the local continuum grows 7%.
+
+- **(B), the production form of (A): `in_nltex_fij2wl1/wl2/dv/nes/rpc`.** This is a second
+  `in_nltex_fij` band, off by default; with it off the output is byte-identical to the code
+  before it.
+  - What the line J is: the J tallied on the formal integral's comoving grid. It is a forest
+    average at the grid scale, not the intensity at +5 v_D. A finer grid does not converge it
+    per line: 30 against 60 km/s differs by 3–4% (median), 12–13% at the 90th percentile.
+  - V1 compares the variants from one MC iteration on FJ4's populations against (A)'s
+    setting (60 km/s, 3 passes, 2 rays per cell). Lines are at 1550–3950 Å in cells 20–45.
+  - Passes: they hardly move the line J (1 vs 3 passes: 0.3%). The group J of some cells is
+    5% low with 1 pass and within 1.3% with 2.
+  - Grid spacing: per-line scatter is 4–5% at 120 km/s and 6–7% at 180 km/s (90th percentile
+    14–21%). It is unbiased, with a geometric mean within 0.5%.
+  - One ray per cell, at the cell centre, gives the same statistics as two at 56% of the
+    cost.
+  - Grid-phase jitter is a negative result. An option shifted the grid by a fraction of a step
+    every iteration, so that with `in_nltex_jbavg` each line's J would average over phases.
+    Shifting the phase moves a line's J by 1.3% (median), and the mean over four phases
+    deviates from the reference as much as one phase does (5.7%). The deviation is the
+    grid's smoothing scale, not sampling noise. The option was removed.
+  - The choice is 120 km/s, 2 passes, 1 ray per cell, at about 3.5 min per iteration;
+    (A)'s setting takes 18.4 min.
+  - V2 tests that choice: 3 iterations from FJ4, judged against FJ5c, which is (A)
+    continued 3 iterations from FJ4 (FJ4 was not converged: FJ5c moves the UV by
+    +1.5–4% on its own). Against FJ5c, V2 is within 0.8% in the optical bands and within
+    0.5% in L. T_e is within 36 K, and He II 4686's equivalent width is 2.4% lower. The UV
+    is 2.3–4.2% high at 1000–2900 Å, worst at 2000–2700 Å, inside the replaced band.
+  - At 60 km/s (2 passes, 1 ray per cell; V2b, chunked like FJ5c) every band from
+    1000 to 9500 Å is within 0.4% of FJ5c. L is 0.1% lower and T_e agrees to within 1 K.
+    The equivalent widths are He II 4686 −2.5% and He I −3.4% to +0.2%. V2's UV bias
+    is therefore the 120 km/s grid's smoothing scale. The second band then costs
+    7.2 min per iteration, against about 20 min for (A).
+  - V3 is (B) at 60/2/1 from F4Tb2 over the 11 iterations of FJ1–4 (chunks of 2, 3, 3
+    and 3). It follows (A): FI/CMF, F4Tb2 → V3 (FJ4 in brackets):
+
+    | Band [Å] | F4Tb2 | V3 (FJ4) |
+    |---|---|---|
+    | 1000–1500 | 0.65 | 0.72 (0.73) |
+    | 1500–2000 | 0.70 | 0.98 (0.99) |
+    | 2000–2700 | 0.63 | 0.72 (0.73) |
+    | 2900–4000 | 0.67 | 0.81 (0.81) |
+    | 3800–4500 | 0.78 | 0.94 (0.95) |
+    | 4000–5500 | 0.86 | 0.96 (0.96) |
+    | 5500–8000 | 0.87 | 1.04 (1.04) |
+    | 8000–9500 | 0.79 | 0.92 (0.92) |
+    | total | 0.81 | 0.94 (0.94) |
+
+    - Each chunk matches its FJ round: the largest band differences are 0.3% after 2
+      iterations, 2.2% after 5 (UV), 0.9% after 8 and 1.4% after 11 (1500–2000 Å).
+    - At the end, L(FI) is 2.160e42 against 2.164e42 erg/s, cool/heat is 0.975 in both,
+      and T_e in cells 26–40 agrees to within 5 K. He II 4686's equivalent width is
+      19.1 Å against 18.8 Å, and Ca II 8500's is 42 Å against 46 Å.
+    - The wall time is 4.8 h against 6.6 h for FJ1–4. The saving is smaller than in the
+      second band alone, because the MC transport and each chunk's output spectrum
+      (about 28 min) are unchanged.
+  - Open item, not yet checked: the first iteration of every warm-started chunk changes
+    the populations more (median 0.15–0.20, against 0.08–0.14 later), even though the
+    state, `output.nltex_jmc` and the damping history are all read. The suspected cause is
+    that the running averages of `in_nltex_javg`/`in_nltex_jbavg` are not part of the
+    state and restart at each warm start. Chunked and unchunked runs are therefore
+    compared only with the same chunking.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
