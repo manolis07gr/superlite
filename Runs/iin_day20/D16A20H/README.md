@@ -292,6 +292,33 @@ At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too str
 - The 2 d analog is not converged. After 20 iterations from a cold start the median NLTE change is 0.82 (1.55 at iteration 16). B/V moved from 1.79 at iteration 8 to 1.66 at 16 and 1.68 at 20. Between iterations 16 and 20 the Monte Carlo escaping spectrum moved about 5e42 erg/s from 2.5–10 µm into the optical, while the formal-integral optical rose only 8–12%; at iteration 20 the Monte Carlo L(5000–7000 Å) is 3.2 times the formal integral's. The two spectra disagree until this is understood.
 - D16A02H's emergent L is 3.5 times CMFGEN's 7.6e42. That run is steady-state, so it cannot follow the declining shock luminosity.
 
+## Broad blue absorption at −1600 to −2200 km/s: not in SN 1998S
+
+The 20 d model, converged from the jtrap state jt6, has one broad blue trough in Hα, Hβ and He I 5876 (Icn session analysis of a 6-iteration continuation of jt6):
+- Hα minimum 0.89 of continuum at −1630 km/s;
+- Hβ 0.86 at −2070 km/s;
+- He I 5876 in absorption.
+
+It lowers the Hα EW to 2.6 Å, against CMFGEN's 8.9 Å. It forms in shell cell 59 (T_e 25.7 kK held from HERACLES, τ_Hα 93) under 2–3 τ_es. There the excited levels sit in photoionization balance under a 10–11 kK continuum, which gives b3/b2 = 0.31 and S_line ≪ B(T_e). Lyβ escape, collisions and jtrap are ruled out as the cause.
+
+SN 1998S, from `Tools/obs/iin_trough.py`: flux over a linear continuum fitted at ±13000–16000 km/s, median per 750 km/s bin.
+
+| spectrum | line | −6000 | −5250 | −4500 | −3750 | −3000 | −2250 | −1500 | −750 | 0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| +20 d (50892) | Hα | 1.02 | 0.99 | 0.99 | 0.99 | 0.97 | 0.94 | 0.97 | 0.94 | 1.16 |
+| | Hβ | 0.95 | 0.95 | 0.96 | 0.94 | 0.94 | 0.96 | 0.95 | 0.95 | 1.02 |
+| | He I 5876 | 0.95 | 0.94 | 0.95 | 0.96 | 0.97 | 0.98 | 0.98 | 0.95 | 1.00 |
+| +27 d (50899, LRIS) | Hα | 1.03 | 1.01 | 1.00 | 1.00 | 1.02 | 1.05 | 1.05 | 1.03 | 1.10 |
+| | Hβ | 0.94 | 0.93 | 0.94 | 0.95 | 0.96 | 0.97 | 0.98 | 0.98 | 1.04 |
+| | He I 5876 | 0.97 | 0.95 | 0.95 | 0.96 | 0.96 | 0.98 | 0.99 | 0.98 | 1.00 |
+| +29 d (50901) | Hα | 1.04 | 1.02 | 1.00 | 1.01 | 1.02 | 1.05 | 1.06 | 1.02 | 1.11 |
+| | Hβ | 0.93 | 0.91 | 0.91 | 0.92 | 0.93 | 0.95 | 0.95 | 0.95 | 0.98 |
+| | He I 5876 | 0.95 | 0.92 | 0.93 | 0.94 | 0.95 | 0.96 | 0.98 | 0.97 | 0.98 |
+
+At −1500 to −2250 km/s, 1998S dips by 0–6 %. That is about the uncertainty from where the continuum is placed (a ±7000–9000 km/s fit moves the bins by about 5 %). The absorption that is there is shallow (Hβ and He I 0.91–0.95, none in Hα) and sits at −4500 to −5500 km/s. That is 2–3 times faster and 2–3 times shallower than the model trough. The broad Hα peak is 1.10–1.16 of this continuum, against the model's 1.55.
+
+So the trough is a model defect. The next test is the shell T_e: a dense cold shell should cool towards T_rad. The 25.7 kK in cell 59 is probably the unresolved post-shock value from HERACLES, not the temperature of the radiating shell.
+
 ## Lines against our local CMFGEN on the same structure
 
 Our CMFGEN run on model A's structure (FIX_T, blanketed CMF lines,
