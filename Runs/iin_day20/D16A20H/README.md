@@ -319,6 +319,38 @@ At −1500 to −2250 km/s, 1998S dips by 0–6 %. That is about the uncertainty
 
 So the trough is a model defect. The next test is the shell T_e: a dense cold shell should cool towards T_rad. The 25.7 kK in cell 59 is probably the unresolved post-shock value from HERACLES, not the temperature of the radiating shell.
 
+### Shell T_e test (vTs)
+
+vTs continues jt6 for 8 iterations with T_e = T_rad in shell cells 57–59 (13457, 13393, 12786 K instead of the held HERACLES values). The lumg injection in those cells is unchanged, at 20–65 times below their emissivity. The FI (fwTs) is compared with the FI of jt6 (fwJT6).
+
+Trough, flux over continuum (`iin_trough.py --z 0`), fwJT6 → fwTs:
+
+| line | −3000 | −2250 | −1500 | +3000 |
+|---|---|---|---|---|
+| Hα | 0.88 → 0.93 | 0.87 → 0.93 | 0.88 → 0.94 | 0.92 → 1.00 |
+| Hβ | 0.88 → 0.98 | 0.86 → 0.99 | 0.90 → 1.02 | 0.98 → 1.06 |
+| He I 5876 | 0.91 → 0.96 | 0.91 → 0.97 | 0.92 → 0.98 | 0.99 → 1.02 |
+
+`iin_evol.py`, peak over continuum:
+
+| spectrum | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
+|---|---|---|---|---|---|---|
+| fwJT6 (held shell T_e) | 1.535 | 0.499 | 1.096 | 1.090 | 1.009 | 1.297 |
+| fwTs (T_e = T_rad) | 1.579 | 0.502 | 1.034 | 0.983 | 1.021 | 1.380 |
+| SN 1998S +20 d | 1.854 | 0.377 | 1.043 | 1.041 | 1.038 | 1.097 |
+
+The trough is mostly a consequence of the hot held shell. With the cool shell:
+- the trough is nearly gone, and so is the red-side deficit;
+- B/V, C III and He I move towards 1998S;
+- Hα EW rises from 5.7 to 8.5 Å (CMFGEN 8.9).
+
+But it costs:
+- He II 4686 turns to absorption (0.98);
+- the Hα peak rises further above 1998S;
+- L falls 8% (7.72e42 against 8.39e42).
+
+T_e = T_rad is a bracket, not a solution. The proposed next step is to let the T_e solve act in these cells. It is not implemented.
+
 ## Lines against our local CMFGEN on the same structure
 
 Our CMFGEN run on model A's structure (FIX_T, blanketed CMF lines,
