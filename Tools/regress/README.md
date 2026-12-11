@@ -57,4 +57,5 @@ terms every band moves toward CMFGEN (FI/CMFGEN):
   radiation-driven heating of cells 34-35, where T_e rises by about 500 K.
 - The 5300-7000 A bands now overshoot CMFGEN by 4-11 %, as Fe II pseudo-continuum.
 
-The FI-only rerun of the V3 state against this record is still to be run.
+The FI-only rerun of the V3 state (`in_fi_only`, 1 iteration) PASSES against this
+record: bands and L within 0.1 %, EWs within 0.6 %.
