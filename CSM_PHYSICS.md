@@ -2417,6 +2417,18 @@ on from C, with the populations re-solved).
     grid's smoothing scale, not sampling noise. The option was removed.
   - The choice is 120 km/s, 2 passes, 1 ray per cell, at about 3.5 min per iteration;
     (A)'s setting takes 18.4 min.
+  - V2 tests that choice: 3 iterations from FJ4, judged against FJ5c, which is (A)
+    continued 3 iterations from FJ4 (FJ4 was not converged: FJ5c moves the UV by
+    +1.5–4% on its own). Against FJ5c, V2 is within 0.8% in the optical bands and within
+    0.5% in L. T_e is within 36 K, and He II 4686's equivalent width is 2.4% lower. The UV
+    is 2.3–4.2% high at 1000–2900 Å, worst at 2000–2700 Å, inside the replaced band. The
+    fallback (60 km/s, 2 passes, 1 ray per cell) is being tested.
+  - Open item, not yet checked: the first iteration of every warm-started chunk changes
+    the populations more (median 0.15–0.20, against 0.08–0.14 later), even though the
+    state, `output.nltex_jmc` and the damping history are all read. The suspected cause is
+    that the running averages of `in_nltex_javg`/`in_nltex_jbavg` are not part of the
+    state and restart at each warm start. Chunked and unchunked runs are therefore
+    compared only with the same chunking.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
