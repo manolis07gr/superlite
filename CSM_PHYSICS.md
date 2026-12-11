@@ -2421,8 +2421,35 @@ on from C, with the populations re-solved).
     continued 3 iterations from FJ4 (FJ4 was not converged: FJ5c moves the UV by
     +1.5–4% on its own). Against FJ5c, V2 is within 0.8% in the optical bands and within
     0.5% in L. T_e is within 36 K, and He II 4686's equivalent width is 2.4% lower. The UV
-    is 2.3–4.2% high at 1000–2900 Å, worst at 2000–2700 Å, inside the replaced band. The
-    fallback (60 km/s, 2 passes, 1 ray per cell) is being tested.
+    is 2.3–4.2% high at 1000–2900 Å, worst at 2000–2700 Å, inside the replaced band.
+  - At 60 km/s (2 passes, 1 ray per cell; V2b, chunked like FJ5c) every band from
+    1000 to 9500 Å is within 0.4% of FJ5c. L is 0.1% lower and T_e agrees to within 1 K.
+    The equivalent widths are He II 4686 −2.5% and He I −3.4% to +0.2%. V2's UV bias
+    is therefore the 120 km/s grid's smoothing scale. The second band then costs
+    7.2 min per iteration, against about 20 min for (A).
+  - V3 is (B) at 60/2/1 from F4Tb2 over the 11 iterations of FJ1–4 (chunks of 2, 3, 3
+    and 3). It follows (A): FI/CMF, F4Tb2 → V3 (FJ4 in brackets):
+
+    | Band [Å] | F4Tb2 | V3 (FJ4) |
+    |---|---|---|
+    | 1000–1500 | 0.65 | 0.72 (0.73) |
+    | 1500–2000 | 0.70 | 0.98 (0.99) |
+    | 2000–2700 | 0.63 | 0.72 (0.73) |
+    | 2900–4000 | 0.67 | 0.81 (0.81) |
+    | 3800–4500 | 0.78 | 0.94 (0.95) |
+    | 4000–5500 | 0.86 | 0.96 (0.96) |
+    | 5500–8000 | 0.87 | 1.04 (1.04) |
+    | 8000–9500 | 0.79 | 0.92 (0.92) |
+    | total | 0.81 | 0.94 (0.94) |
+
+    - Each chunk matches its FJ round: the largest band differences are 0.3% after 2
+      iterations, 2.2% after 5 (UV), 0.9% after 8 and 1.4% after 11 (1500–2000 Å).
+    - At the end, L(FI) is 2.160e42 against 2.164e42 erg/s, cool/heat is 0.975 in both,
+      and T_e in cells 26–40 agrees to within 5 K. He II 4686's equivalent width is
+      19.1 Å against 18.8 Å, and Ca II 8500's is 42 Å against 46 Å.
+    - The wall time is 4.8 h against 6.6 h for FJ1–4. The saving is smaller than in the
+      second band alone, because the MC transport and each chunk's output spectrum
+      (about 28 min) are unchanged.
   - Open item, not yet checked: the first iteration of every warm-started chunk changes
     the populations more (median 0.15–0.20, against 0.08–0.14 later), even though the
     state, `output.nltex_jmc` and the damping history are all read. The suspected cause is
