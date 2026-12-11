@@ -2450,6 +2450,23 @@ on from C, with the populations re-solved).
     - The wall time is 4.8 h against 6.6 h for FJ1–4. The saving is smaller than in the
       second band alone, because the MC transport and each chunk's output spectrum
       (about 28 min) are unchanged.
+- **The first band, `in_nltex_fij` at 5–912 Å, stays on for the Ibn twin.** Turning it
+  off made the IIn twin's H I photoionization consistent with the MC's absorption and
+  freed the Icn twin's convergence. On the Ibn twin it does neither. Test: V3 plus 3
+  iterations with `in_nltex_fij = 0` (W4f0), against 3 with it on (W4c); the second band is
+  on in both.
+  - Optical bands, L and the line EWs agree to within 1.4%. He II 4686's line flux is
+    +0.6% (7.77 against 7.73e39 erg/s), so its 50% excess over CMFGEN does not come from
+    the EUV band's J.
+  - The UV is 2–4% lower with the band off (1000–1500 Å −4.2%, 1500–2000 −3.1%,
+    2000–2700 −2.2%), away from CMFGEN. FI/MC is 1.001 against 1.005.
+  - Convergence is no better. The cells carrying 90% of the emission reach the same
+    median change (0.052 against 0.053). Turning the band off jolts the populations
+    (median change 2.9 in the first iteration), and the outer cells are still at 0.38
+    after 3 iterations, against 0.18.
+  - c34: T_e 11501 K against 11550 K; collisional net cooling +2.2%; PI heating −1.3%.
+  - The control also shows that V3 is not converged: 3 more iterations raise the UV by
+    another 4–8% and L by 1.7% (still a PASS against `ibn_V3`).
   - Open item, not yet checked: the first iteration of every warm-started chunk changes
     the populations more (median 0.15–0.20, against 0.08–0.14 later), even though the
     state, `output.nltex_jmc` and the damping history are all read. The suspected cause is
