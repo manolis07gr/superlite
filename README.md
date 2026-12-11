@@ -6,7 +6,7 @@ no atomic data, observed spectra or CMFGEN files.
 
 | path | model | from | notes |
 |---|---|---|---|
-| icn/E08r/state_c4.gz | Icn E08r (D22U12N geometry x0.6, L 2.02e43) | 4 chunks x 7 it from D22U12N/init | not converged (NLTE median 0.37); placeholders in input.par are container paths |
+| icn/E08r/state_c6.gz | Icn E08r (D22U12N geometry x0.6, L 2.02e43) | 6 chunks x 7 it from D22U12N/init | NLTE median 0.24, not converged; placeholders in input.par are container paths |
 | iin/D16A40/state.gz | IIn D16A40 (Dessart+16 model A at 40 d; regression record iin_D16A40) | e40c_05: iteration 26 (csm-iin, Runs/iin_day20/D16A40H) | stalled, not converged (NLTE median 0.12-0.16 per chunk); same state as csm-iin Runs/iin_day20/D16A40H/init; input.str is that run's; in_niter and paths in input.par are container values |
 | iin/D16A20H/state.gz | IIn D16A20H (model A at 20 d), OLD state | csm-iin Runs/iin_day20/D16A20H/init (bootstrap 11f7013, Dec 7) | predates in_nltex_jtrap and in_fi_hotscale (34ca948): not the state of the converged results; kept for provenance. Use iin/D16A20H_jt |
 | iin/D16A20H_jt/state.gz | IIn D16A20H, jtrap converged (README 'jtrap + hotscale, converged' row) | run jt6: 8 iterations from jt5 (4 from the 20-iteration state), Dec 8 | NLTE median per iteration 0.104 to 0.042, as in the D16A20H README; input.par = committed csm-iin input.par except in_fi = f and no in_fi_hotscale (FI-only switches) and container paths; input.str = csm-iin's |
