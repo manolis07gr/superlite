@@ -297,6 +297,9 @@ module nltexmod
 !-- (the J of the groups without the lines' own emission, which the lines
 !-- see, set by the caller per cell; not allocated: jg)
   real*8,allocatable,public :: nx_jcg(:)     !(ng)
+!-- (in_nltex_cdestf) the line-overlap factor of P per group, set by the
+!-- caller per cell (not allocated: 1)
+  real*8,allocatable,public :: nx_pcsg(:)    !(ng)
   logical :: nx_pc_use = .false.
   real*8,allocatable :: nx_pkc(:),nx_pjc(:)  !(nlin)
 !-- y(tau) = tau G(tau) of nx_ytrap at log10(tau) = -2, -1.75, ..., 10
@@ -1728,6 +1731,7 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
      if(nx_pc_use .and. kq > 0d0) then
         if(nx_pkc(kg) > 0d0) then
            pc = (1d0 - min(beta(k),1d0))*nx_pcont(nx_pkc(kg)/kq)
+           if(allocated(nx_pcsg)) pc = pc*nx_pcsg(nxa_lgn(kg))
            beta(k) = beta(k) + pc
            bjl = bjl + pc*nx_pjc(kg)
         endif

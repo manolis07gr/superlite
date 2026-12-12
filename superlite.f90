@@ -256,6 +256,9 @@ program superlite
           'NLTE elements: only the lines of the model atoms (in_nltex_bbext = f)'
      nx_pc_on = in_nltex_cdest
      if(lmpi0) write(6,'(1x,a,l2)') 'NLTE lines: continuum destruction of the trapped photons (in_nltex_cdest):',nx_pc_on
+     nxt_cdestf = nx_pc_on .and. in_nltex_cdestf
+     if(lmpi0 .and. nxt_cdestf) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
      nxt_jbbeta = in_nltex_jbbeta
      nxt_dmpsec = in_nltex_dmpsec
      nxt_accm = max(in_nltex_acc,0)

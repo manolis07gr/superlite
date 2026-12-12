@@ -78,6 +78,12 @@ module nltextrmod
   real*8,allocatable,public :: nxt_beta(:,:)  !(nlin,ncell) escape probability
   real*8,allocatable,public :: nxt_bes(:,:)   !(nlin,ncell) electron scattering of trapped photons (nx_bes)
   real*8,allocatable,public :: nxt_pc(:,:)    !(nlin,ncell) continuum destruction of trapped photons (nx_pcont)
+!-- (in_nltex_cdestf) the line-overlap correction of the continuum destruction:
+!-- per group and cell the factor min(1, 4 pi kappa_c dnu / sum_lines n_l B_lu
+!-- (1 - stim) P h nu) on every P of the group, from the populations of the
+!-- tables; the rates of the next solve take the same factors (nx_pcsg)
+  logical,public :: nxt_cdestf = .false.
+  real*8,allocatable,public :: nxt_pcs(:,:)  !(ng,ncell)
   real*8,allocatable,public :: nxt_jg(:,:)    !(ng,ncell) MC mean intensity [erg/s/cm^2/Hz/sr]
   real*8,allocatable,public :: nxt_jb(:,:)    !(nlin,ncell) resonance mean intensity
   logical,allocatable,public :: nxt_ljb(:,:)  !(nlin,ncell) jb set (MC; nxt_tally_finish)
@@ -992,6 +998,14 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         if(.not.allocated(nx_jcg)) allocate(nx_jcg(nxt_ng))
         nx_jcg = jg
         if(it>1 .and. nxt_have_mc .and. .not.ltrap) nx_jcg = nxt_jgc(:,l)
+!-- (in_nltex_cdestf: the line-overlap factors of the last tables)
+        if(nxt_cdestf .and. allocated(nxt_pcs)) then
+           if(allocated(nx_pcsg)) then
+              if(size(nx_pcsg)/=nxt_ng) deallocate(nx_pcsg)
+           endif
+           if(.not.allocated(nx_pcsg)) allocate(nx_pcsg(nxt_ng))
+           nx_pcsg = nxt_pcs(:,l)
+        endif
      elseif(allocated(nx_kcg)) then
         deallocate(nx_kcg)
      endif
@@ -1900,6 +1914,8 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
   integer :: ixb(nxa_nlv)
   real*8 :: jg(nxt_ng),jb(nxa_nlin),jl(nxa_nlin),btab(0:nx_nbt),etab(0:nx_nbt),ewtab(0:nx_nbt),sig,vt,bu(nxa_nlin)
   real*8 :: bj(nxa_nlin),besp(nxa_nlin),ovw(max(nxo_npair,1)),kc,pc,jgcl(nxt_ng)
+  real*8 :: pcg(nxt_ng),pl,pu,pg
+  integer :: i
   logical :: ljb(nxa_nlin),lst
   real*8 :: kw(nxt_nko)            !k-packet: non-returning flows
   type(nxrt) :: r
@@ -2016,6 +2032,10 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
         jgcl = jg
         if(nxt_have_mc) jgcl = nxt_jgc(:,ic)
         vt = nxt_vturbv(0.5d0*(vxarr(ic)+vxarr(ic+1)))
+        if(nxt_cdestf) then
+           if(.not.allocated(nxt_pcs)) allocate(nxt_pcs(nxt_ng,ncell))
+           pcg = 0d0
+        endif
         do k=1,nxa_nlin
            if(nxt_kq(k,ic) <= 0d0) cycle
            ig = nxa_lgn(k)
@@ -2024,9 +2044,41 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
            if(kc <= 0d0) cycle
            pc = (1d0 - min(bu(k),1d0))*nx_pcont(kc*sqrt(pi)*nx_vdop(nxa_lel(k),t,vt)/nxt_kq(k,ic))
            nxt_pc(k,ic) = pc
+           if(nxt_cdestf) then
+!-- (the pump of the group: n_l B_lu (1 - stim) P h nu per J_c)
+              iel = nxa_lel(k)
+              o = nxa_el(iel)%xoff
+              pl = nxt_nel(iel,ic)*nxt_x(o+nxa_lsl(k),ic)*nxt_w(nxa_llv(k),ic)
+              if(pl > 0d0) then
+                 pu = nxt_nel(iel,ic)*nxt_x(o+nxa_lsu(k),ic)*nxt_w(nxa_luv(k),ic)
+                 i = nxa_lion(k)
+                 pg = max(0d0,1d0 - nxa_ion(i)%g(nxa_ion(i)%ll(nxa_lloc(k)))*pu/ &
+                      (nxa_ion(i)%g(nxa_ion(i)%lu(nxa_lloc(k)))*pl))
+                 pcg(ig) = pcg(ig) + pl*nxa_lblu(k)*pg*pc*hh*nxa_lnu(k)
+              endif
+              cycle
+           endif
            bu(k) = bu(k) + pc
            bj(k) = bj(k) + pc*jgcl(ig)
         enddo
+        if(nxt_cdestf) then
+!-- (a forest whose pump exceeds the continuum's absorption of the group: its
+!-- lines share that absorption, every P scaled by the ratio)
+           do ig=1,nxt_ng
+              kc = grd_cap(ig,ic)
+              if(allocated(nxt_fcl)) kc = kc*nxt_fcl(ic)
+              nxt_pcs(ig,ic) = 1d0
+              if(pcg(ig) > 4d0*pi*kc*nxt_dnug(ig)) nxt_pcs(ig,ic) = 4d0*pi*kc*nxt_dnug(ig)/pcg(ig)
+           enddo
+           do k=1,nxa_nlin
+              if(nxt_pc(k,ic) <= 0d0) cycle
+              ig = nxa_lgn(k)
+              pc = nxt_pc(k,ic)*nxt_pcs(ig,ic)
+              nxt_pc(k,ic) = pc
+              bu(k) = bu(k) + pc
+              bj(k) = bj(k) + pc*jgcl(ig)
+           enddo
+        endif
      endif
      do k=1,nxa_nlin
         jl(k) = bj(k)/max(bu(k),1d-300)
