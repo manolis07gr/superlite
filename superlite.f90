@@ -261,6 +261,8 @@ program superlite
           'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
      nxt_cdestmc = nxt_cdestf .and. in_nltex_cdestmc
      nxt_cdestse = in_nltex_cdestse
+     if(lmpi0 .and. in_nltex_tecdest) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction of each cell in the thermal balance (in_nltex_tecdest)'
      if(lmpi0 .and. nxt_cdestmc .and. .not.nxt_cdestse) write(6,'(1x,a)') &
           'NLTE lines: continuum-destruction pump without the 1 - f of the rates and heating (in_nltex_cdestse = f)'
      if(lmpi0 .and. nxt_cdestmc) write(6,'(1x,a)') &

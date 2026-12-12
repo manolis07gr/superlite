@@ -14,6 +14,7 @@ subroutine te_update(it)
   use inputparmod
   use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin
   use nltexmod, only:nx_solve_cell,nx_jline,nx_vtb,nx_pcsg,nx_bfscl
+  use nltexmod, only:nx_pc_on,nx_kcg,nx_jcg,nx_pc_vtb
   use nltextrmod
   use tebalmod
   use nltentmod, only:nxn_on,nxn_rates,nxn_done,nxn_fhc
@@ -30,7 +31,7 @@ subroutine te_update(it)
   real*8,allocatable,save :: dprev(:),dloc(:)
 !-- (te_secant: ln T and ln of the root of the last iteration)
   real*8,allocatable,save :: ltp(:),lrp(:)
-  logical :: lout
+  logical :: lout,ltr
   character(24) :: fname
 !-- (diagnostics: cells whose balance function is tabulated, from the
 !-- environment variable SL_TESCAN, a comma-separated list of cell numbers)
@@ -122,6 +123,24 @@ subroutine te_update(it)
           grd_xarr(l+1)-grd_xarr(l),lali=in_nltex_ali)
 !-- (electron scattering of trapped line photons in the rates)
      call nxt_es_cell(l,0.5d0*(grd_vxarr(l)+grd_vxarr(l+1)))
+!-- (in_nltex_tecdest: the continuum destruction with this cell's group
+!-- opacity, J and microturbulence, as nxt_gas_solve sets them)
+     if(in_nltex_tecdest .and. nx_pc_on .and. (in_nltex_ali .or. in_nltex_ldb>0d0)) then
+        if(allocated(nx_kcg)) then
+           if(size(nx_kcg)/=nxt_ng) deallocate(nx_kcg)
+        endif
+        if(.not.allocated(nx_kcg)) allocate(nx_kcg(nxt_ng))
+        nx_kcg = gas_cap(:,i)
+        nx_pc_vtb = nxt_vturbv(0.5d0*(grd_vxarr(l)+grd_vxarr(l+1)))
+        if(allocated(nx_jcg)) then
+           if(size(nx_jcg)/=nxt_ng) deallocate(nx_jcg)
+        endif
+        if(.not.allocated(nx_jcg)) allocate(nx_jcg(nxt_ng))
+        nx_jcg = nxt_jg(:,l)
+        ltr = .false.
+        if(allocated(nxt_trap)) ltr = nxt_trap(l)>1d-3 .and. nxt_have_mc
+        if(nxt_have_mc .and. .not.ltr) nx_jcg = nxt_jgc(:,l)
+     endif
 !-- (in_nltex_cdestf/cdestmc: this cell's line-overlap factors and the share
 !-- of the continuum absorption its lines take, for the rates and the heating)
      if(nxt_cdestf .and. allocated(nxt_pcs)) then

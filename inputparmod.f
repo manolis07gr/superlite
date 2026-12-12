@@ -169,6 +169,10 @@ c-- its lines with the share f of the lines' pump in the group's absorption
 c-- (in_nltex_cdestmc) t: the bound-free rates and the heating take 1 - f of
 c-- the group's J (lagged f: unstable in E06f); f: they keep the whole J
       logical :: in_nltex_cdestse = .false.
+c-- continuum destruction in the thermal balance's own solves of the rates
+c-- (te_update) with each cell's group opacity, J and microturbulence; f:
+c-- they take those of the last cell of the previous solve on the rank
+      logical :: in_nltex_tecdest = .false.
 c-- incident intensity of the Sobolev NLTE lines in the rates: the terms of
 c-- the resonance estimator weighted by the escape probability of their
 c-- direction over the mean one, beta(mu)/beta_bar, so that beta_bar J_b
@@ -568,7 +572,7 @@ c-- runtime parameter namelist
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
      & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
-     & in_nltex_cdestse,in_nltex_jbbeta,
+     & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
      & in_nltex_jbwin,
      & in_nltex_dmpsec,in_nltex_acc,in_nltex_javg,in_nltex_taumin,
      & in_nltex_jbavg,
@@ -745,6 +749,7 @@ c
       call insertl(in_nltex_cdestf,in_l,il)
       call insertl(in_nltex_cdestmc,in_l,il)
       call insertl(in_nltex_cdestse,in_l,il)
+      call insertl(in_nltex_tecdest,in_l,il)
       call insertl(in_nltex_jbbeta,in_l,il)
       call insertl(in_nltex_dmpsec,in_l,il)
       call inserti(in_nltex_acc,in_i,ii)
