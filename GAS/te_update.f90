@@ -81,6 +81,10 @@ subroutine te_update(it)
   do i=1,gas_ncell
      if(gas_mass(i)<=0d0) cycle
      l = gas_icell1 + i - 1
+!-- (in_lumg_tsolve_cut: only the cells chosen by the lumg hybrid)
+     if(.not.in_tesolve) then
+        if(.not.nxt_tsolve(l)) cycle
+     endif
      do iel=1,nxa_nel
         nel(iel) = gas_natom(i)*gas_natomfr(nxa_el(iel)%z,i)/gas_volcl(i)
      enddo

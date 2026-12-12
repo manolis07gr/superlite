@@ -81,7 +81,8 @@ c-- electron temperature from the thermal balance with the radiation
 c-- field of the previous iteration; the LTE elements are ionized at the
 c-- input temperature or at the electron temperature
 c===============================
-      if(in_tesolve .and. it>1) call te_update(it)
+      if((in_tesolve.or.in_lumg_tsolve_cut>0d0) .and. it>1)
+     &  call te_update(it)
       if(in_tion=='nebu') then
 c-- radiation temperature and dilution of the Monte Carlo field
        call nebular_wtr

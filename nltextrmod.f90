@@ -109,6 +109,9 @@ module nltextrmod
 !-- (nxt_tolmin: the state fraction above which a state enters the
 !-- undamped change of the convergence test, in_nltex_tolmin)
   real*8,public :: nxt_tolmin = 1d-4
+!-- (nxt_maxit: iteration limit of each cell's statistical equilibrium,
+!-- in_nltex_maxit)
+  integer,public :: nxt_maxit = 300
   real*8,allocatable :: nxt_jbh(:,:)  !(nlin,ncell)
 !-- (nxt_jfill > 0: the groups of a cell without Monte Carlo flights take
 !-- the mean J over nxt_jfill groups on each side; nxt_jfill_cells)
@@ -200,6 +203,8 @@ module nltextrmod
 !-- each cell this iteration [erg/s], and the probability that such an
 !-- absorption is lost (where the absorption exceeds the cell's emissivity)
   real*8,allocatable,public :: nxt_tabs(:), nxt_pkill(:), nxt_fhot(:)  !(ncell)
+!-- (in_lumg_tsolve_cut) cells whose T_e comes from the thermal balance
+  logical,allocatable,public :: nxt_tsolve(:)  !(ncell)
   integer,allocatable,public :: nxt_lch(:)    !(nlin) emission channel of the line (0: within a super-level)
   integer,allocatable,public :: nxt_bch(:)    !(nlv) recombination channel of the level
   integer,allocatable,public :: nxt_2pch(:)   !(n2p) channel of the two-photon transition
@@ -636,6 +641,8 @@ subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
   allocate(nxt_kemis(ncell))
   nxt_kemis = 0d0
   allocate(nxt_tabs(ncell),nxt_pkill(ncell),nxt_fhot(ncell))
+  allocate(nxt_tsolve(ncell))
+  nxt_tsolve = .false.
   nxt_fhot = 1d0
   nxt_tabs = 0d0
   nxt_pkill = 1d0
@@ -726,6 +733,7 @@ subroutine nxt_dealloc
   if(allocated(nxt_kcum)) deallocate(nxt_kcum)
   if(allocated(nxt_kemis)) deallocate(nxt_kemis)
   if(allocated(nxt_tabs)) deallocate(nxt_tabs,nxt_pkill,nxt_fhot)
+  if(allocated(nxt_tsolve)) deallocate(nxt_tsolve)
   if(allocated(nxt_cmax)) deallocate(nxt_cmax,nxt_cmoff)
   if(allocated(nxt_etop)) deallocate(nxt_etop)
   if(allocated(nxt_xprev)) deallocate(nxt_xprev)
@@ -1016,17 +1024,17 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
      if(nx_trace) write(0,'(a,i4,a,i5,a,es11.4)') ' nx_trace: iteration',it,' cell',l,' T',temp(i)
      if(nxt_dtinv>0d0 .and. lfar) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv, &
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv, &
              efar=efc)
      elseif(nxt_dtinv>0d0) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv)
      elseif(lfar) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,efar=efc)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,efar=efc)
      else
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit)
      endif
      if(nx_trace) write(0,'(a,i5,a,i2)') ' nx_trace: cell',l,' done, ierr',ierr
      if(nx_ld_on) then

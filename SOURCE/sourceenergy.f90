@@ -8,7 +8,8 @@ subroutine sourceenergy
   use physconstmod
   use inputparmod
   use groupmod
-  use nltextrmod, only:nxt_on,nxt_dtinv,nxt_release,nxt_erel,nxt_prel,nxt_kemis,nxt_tabs,nxt_pkill,nxt_fhot
+  use nltextrmod, only:nxt_on,nxt_dtinv,nxt_release,nxt_erel,nxt_prel,nxt_kemis,nxt_tabs,nxt_pkill,nxt_fhot, &
+       nxt_tsolve
   use xraysrcmod, only:xs_on,xs_pow,xs_px
   use mpimod, only:lmpi0
   implicit none
@@ -25,6 +26,7 @@ subroutine sourceenergy
   real*8 :: r1,r2,r3,r4,r5
   real*8 :: excess,ehot,fsc
   real*8,save :: hnet = -1d0
+  logical,save :: ltsset = .false.
   integer :: ig,k,ios
   ! real*8,dimension(grd_ncell) :: P_adia
   ! real*8,dimension(grp_ng) :: wlm,dwl
@@ -193,6 +195,21 @@ subroutine sourceenergy
         enddo
 !-- (what reaches the inner boundary stays in the innermost cell)
         if(excess>0d0) grd_emit(1) = grd_emit(1) + excess
+!-- (in_lumg_tsolve_cut) the cells with T_e from the thermal balance,
+!-- chosen once, at the input T: an injection, but below the cut share of
+!-- their thermal emissivity
+        if(in_lumg_tsolve_cut>0d0 .and. .not.ltsset) then
+           ltsset = .true.
+           do i=1,grd_ncell
+              nxt_tsolve(i) = .not.hot(i) .and. .not.thz(i) .and. grd_emit(i)>0d0 .and. &
+                   grd_emit(i)<in_lumg_tsolve_cut*cap(i)
+           enddo
+           if(lmpi0) then
+              write(6,'(1x,a,i5,a)') 'lumg hybrid: T_e from the thermal balance in',count(nxt_tsolve), &
+                   ' cells (in_lumg_tsolve_cut):'
+              write(6,'(3x,20i5)') pack([(i,i=1,grd_ncell)],nxt_tsolve)
+           endif
+        endif
 !-- (the share of their thermal emissivity the hot cells inject: their
 !-- emission in the formal integral with in_fi_hotscale)
         nxt_fhot = 1d0

@@ -138,7 +138,8 @@ c-- the time since that model [s]
       real*8 :: in_nltex_dtprev = 0d0
 c-- warm start of the NLTE elements: output.nltex_state of a run on the
 c-- same structure and model atoms ('none': start from J = B(T_R)); its
-c-- populations (and T_e with in_tesolve) are kept in the first iteration
+c-- populations (and T_e with in_tesolve or in_lumg_tsolve_cut) are kept in
+c-- the first iteration
       character(256) :: in_nltex_init = 'none'
 c-- (diagnostic) the populations of in_nltex_init in every iteration, no
 c-- statistical equilibrium: the transport and the formal integral on
@@ -407,6 +408,9 @@ c-- Ng acceleration of the NLTE populations: every this many solves (at
 c-- least 4) the extrapolation of the last four, per cell (0: off)
       integer :: in_nltex_ng = 0
       integer :: in_nltex_nconv = 2
+c-- iteration limit of each cell's statistical equilibrium (the cells at
+c-- the limit are counted, their solution kept; 300 before this input)
+      integer :: in_nltex_maxit = 300
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -487,6 +491,15 @@ c-- fixed in CMFGEN; elsewhere the lumg source, with each cell's injection
 c-- capped at its thermal emissivity (the excess to the dense cells inward),
 c-- conserves energy.  0: off
       real*8 :: in_lumg_tkill = 0d0
+c-- (lumg hybrid) cells that receive an injection, but less than this
+c-- share of their thermal emissivity (and are neither hot nor
+c-- thermalized), get T_e from the thermal balance (as in_tesolve); the
+c-- others keep the input T.  The cells are chosen at the first
+c-- iteration (at the warm-start T_e with in_nltex_init, which then
+c-- sets T_e in every cell: a state of the same hybrid).  A dense shell
+c-- held at an unresolved post-shock T emits far more than it receives.
+c-- 0: off
+      real*8 :: in_lumg_tsolve_cut = 0d0
 c-- free-free opacity with each element as a fully ionized atom of
 c-- charge Z (released code) instead of its ions from the EOS
       logical :: in_fflegacy = .false.
@@ -565,14 +578,14 @@ c-- runtime parameter namelist
      & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
-     & in_nltex_ng,
+     & in_nltex_ng,in_nltex_maxit,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
      & in_te_zsolve,in_te_secant,
      & in_tion,
      & in_nt_emin,in_nt_sf,in_nt_sfemax,in_nt_sfde,in_nt_lumg,
-     & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,
+     & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,in_lumg_tsolve_cut,
      & in_fflegacy,
 !phys opac
      & in_opacmixrossel,
@@ -768,6 +781,7 @@ c
       call insertr(in_nltex_tol,in_r,ir)
       call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_ng,in_i,ii)
+      call inserti(in_nltex_maxit,in_i,ii)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)
@@ -784,6 +798,7 @@ c
       call insertr(in_lumg_rad,in_r,ir)
       call insertl(in_lumg_thermal,in_l,il)
       call insertr(in_lumg_tkill,in_r,ir)
+      call insertr(in_lumg_tsolve_cut,in_r,ir)
       call insertl(in_fflegacy,in_l,il)
       call insertl(in_nobbopac,in_l,il)
       call insertl(in_nobfopac,in_l,il)
@@ -1002,6 +1017,7 @@ c
       if(in_xray_q<0d0.or.in_xray_q>=1d0) stop 'in_xray_q: [0,1)'
       if(in_nltex_tol<0d0.or.in_nltex_nconv<1)
      &  stop 'in_nltex_tol >= 0, in_nltex_nconv >= 1'
+      if(in_nltex_maxit<1) stop 'in_nltex_maxit >= 1'
       if(in_nltex_fij<0) then
        in_nltex_fij = 0
        if(trim(in_xray_table)/='none') in_nltex_fij = 1
@@ -1020,6 +1036,10 @@ c
       if(in_lumg_tkill>0d0.and.(in_srctype/='lumg'.or.in_tesolve
      &  .or..not.in_nltex.or.in_lumg_thermal)) stop
      &  'in_lumg_tkill: lumg, nltex, tesolve=f, no lumg_thermal'
+      if(in_lumg_tsolve_cut<0d0.or.in_lumg_tsolve_cut>1d0)
+     &  stop 'in_lumg_tsolve_cut: [0,1]'
+      if(in_lumg_tsolve_cut>0d0.and.in_lumg_tkill<=0d0)
+     &  stop 'in_lumg_tsolve_cut: needs in_lumg_tkill'
       if(in_lumg_thermal.and.(in_srctype/='lumg'.or.in_tesolve
      &  .or..not.in_nltex)) stop
      &  'in_lumg_thermal: lumg, in_nltex, in_tesolve=f'

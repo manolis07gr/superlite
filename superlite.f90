@@ -245,7 +245,7 @@ program superlite
         deallocate(mcell)
         do i=1,ncell
            nxt_xloc(:,i) = nxt_xinit(:,icell1+i-1)
-           if(in_tesolve) gas_temp(i) = nxt_tinit(icell1+i-1)
+           if(in_tesolve .or. in_lumg_tsolve_cut>0d0) gas_temp(i) = nxt_tinit(icell1+i-1)
         enddo
      endif
      nxt_damp = in_nlteh_damp
@@ -262,6 +262,9 @@ program superlite
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
      nxt_tolmin = in_nltex_tolmin
+     nxt_maxit = in_nltex_maxit
+     if(lmpi0 .and. nxt_maxit/=300) write(6,'(1x,a,i6,a)') 'NLTE populations: iteration limit', &
+          nxt_maxit,' per cell (in_nltex_maxit)'
      nxt_ngacc = max(in_nltex_ng,0)
      if(lmpi0 .and. nxt_ngacc>0) write(6,'(1x,a,i3,a)') 'NLTE populations: Ng acceleration every', &
           max(nxt_ngacc,4),' solves (in_nltex_ng)'
@@ -355,7 +358,7 @@ program superlite
 !-- fast photoelectrons from X-ray absorption
   te_ntemin = in_nt_emin*pc_ev
 !-- electron temperature from the thermal balance
-  if(in_tesolve) then
+  if(in_tesolve .or. in_lumg_tsolve_cut>0d0) then
      te_damp = in_te_damp
      te_zsolve = in_te_zsolve
      te_secant = in_te_secant
