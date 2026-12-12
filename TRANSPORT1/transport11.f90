@@ -44,7 +44,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
 
   logical :: lout
   integer :: ixnext
-  real*8 :: r1, r2, rk
+  real*8 :: r1, r2, rk, rpm
   real*8 :: db, dcol, dthm, ddop, dsc, dlin, ddrift
   real*8 :: qsl, mus
   real*8 :: darr(7)
@@ -73,7 +73,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
 !-- thermal electron scattering
   real*8 :: mucmf,wlcmf,nuratio
 !-- NLTE hydrogen: line resonances and macro-atom
-  integer :: jlo,jhi,jres,kres,kind,idx,ilin0,ilsd0
+  integer :: jlo,jhi,jres,kres,kind,idx,ilin0,ilsd0,kpm
   real*8 :: wlo_e,whi_e,qmu,tau,qmin
   logical :: lremit
 !-- Doppler-profile lines in slow cells
@@ -582,8 +582,23 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
               return
            endif
         endif
+!-- (in_nltex_cdestmc: the continuum-destruction pump, a line of the group)
+        kpm = 0
+        if(nxt_cdestmc) then
+           if(nxt_pmf(ig,ic) > 0d0) then
+              call rnd_r(rpm,rndstate)
+              if(rpm < nxt_pmf(ig,ic)) then
+                 call rnd_r(rpm,rndstate)
+                 call nxt_pmpick(ic,ig,rpm,kpm)
+              endif
+           endif
+        endif
         if(nxt_ntemin>0d0 .and. pc_h*pc_c*elabfact/wl>nxt_ntemin) then
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
+        elseif(kpm > 0) then
+           ptcl2%kab = kpm
+           ptcl2%eab = e*elabfact
+           call nxt_activate_line(ic,kpm,rndstate,kind,idx,wlcmf,wtb)
         elseif(r1*grd_cap(ig,ic) < grd_capnbf(ig,ic)) then
            call nxt_bfabs(ic,ig,pc_c*elabfact/wl,rndstate,kind,idx,wlcmf,wtb)
         else

@@ -14,7 +14,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
   use fluxmod
   use inputparmod
   use nltextrmod, only:nxt_on,nxt_ntemin,nxt_kq,grd_capnbf,nxt_bfabs,nxt_kpacket,nxt_kkill,nxt_pkill,nxt_kredraw,em_kill, &
-       nxt_nonthermal,nxt_emcode,nxt_emloc,em_line,em_lines
+       nxt_nonthermal,nxt_emcode,nxt_emloc,em_line,em_lines,nxt_cdestmc,nxt_pmf,nxt_pmpick,nxt_activate_line
   use nxemitmod, only:nx_emitwl,nx_place,line_mu,nx_linees,nx_ilem
   implicit none
 !
@@ -38,7 +38,8 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
 !
   integer :: iig, iiig
   logical :: lhelp
-  real*8 :: r1, r2, rk
+  real*8 :: r1, r2, rk, rpm
+  integer :: kpm
   real*8 :: denom, denom2, denom3
   real*8 :: ddmct, tau, pa, pdop
 !-- lumped quantities -----------------------------------------
@@ -552,8 +553,21 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
               return
            endif
         endif
+!-- (in_nltex_cdestmc: the continuum-destruction pump, a line of the group)
+        kpm = 0
+        if(nxt_cdestmc) then
+           if(nxt_pmf(iiig,ic) > 0d0) then
+              call rnd_r(rpm,rndstate)
+              if(rpm < nxt_pmf(iiig,ic)) then
+                 call rnd_r(rpm,rndstate)
+                 call nxt_pmpick(ic,iiig,rpm,kpm)
+              endif
+           endif
+        endif
         if(nxt_ntemin>0d0 .and. pc_h*nu>nxt_ntemin) then
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
+        elseif(kpm > 0) then
+           call nxt_activate_line(ic,kpm,rndstate,kind,idx,wlcmf,wtb)
         elseif(r1*grd_cap(iiig,ic) < grd_capnbf(iiig,ic)) then
            call nxt_bfabs(ic,iiig,nu,rndstate,kind,idx,wlcmf,wtb)
         else

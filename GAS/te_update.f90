@@ -13,7 +13,7 @@ subroutine te_update(it)
   use sourcemod, only:src_tsh
   use inputparmod
   use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin
-  use nltexmod, only:nx_solve_cell,nx_jline,nx_vtb
+  use nltexmod, only:nx_solve_cell,nx_jline,nx_vtb,nx_pcsg,nx_bfscl
   use nltextrmod
   use tebalmod
   use nltentmod, only:nxn_on,nxn_rates,nxn_done,nxn_fhc
@@ -122,6 +122,22 @@ subroutine te_update(it)
           grd_xarr(l+1)-grd_xarr(l),lali=in_nltex_ali)
 !-- (electron scattering of trapped line photons in the rates)
      call nxt_es_cell(l,0.5d0*(grd_vxarr(l)+grd_vxarr(l+1)))
+!-- (in_nltex_cdestf/cdestmc: this cell's line-overlap factors and the share
+!-- of the continuum absorption its lines take, for the rates and the heating)
+     if(nxt_cdestf .and. allocated(nxt_pcs)) then
+        if(allocated(nx_pcsg)) then
+           if(size(nx_pcsg)/=nxt_ng) deallocate(nx_pcsg)
+        endif
+        if(.not.allocated(nx_pcsg)) allocate(nx_pcsg(nxt_ng))
+        nx_pcsg = nxt_pcs(:,l)
+     endif
+     if(nxt_cdestmc .and. allocated(nxt_pmf)) then
+        if(allocated(nx_bfscl)) then
+           if(size(nx_bfscl)/=nxt_ng) deallocate(nx_bfscl)
+        endif
+        if(.not.allocated(nx_bfscl)) allocate(nx_bfscl(nxt_ng))
+        nx_bfscl = 1d0 - nxt_pmf(:,l)
+     endif
      lu = 0
      if(any(iscan == l)) then
         lu = 43

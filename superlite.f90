@@ -259,6 +259,11 @@ program superlite
      nxt_cdestf = nx_pc_on .and. in_nltex_cdestf
      if(lmpi0 .and. nxt_cdestf) write(6,'(1x,a)') &
           'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
+     nxt_cdestmc = nxt_cdestf .and. in_nltex_cdestmc
+     if(lmpi0 .and. nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump delivered by the Monte Carlo (in_nltex_cdestmc)'
+     if(lmpi0 .and. in_nltex_cdestmc .and. .not.nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: in_nltex_cdestmc needs in_nltex_cdest and in_nltex_cdestf: off'
      nxt_jbbeta = in_nltex_jbbeta
      nxt_dmpsec = in_nltex_dmpsec
      nxt_accm = max(in_nltex_acc,0)
@@ -455,6 +460,9 @@ program superlite
 !-- NLTE elements: Sobolev strengths, macro-atom and k-packet tables
      if(in_nltex) call nxt_tables(grd_ncell,grd_tempinv,grd_radtemp, &
           grd_capemitgrey,grd_xarr,grd_vxarr)
+     if(in_nltex .and. nxt_cdestmc .and. lmpi0) write(6,'(1x,a,i8,a,es10.3,a,i10)') &
+          'NLTE lines: continuum-destruction pump: groups with f > 1',nint(nxt_pmstat(1)), &
+          ', largest f',nxt_pmstat(2),', listed lines',nint(nxt_pmstat(3))
      if(in_nltex .and. nxt_dopmc>0d0 .and. lmpi0) then
         if(allocated(nxt_slow)) write(6,'(1x,a,i5,a,i5,a)') 'NLTE lines: static Doppler profiles in', &
              count(nxt_slow),' of',grd_ncell,' cells'
