@@ -19,6 +19,7 @@ subroutine particle_advance
   use fluxmod
   use sourcemod
   use nltexmod, only:nx_nmub,nx_mub
+  use nltextrmod, only:nxt_pmcap,nxt_pmcapn
   use nltextrmod, only:nxt_on,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jlown,nxt_lgrp,nxt_static_tally,nxt_tabs, &
        nxt_jwsum,nxt_jwsq,nxt_window_tally,nxt_haem,nxt_haab,nxt_kha,nxt_efsum,nxt_efcnt,nxt_jmsum
   implicit none
@@ -41,7 +42,7 @@ subroutine particle_advance
   real*8 :: t0,t1
   real*8 :: labfact
 !
-  integer :: icold, igold, ixold, ierr
+  integer :: icold, igold, ixold, ierr, npdiv0
   logical :: limc
   real*8 :: eraddens, eamp
   real*8 :: jrad,jmub(nx_nmub)
@@ -213,6 +214,7 @@ subroutine particle_advance
 !-- Advancing particle until interaction, or escape from domain
 !Calling either diffusion or transport depending on particle type (ptcl2%itype)
      ptcl2%istep = 0
+     ptcl2%npdiv = 0
      ptcl2%idist = 0
      ptcl2%stat = 'live'
      ptcl2%iline = 0
@@ -234,8 +236,11 @@ subroutine particle_advance
         limc = ptcl2%itype==1 .or. in_puretran
         if(limc) then
            nstepimc = nstepimc + 1
+           npdiv0 = ptcl2%npdiv
            call transport(ptcl,ptcl2,vx,vy,vz,rndstate, &
                 eraddens,eamp,jrad,tot_evelo,ierr,jbk,jbval,stl,stk,swl,jmub)
+!-- (in_nltex_cdestmc: packets that reached the cap of diversions)
+           if(npdiv0 < nxt_pmcap .and. ptcl2%npdiv >= nxt_pmcap) nxt_pmcapn = nxt_pmcapn + 1d0
 !-- NLTE line resonance estimator
            if(jbk>0) then
               nxt_jbsum(jbk,icold) = nxt_jbsum(jbk,icold) + jbval

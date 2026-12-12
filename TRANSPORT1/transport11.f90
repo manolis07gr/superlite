@@ -584,7 +584,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         endif
 !-- (in_nltex_cdestmc: the continuum-destruction pump, a line of the group)
         kpm = 0
-        if(nxt_cdestmc) then
+        if(nxt_cdestmc .and. ptcl2%npdiv < nxt_pmcap) then
            if(nxt_pmf(ig,ic) > 0d0) then
               call rnd_r(rpm,rndstate)
               if(rpm < nxt_pmf(ig,ic)) then
@@ -598,12 +598,15 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         elseif(kpm > 0) then
            ptcl2%kab = kpm
            ptcl2%eab = e*elabfact
+           ptcl2%npdiv = ptcl2%npdiv + 1
            call nxt_activate_line(ic,kpm,rndstate,kind,idx,wlcmf,wtb)
         elseif(r1*grd_cap(ig,ic) < grd_capnbf(ig,ic)) then
            call nxt_bfabs(ic,ig,pc_c*elabfact/wl,rndstate,kind,idx,wlcmf,wtb)
         else
            call nxt_kpacket(ic,rndstate,kind,idx,wlcmf,wtb)
         endif
+!-- (in_nltex_cdestmc: the continuum-destruction share of a line outcome)
+        if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
         if(kind==em_kill) call nxt_kredraw(ic,rndstate,kind,idx,wlcmf,wtb)
 !-- (nxt_fbias: the weight of a biased emission)
         e = e*wtb
@@ -773,6 +776,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      wtb = 1d0
      if(kres>0) then
         call nxt_activate_line(ic,kres,rndstate,kind,idx,wlcmf,wtb)
+        if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
      else
         call nxt_kpacket(ic,rndstate,kind,idx,wlcmf,wtb)
         if(nxt_kkill) kind = em_kill
@@ -846,6 +850,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         else
            wtb = 1d0
            call nxt_activate_line(ic,kres,rndstate,kind,idx,wlcmf,wtb)
+           if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
         if(kind==em_kill) then
            ptcl2%eth = ptcl2%eth + e
            call rnd_r(rk,rndstate)

@@ -188,6 +188,7 @@ contains
     real*8 :: wlcmf,mucmf,r,help,wtb
     wtb = 1d0
     call nxt_activate_line(ic,kres,rndstate,kind,idx,wlcmf,wtb)
+    if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
     if(kind==em_kill) then
        ptcl2%eth = ptcl2%eth + e
        call rnd_r(r,rndstate)

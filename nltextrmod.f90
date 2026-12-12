@@ -99,6 +99,10 @@ module nltextrmod
   real*8,allocatable,public :: nxt_pmc(:)
   integer,allocatable :: nxt_pmord(:),nxt_pmgs(:)  !lines ordered by group, group starts
   real*8,public :: nxt_pmstat(3) = 0d0  !groups with f > 1 + 1e-6, their largest f, list entries
+!-- (in_nltex_cdestmc) at most this many diversions per packet (then the
+!-- continuum absorption goes to its own channels); packets that reached it
+  integer,parameter,public :: nxt_pmcap = 100
+  real*8,public :: nxt_pmcapn = 0d0
   real*8,allocatable,public :: nxt_jg(:,:)    !(ng,ncell) MC mean intensity [erg/s/cm^2/Hz/sr]
   real*8,allocatable,public :: nxt_jb(:,:)    !(nlin,ncell) resonance mean intensity
   logical,allocatable,public :: nxt_ljb(:,:)  !(nlin,ncell) jb set (MC; nxt_tally_finish)
@@ -425,7 +429,7 @@ module nltextrmod
 !
   public :: nxt_init,nxt_alloc_opt,nxt_jfill_cells,nxt_bpick,nxt_fstarved, &
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
-  public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick
+  public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
@@ -4458,6 +4462,46 @@ pure subroutine nxt_pmpick(ic,ig,r,k)
   enddo
   k = nxt_pml(a)
 end subroutine nxt_pmpick
+!
+!
+pure subroutine nxt_pdest(ic,state,kind,idx,wlc,wt)
+!-----------------------------------------------------------------------
+! (in_nltex_cdestmc) a line de-activation of the macro-atom in cell ic
+! escapes with beta (+ bes) and is destroyed by the continuum with P (the
+! escape beta + bes + P of the tables): the share P/(beta + bes + P) enters
+! the continuum channels of the line's group at once (bound-free by the
+! group's NLTE bound-free share, else the thermal pool), without a new
+! diversion.  Repeats while the outcome is again such a line (at most
+! nxt_pmcap times).
+!-----------------------------------------------------------------------
+  use gridmod, only:grd_cap
+  integer,intent(in) :: ic
+  type(rnd_t),intent(inout) :: state
+  integer,intent(inout) :: kind,idx
+  real*8,intent(inout) :: wlc
+  real*8,intent(inout),optional :: wt
+  integer :: k,g,n
+  real*8 :: r,bt
+  if(.not.nxt_cdestmc) return
+  n = 0
+  do while(kind==em_line .and. n < nxt_pmcap)
+     k = idx
+     if(k < 1 .or. k > nxa_nlin) return
+     if(nxt_pc(k,ic) <= 0d0) return
+     bt = nxt_beta(k,ic) + nxt_pc(k,ic)
+     if(nxt_useb(k,ic)) bt = bt + nxt_bes(k,ic)
+     call rnd_r(r,state)
+     if(r*bt >= nxt_pc(k,ic)) return
+     n = n + 1
+     g = nxa_lgn(k)
+     call rnd_r(r,state)
+     if(r*grd_cap(g,ic) < grd_capnbf(g,ic)) then
+        call nxt_bfabs(ic,g,nxa_lnu(k),state,kind,idx,wlc,wt)
+     else
+        call nxt_kpacket(ic,state,kind,idx,wlc,wt)
+     endif
+  enddo
+end subroutine nxt_pdest
 !
 end module nltextrmod
 ! vim: fdm=marker
