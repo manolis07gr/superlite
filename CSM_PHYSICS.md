@@ -2508,6 +2508,8 @@ The O II → O III ionization that is 5–8 times CMFGEN's at this state is the 
 of it in the shell), which that CMFGEN run did not include; photoionization and recombination agree
 within 1.5 and 0.8 (README).
 
+**Where C II 6580 and O I 8446 form (E06f, 12 iterations with `in_nltex_cdestf` + `in_nltex_cdestmc`).** Both lines come from the dense shell. About 90 % of the emission comes from cells 30–41, peaking at 36–40, and none from the outer cells 52–80. There T_e is 12.5–14 kK and n_e is 1.5e10–1.1e11 cm⁻³. The excited levels are close to LTE relative to their ion's ground state (b = 1.5–2.8), and S/J is 3–5 against a diluted J (W ≈ 0.1–0.35). n(C III)/n(C II) is 0.6–0.8 times the Saha value at the local T_e in cells 30–42, with ground-state statistical weights. Only beyond cell 43 does photoionization push the ratio above Saha. So in the emitting shell the ionization and excitation are collisional, near LTE. The lines' strength (EW 44 and 28 Å, against 1–6.5 and ±5 Å observed) is set by the shell's density and T_e, not by the shock's EUV. That EUV is absorbed in the shell from the inside (J at 504–912 Å falls ×25 from cell 33 to 41). The 60 % of the injection deposited outside cell 52 does not reach the shell. No converged CMFGEN structure (T_e, n_e, ionization against depth) is available for the Icn shell. Dessart et al. (2022) publish spectra only, and `cmf_u12t` is one CMFGEN iteration at SuperLite's own state. So these numbers have no direct CMFGEN check.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
