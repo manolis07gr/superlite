@@ -270,6 +270,13 @@ c-- into their cores, in the rates and the macro-atom: the transport
 c-- scatters photons into the static cores explicitly; needs
 c-- in_nltex_vturb >= 0 and in_thm_thermal)
       logical :: in_nltex_dopes = .true.
+c-- (the slow-cell test of in_nltex_dopmc on the velocity scale of the
+c-- flow, |dv/dr| r, instead of the velocity change across the cell, so
+c-- that it does not depend on the radial resolution: in a homologous
+c-- shell resolved by thin cells the change per cell can be below a few
+c-- Doppler widths although the Sobolev length v_D r/v is a cell or so;
+c-- off: the per-cell test)
+      logical :: in_nltex_dophom = .false.
 c-- overlapping NLTE lines: a photon trapped in the resonance zone of a
 c-- line is absorbed also by the lines whose Doppler profiles (thermal
 c-- and in_nltex_vturb) overlap its own, within this separation [km/s]
@@ -564,6 +571,7 @@ c-- runtime parameter namelist
      & in_nltex_ldb,in_nltex_jtrap,
      & in_nltex_vturb,in_nltex_vturbmax,in_nltex_esrates,
      & in_nltex_esdamp,in_nltex_dopmc,in_nltex_dopz,in_nltex_dopes,
+     & in_nltex_dophom,
      & in_nltex_overlap,
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
@@ -750,6 +758,7 @@ c
       call insertr(in_nltex_dopmc,in_r,ir)
       call inserti(in_nltex_dopz,in_i,ii)
       call insertl(in_nltex_dopes,in_l,il)
+      call insertl(in_nltex_dophom,in_l,il)
       call insertr(in_nltex_overlap,in_r,ir)
       call insertl(in_fi,in_l,il)
       call insertr(in_fi_wl1,in_r,ir)

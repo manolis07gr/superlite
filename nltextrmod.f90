@@ -376,6 +376,9 @@ module nltextrmod
   real*8,public :: nxt_dopmc = 0d0
   real*8,parameter,public :: nxt_dopx = 4d0, nxt_dopw = 2d0
   integer,public :: nxt_dopz = 3
+!-- (in_nltex_dophom) the slow-cell test on the velocity scale of the flow,
+!-- max(|dv/dr|,v/r) r at the cell centre, instead of the change across it
+  logical,public :: nxt_dophom = .false.
   logical,allocatable,public :: nxt_lstat(:)  !(nlin) static profile in slow cells
   logical,public :: nxt_anystat = .false.     !an active line with a static profile
 !-- (nxt_dopes: the static lines of the slow cells escape their trapping
@@ -1921,8 +1924,13 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
         enddo
         nxt_vdlmax(ic) = maxval(nxt_vdl(:,ic))
         nxt_vdlmin(ic) = minval(nxt_vdl(:,ic))
-        nxt_slow(ic) = max(abs(vxarr(ic+1)-vxarr(ic)),abs(qv)*(xarr(ic+1)-xarr(ic))) < &
-             nxt_dopmc*nxt_vdlmin(ic)
+        if(nxt_dophom) then
+           nxt_slow(ic) = max(abs(qb),abs(qv))*0.5d0*(xarr(ic)+xarr(ic+1)) < &
+                nxt_dopmc*nxt_vdlmin(ic)
+        else
+           nxt_slow(ic) = max(abs(vxarr(ic+1)-vxarr(ic)),abs(qv)*(xarr(ic+1)-xarr(ic))) < &
+                nxt_dopmc*nxt_vdlmin(ic)
+        endif
      endif
      if(nxt_have_mc) then
         jg = nxt_jg(:,ic)
