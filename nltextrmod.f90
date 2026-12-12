@@ -93,6 +93,8 @@ module nltextrmod
 !-- times 1 - f (nx_bfscl).  Per cell and group: f, the list of lines
 !-- nxt_pml(nxt_pmp(g,c):nxt_pmp(g+1,c)-1) and their cumulative shares
   logical,public :: nxt_cdestmc = .false.
+!-- (in_nltex_cdestse) with nxt_cdestmc, the rates and the heating take 1 - f
+  logical,public :: nxt_cdestse = .false.
   real*8,allocatable,public :: nxt_pmf(:,:)  !(ng,ncell)
   integer,allocatable,public :: nxt_pmp(:,:) !(ng+1,ncell)
   integer,allocatable,public :: nxt_pml(:)
@@ -1027,7 +1029,7 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         endif
 !-- (in_nltex_cdestmc: the bound-free photoionization of the group less the
 !-- share its lines take)
-        if(nxt_cdestmc .and. allocated(nxt_pmf)) then
+        if(nxt_cdestmc .and. nxt_cdestse .and. allocated(nxt_pmf)) then
            if(allocated(nx_bfscl)) then
               if(size(nx_bfscl)/=nxt_ng) deallocate(nx_bfscl)
            endif
@@ -2114,7 +2116,7 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
         jl(k) = bj(k)/max(bu(k),1d-300)
      enddo
 !
-     if(nxt_cdestmc) then
+     if(nxt_cdestmc .and. nxt_cdestse) then
         if(.not.allocated(nx_bfscl)) allocate(nx_bfscl(nxt_ng))
         nx_bfscl = 1d0 - nxt_pmf(:,ic)
      endif

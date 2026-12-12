@@ -131,7 +131,7 @@ subroutine te_update(it)
         if(.not.allocated(nx_pcsg)) allocate(nx_pcsg(nxt_ng))
         nx_pcsg = nxt_pcs(:,l)
      endif
-     if(nxt_cdestmc .and. allocated(nxt_pmf)) then
+     if(nxt_cdestmc .and. nxt_cdestse .and. allocated(nxt_pmf)) then
         if(allocated(nx_bfscl)) then
            if(size(nx_bfscl)/=nxt_ng) deallocate(nx_bfscl)
         endif

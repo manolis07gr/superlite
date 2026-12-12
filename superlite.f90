@@ -260,6 +260,9 @@ program superlite
      if(lmpi0 .and. nxt_cdestf) write(6,'(1x,a)') &
           'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
      nxt_cdestmc = nxt_cdestf .and. in_nltex_cdestmc
+     nxt_cdestse = in_nltex_cdestse
+     if(lmpi0 .and. nxt_cdestmc .and. .not.nxt_cdestse) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump without the 1 - f of the rates and heating (in_nltex_cdestse = f)'
      if(lmpi0 .and. nxt_cdestmc) write(6,'(1x,a)') &
           'NLTE lines: continuum-destruction pump delivered by the Monte Carlo (in_nltex_cdestmc)'
      if(lmpi0 .and. in_nltex_cdestmc .and. .not.nxt_cdestmc) write(6,'(1x,a)') &
