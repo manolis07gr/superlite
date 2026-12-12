@@ -1,4 +1,38 @@
 {
+ "ibn_V3": {
+  "L_3500_10000": 1.5367e+42,
+  "bands": {
+   "3700-4500": 1.7747,
+   "4500-5300": 1.4948,
+   "6200-7000": 0.6731,
+   "7000-8000": 0.5582,
+   "8000-9000": 0.3858
+  },
+  "lines": {
+   "CaII8500": {
+    "ew": 42.01,
+    "peak": 1.306
+   },
+   "HeI5876": {
+    "ew": 104.95,
+    "peak": 3.431
+   },
+   "HeI6678": {
+    "ew": 54.32,
+    "peak": 2.108
+   },
+   "HeI7065": {
+    "ew": 124.49,
+    "peak": 3.538
+   },
+   "HeII4686": {
+    "ew": 19.11,
+    "peak": 1.466
+   }
+  },
+  "lineset": "ibn",
+  "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi V3: F4Tb2 + 11 its with in_nltex_fij2 1500-4000 A at 60 km/s, 2 passes, 1 ray/cell (fij 5-912 A kept), FI L/injected 0.941. Replaces ibn_F4Tb2 (FI L/injected 0.815): L +16.5%, 4500-5300 -7.6%, 7000-8000 -6.6% (normalized at 5300-5900, which rose 18%), Ca II 8500 EW 81->42 A, He II 4686 EW 15.3->19.1 A"
+ },
  "icn_D22U12S": {
   "L_3500_10000": 1.726e+42,
   "bands": {

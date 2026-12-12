@@ -529,7 +529,7 @@ program superlite
         call nxt_jfill_cells(grd_ncell,grp_ng)
         call nxt_tally_finish(grd_ncell,grd_vol)
 !-- (experimental) the J of a starved band from the formal solution
-        if(in_nltex_fij>0) call fij_update
+        if(in_nltex_fij>0 .or. in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_update
 !-- (diagnostics, SL_JSCALE=wl1,wl2,f: the group J of the rates and of the
 !-- thermal balance between wl1 and wl2 [A] times f; a sensitivity test of
 !-- the populations to a band of the radiation field, not physics)
@@ -825,11 +825,23 @@ subroutine fij_update
 !-- Carlo J): deterministic where the Monte Carlo has few or no packets (the
 !-- X-rays and the He II continuum of a thin wind), as CMFGEN's J.  The
 !-- groups in local detailed balance keep theirs (Lambda* S + J_ext).
+!-- (in_nltex_fij2) the same in a second band
+  if(in_nltex_fij>0) call fij_band(in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,in_nltex_fijnes,2, &
+       'in_nltex_fij)')
+  if(in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_band(in_nltex_fij2wl1,in_nltex_fij2wl2,in_nltex_fij2dv, &
+       in_nltex_fij2nes,in_nltex_fij2rpc,'in_nltex_fij2)')
+end subroutine fij_update
+!
+subroutine fij_band(wa,wb,dv,nes,rpc,lab)
+!-- one band of fij_update: wa, wb [A], grid dv [km/s]
+  real*8,intent(in) :: wa,wb,dv
+  integer,intent(in) :: nes,rpc
+  character(*),intent(in) :: lab
   integer :: l,ig,n,k,nb
   real*8,allocatable :: jf(:,:),jbf(:,:)
   allocate(jf(grp_ng,grd_ncell),jbf(nxa_nlin,grd_ncell))
-  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,in_nltex_fijwl1*1d-8,in_nltex_fijwl2*1d-8, &
-       in_nltex_fijdv,in_fi_npc,impi,nmpi,lmpi0,dop=in_fi_doppler,nes=in_nltex_fijnes,jgout=jf,jbout=jbf)
+  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,wa*1d-8,wb*1d-8, &
+       dv,in_fi_npc,impi,nmpi,lmpi0,dop=in_fi_doppler,nes=nes,jgout=jf,jbout=jbf,rpc=rpc)
 !-- (the intensity incident on the lines in the band: the Monte Carlo
 !-- resonance estimator is starved there as the group J is, and its
 !-- fallback, the group J without the lines' own photons, left He II Lya
@@ -855,10 +867,10 @@ subroutine fij_update
      enddo
   enddo
   if(lmpi0) write(6,'(1x,a,i8,a,f7.1,a,f8.1,a)') 'NLTE J of',n,' groups x cells from the formal solution (', &
-       in_nltex_fijwl1,' -',in_nltex_fijwl2,' A, in_nltex_fij)'
+       wa,' -',wb,' A, '//lab
   if(lmpi0) write(6,'(1x,a,i9,a)') 'NLTE incident intensity of',nb,' lines x cells from the formal solution'
   deallocate(jf,jbf)
-end subroutine fij_update
+end subroutine fij_band
 !
 subroutine shock_emnbf
 !-- add the emission of the shock cells to grd_emnbf as xray_emnbf: their
