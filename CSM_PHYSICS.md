@@ -2532,6 +2532,36 @@ formal integral without the passes is within 1σ in every band (L 1.014 of the M
 C III 4650 10.9/0.4 Å). The Monte Carlo spectrum is too coarse to choose between them, so this is an
 unvalidated systematic of the formal integral for the hybrid models.
 
+**The shell's T_e with `in_nltex_cdestf` + `in_nltex_cdestmc` + `in_nltex_tecdest` converges slowly
+(E06f).** From the 12-iteration state above, 25 more iterations (21 T_e updates: 10 with the default
+damped step, 11 with `in_te_secant`) lower T_e in every shell cell. Between the start and the end,
+cell 34 goes 15.64 → 14.22 kK, cell 38 13.34 → 12.40, cell 41 12.14 → 10.37 and cell 43
+11.02 → 9.53. The drift is
+0.3–0.5 % per iteration and still falling at the end. At every update the thermal-balance root R
+lies below T_old, mostly by 0.5–1 %. No cell's R − T changed sign, except cell 43 once by +1 K.
+The secant step mostly stays at its 0.5 fallback because g = d ln R/d ln T ≈ 1: the root moves down with T as fast as T does. It is not a
+thermal instability. Split per ion (cells 39–41), the collisional cooling of every major coolant
+falls as the shell cools: S III, C III, Si III, Co III and O II by 30–75 %, Mg II by 27 %; Co II,
+Fe II and S II stay flat. C II is a net collisional heater in cells 39–40, and O I is not among the
+ten largest terms. Total collisional cooling falls by 33–76 %. Photoionization heating and
+recombination cooling cancel to 2 %, and the remainder is free-free plus collisional cooling. The
+LTE-opacity term (`te_terms` terms(1)) is 97–99 % free-free (C, O, He and Ne ions), plus 1–3 %
+from the lines of the NLTE ions above their model atoms. There is no LTE bound-free and no line of a
+non-NLTE element, since every element present has a model atom; so nothing is counted twice. A scan
+of the balance function at the J of one iteration (`SL_TESCAN`, cells 34–43, T_old × 0.74–1.35,
+populations re-solved at each T) finds exactly one root per cell, 0–0.6 % below T_old. It is stable
+(net heating below it), with no second, cooler root down to 7.7–10.5 kK. So at fixed J the cell's
+balance is unique and near the current T, and the drift is the feedback of the Monte Carlo J. Each
+step down in T lowers the next iteration's photoionization heating by about as much, which is
+physical but slow. The formal-integral spectrum (the record recipe) moves steadily with the drift.
+After the first 6 of the 25 iterations, against the end: 3700–4500 Å 1.93 → 2.08 over 5300–5900 Å; C III 4650
+−4.2 → −4.7, C III 5696 5.5 → −0.6, C II 6580 42.6 → 31.1, O I 8446 23.4 → 15.6 Å; L(3500–10000 Å)
+6.19 → 6.11 ×10⁴² erg/s. Observed (2019hgp +9 d / 2021csp +14 d): blue 2.02 / 1.80, C III 4650 −4.6
+/ 5.3, C II 1.0 / 6.5, O I 8446 4.6 / −4.8 Å. The blue band and C III approach the observations, but
+C II and O I remain 5–30 and ~3 times too strong. They are still falling, so these values are upper
+bounds for this option set. The options are not defaults. The `icn_E06f` record (defaults with
+`in_nltex_tecdest`) is converged by its own criterion and is not affected.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
