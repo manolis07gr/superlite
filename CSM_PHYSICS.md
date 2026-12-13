@@ -2497,6 +2497,28 @@ on from C, with the populations re-solved).
     per iteration. Whether the Ibn twin adopts the flag is decided after those runs
     converge.
 
+- **Known limitation: the shell cells' statistical equilibrium cannot yet be checked
+  offline.** A single-cell re-solve of the SE (one cell's state, T_e and saved Monte Carlo J;
+  not in the repository) reproduces the run's ion fractions in cells 25 and 30 of the
+  P0hv state: median |Δln x| 0.003–0.004, all ions above 10⁻³ within 20%. In cells 35 and 40,
+  where the local diffusion balance (LDB) holds 59–102 of the 184 groups at 504–912 Å, it does
+  not: median 0.12–0.16 and 0.44, with 29/33 and 10/28 ions within 20%. Started from LTE and
+  from the run's own state, the solve ends at different solutions (ierr 2 at 300
+  iterations). One SE piece at a time:
+  - The Λ* term of the LDB groups alone gives the failure and the multiple solutions.
+  - Fast electrons alone agree in all three cells tested.
+  - The continuum-destruction J has no effect there.
+  The failure is not explained by any of these, each tested:
+  - the ground-state opacity used for the group list and the level share (replacing it with
+    the run's own groups and `gas_cap` from `SL_LDBDUMP` helps cell 35 a little, 17 → 28 of 33
+    within 20%, and leaves cell 40 unchanged);
+  - the one-iteration lag of the SE behind J (J of the previous iteration: 28 → 29 of 33,
+    cell 40 unchanged);
+  - group flips across `in_nltex_ldbtau` (none in cell 35 over four calls; in cell 40 a
+    one-way drift of 15 groups per call out of the set, 102 → 57).
+  In the run, these cells' populations change between iterations by a median |Δln x| of 0.003
+  (cell 35) and 0.05 (cell 40). The re-solve is therefore not used as a test of these cells. A τ-hysteresis of the LDB set would not change either cell, and is not adopted.
+
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
 (`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
