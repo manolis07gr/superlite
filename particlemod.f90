@@ -40,6 +40,8 @@ module particlemod
 !-- (diagnostics: a line emitted by the macro-atom on this step, its cell and
 !-- energy, and a line absorbed at its resonance; nxt_lemab)
      integer :: kem = 0, cem = 0, kab = 0
+!-- (in_nltex_cdestmc) the packet's continuum absorptions diverted to a line
+     integer :: npdiv = 0
      real*8 :: eem = 0d0, eab = 0d0
 !-- (in_lumg_thermal) energy absorbed into the thermal pool on this step
      real*8 :: eth = 0d0

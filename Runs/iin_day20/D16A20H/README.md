@@ -312,3 +312,102 @@ CMFGEN on the same structure gives a much stronger Hα than the published
 model, so that gap is mostly a difference between the published CMFGEN setup
 and ours, not SuperLite's H physics.  The real discrepancies are in helium:
 He II 4686 is 11x CMFGEN's and He I 5876 is in absorption.
+
+## Hα/Hβ/He I shell trough: physical bf balance
+
+**Caveat: stale record.** The line table above (runH5) and the `iin_D16A20H` regression record both predate `in_nltex_jtrap` + `in_fi_hotscale` (34ca948). The committed `init/` (11f7013) is pre-jtrap too.
+
+**Run used here.** 6 iterations from the converged jt6 state (model-states `iin/D16A20H_jt`), with the committed input.par, then the 12-pass FI.
+- jt6's `output.nltex_jmc` was not yet on model-states (it is from 7b89e05 on). So the first iteration restarted from J = B(T_R), and the run did not converge: NLTE median 0.21-0.36.
+- The numbers below are therefore indicative. They are to be rechecked on the jt6 FI that will replace the record.
+
+**Lines.** Measured with the method of the table above (±60 Å, continuum ±80-120 Å):
+
+| line | EW (Å), peak | local CMFGEN |
+|---|---|---|
+| Hα | 2.6, 1.55 | 8.9, 1.70 |
+| Hβ | -5.7, 1.20 | 2.4, 1.29 |
+| He I 5876 | -3.2, 1.01 | 1.1, 1.11 |
+
+**Hα/Hβ broad trough.** Hα's peak is close to CMFGEN's, but a broad blue trough removes EW.
+- Hα minimum 0.891 at -1560 to -1810 km/s; Hβ minimum 0.858 at -2097 km/s.
+- EW over -5000 to -300 km/s: -5.0 Å (Hα) and -6.9 Å (Hβ).
+
+**He I 5876.** It has two absorptions:
+- a shallow broad trough, minimum 0.943 at -2150 km/s, EW about -3.3 Å;
+- a narrow P-Cygni absorption, minimum 0.50 at -146 km/s, EW -0.8 Å against a ±300-450 km/s baseline.
+
+The narrow component forms in the unshocked CSM: cells 62-75, 230-180 km/s, τ(5876) 0.7-17. Hα and Hβ have no narrow component (Hβ 0.95 at -164 km/s, EW -0.01 Å).
+
+### Where the trough forms
+
+`Tools/nltex_line_cells.py`: Sobolev τ per cell. Velocity edges are in km/s (the shell's velocity falls outward).
+
+| cell | v edges | T_e (kK) | τ Hα | τ Hβ | τ 5876 | τ_es to the outer edge |
+|---|---|---|---|---|---|---|
+| 57 | 5028-4083 | 13.8 | 180 | 27 | 13 | 7.6 |
+| 58 | 4083-3139 | 19.9 | 480 | 72 | 37 | 5.2 |
+| 59 | 3139-2097 | 25.7 | 93 | 14 | 8.4 | 3.1 |
+| 60 | 2097-700 | 50.6 | 0.73 | 0.11 | 0.006 | 2.3 |
+
+The Hβ minimum sits on the 59/60 edge, at -2097 km/s. The Hα minimum sits just inside cell 60.
+
+So the absorber is cell 59, plus the inner part of cell 60 in Hα only. The ejecta cells are in LTE (b = 1.00) and buried under τ_es > 500.
+
+### Departure coefficients
+
+`Tools/nltex_departure.py`; b is relative to the next ion's ground state.
+
+| cell | b(H n=1) | b(n=2) | b(n=3) | Hα S/B(T_e) | b(He I 2³P) | b(3³D) |
+|---|---|---|---|---|---|---|
+| 57 | 2.9 | 1.10 | 0.87 | 0.75 | 0.99 | 0.93 |
+| 58 | 6.9 | 4.3 | 1.69 | 0.30 | 4.2 | 1.9 |
+| 59 | 16.7 | 10.2 | 3.18 | 0.21 | 11.8 | 3.6 |
+| 60 | 991 | 22.8 | 5.9 | 0.11 | 49 | 5.9 |
+
+The lower levels are overpopulated relative to the upper ones. So these hot cells have S_line ≪ B(T_e): the Hα T_S is 11-12 kK, against T_e of 20-50 kK. They sit in front of the continuum at τ_es 2-3 and absorb.
+
+### What sets b3/b2: rates by channel
+
+**Method (repeatable, no transport run).**
+1. Run `Tools/cell_jtest` on the run directory: cells `59,60`, mode `fuv` with wl_max 1 (a dummy two-point `cmfj_<cell>.dat`, so that both solutions use the run's own J), then `dump <element> <state>`.
+2. Set `SL_MAXIT=1 SL_DUMPIN=t`, so the flows are those at the saved populations.
+3. To split the flows by channel, add a diagnostic to `nx_el_step` (nltexmod.f90) in the `nx_dump_st` branch. It should repeat the terms of `nx_el_matrix` for the dumped state, per partner state: gross in and out for collisional bb (n_e q), line radiative (with the β and incident J of the rates), radiative bf (Γ; n_e(α + α_st)), and collisional bf. This patch is not in the repository.
+
+Rates in cell 59 (T_e 25.7 kK, n_e 3.0e11), per H particle [1/s]; shares are of the gross in / out:
+
+| level | bf radiative | lines | collisions bb | main terms |
+|---|---|---|---|---|
+| H n=2 | 82 / 62 % | 16 / 34 % | 1 / 4 % | in: recombination 1.23e-2. Out: photoionization 9.2e-3; Lyα 1.7e-3 (Lyα absorption in only 2.7e-4, so Lyα is a net drain) |
+| H n=3 | 67 / 51 % | 17 / 26 % | 15 / 21 % | Lyβ out 4.1e-4 (3.6 %). Γ_3 = 3.6e6 /s per atom; C_32 n_e = 9.7e4 against A_32 β_32 = 1.9e5 /s |
+| He I 2³P | 41 / 32 % | 56 / 65 % | 3 / 3 % | in: recombination 9.0e-3. Out: photoionization 7.4e-3. 5876 net upward: 3.7e-3 up vs 2.7e-3 down |
+| He I 3³D | 18 / 19 % | 57 / 54 % | 25 / 26 % | |
+
+**The MC J against B(T_e) in cell 59.**
+- Balmer edge: J/B 0.070, T_rad 9.9 kK.
+- Paschen edge: J/B 0.245, T_rad 10.9 kK.
+- He I edges: 2³P at 3425 Å, 3³D at about 8200 Å, so they sample the same two ratios.
+
+If each level sits in its own photoionization balance, b_n ≈ B(T_e)/J at its edge. That gives b2 ≈ 14, b3 ≈ 4, b3/b2 ≈ 0.29 against the actual 0.31. For He I it gives b(2³P)/b(3³D) ≈ 3.5 against the actual 3.3.
+
+**Cell 60 is line-dominated instead.**
+- 80-94 % of the n=2 and n=3 budgets are line rates.
+- Lyα (β 0.028, J 0.16 S) is 64 % of n=2's outflow, and Lyβ is 25 % of n=3's.
+- But cell 60 is thin in Hβ and He I.
+
+### Alternatives ruled out
+
+- **Lyα trapping feeding n=2:** no. Lyα is a net drain of n=2.
+- **Lyβ escape (Sobolev β in a thin cell):** no. β_Lyβ/β_Lyα is 6.5 (cell 59) and 5.9 (cell 60), against the fλ ratio of 6.2. Lyβ is 3.6 % of n=3's outflow in cell 59.
+- **2-3 collisions too weak:** only partly. They are half the radiative 3→2 rate, but both are 1/20 of Γ_3.
+- **jtrap:** no. w = 1 − exp(−(τ_es v/c)²) is 7e-4 (cell 59) and 1.2e-4 (cell 60), below the 1e-3 switch, and cell_jtest (which has no jtrap) reproduces b3/b2.
+
+### Result
+
+The trough is the bound-free balance of the excited levels in hot shock cells (T_e 26-50 kK, held at those values with injected power) under a continuum of T_rad 10-11 kK. Given that T_e and J, it is physical.
+
+Its strength therefore depends on how thin and how hot cells 59-60 are. CMFGEN on the same structure (FIX_T) should behave the same unless:
+- its J at the shell is closer to B(T_e), or
+- its grid does not resolve these 6.7e12 cm cells. Smoothing T_e towards 14-20 kK would give b3/b2 of 0.4-0.8.
+
+CMFGEN's populations of that run are lost, so it cannot be checked here. Whether observed spectra show the trough is a question for the 1998S comparison.

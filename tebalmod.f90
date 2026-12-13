@@ -47,7 +47,7 @@ module tebalmod
 !-----------------------------------------------------------------------
   use nlteatommod
   use nltedismod
-  use nltexmod, only:nx_solve_cell,nx_cx_heat,nx_jline,nx_ovl_cell,nx_ovl_keep,nxo_npair,nx_dis
+  use nltexmod, only:nx_solve_cell,nx_cx_heat,nx_jline,nx_ovl_cell,nx_ovl_keep,nxo_npair,nx_dis,nx_bfscl
   use nltextrmod, only:nxt_shares,nxt_elh,nxt_elhe
   use nltentmod, only:nxn_on,nxn_fhc
   implicit none
@@ -107,11 +107,16 @@ subroutine te_pisums(ng,nug,dnug,jg,pa,pb)
   real*8,intent(out) :: pa(nxa_nlv),pb(nxa_nlv)
   integer :: lv,ig
   real*8 :: w
+  logical :: lsc
   pa = 0d0
   pb = 0d0
+  lsc = allocated(nx_bfscl)
+  if(lsc) lsc = size(nx_bfscl)==ng
   do lv=1,nxa_nlv
      do ig=1,nxa_g1(lv)
         w = jg(ig)*(nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+!-- (in_nltex_cdestmc: less the share the group's lines take)
+        if(lsc) w = w*nx_bfscl(ig)
         if(te_ntemin > 0d0 .and. hh*nug(ig) > te_ntemin) then
            pb(lv) = pb(lv) + w
         else
@@ -148,12 +153,16 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
   real*8 :: hkt,bg,sm,xs,fh,jh,nu,sh,sst,chi
   real*8 :: qa(nxa_nlv),qb(nxa_nlv),wg(nxa_nlv),wc
   real*8 :: pd(3),wo,nuc,dm,dh,dhs,dsp,ph,ps,pr
-  logical :: lgo
+  logical :: lgo,lsc
   real*8,allocatable :: cq(:,:),eup(:,:),edn(:,:),cil(:),c3l(:)
 !
   hkt = hh/(kb*temp)
   terms = 0d0
   fh = te_heatshare(nel,x)
+!-- (in_nltex_cdestmc: the share of each group's continuum absorption that
+!-- activates its lines does not heat)
+  lsc = allocated(nx_bfscl)
+  if(lsc) lsc = size(nx_bfscl)==ng
 !-- (level dissolution: the cell's occupation probabilities, nltedismod)
   pd = 0d0
   if(nxd_on) call nxd_cellx(ne,nel,x,temp,pd)
@@ -167,6 +176,7 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
      endif
      jh = jg(ig)
      if(te_ntemin > 0d0 .and. hh*nug(ig) > te_ntemin) jh = fh*jg(ig)
+     if(lsc) jh = jh*nx_bfscl(ig)
      terms(1) = terms(1) + (capem(ig)*bg - capabs(ig)*jh)*dnug(ig)
      terms(5) = terms(5) + jg(ig)*dnug(ig)*(4d0*kb*temp - &
           hh*nug(ig)*(1d0 + cc**2*jg(ig)/(2d0*hh*nug(ig)**3)))
@@ -201,6 +211,7 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
         if(hkt*(nu-nxa_lvnu0(lv)) > 40d0) exit
         jh = jg(ig)
         if(te_ntemin > 0d0 .and. hh*nug(ig) > te_ntemin) jh = fh*jg(ig)
+        if(lsc) jh = jh*nx_bfscl(ig)
         sst = sst + jh*exp(-hkt*(nu-nxa_lvnu0(lv)))* &
              (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
      enddo
@@ -218,8 +229,13 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
            if(nug(ig) + 0.5d0*dnug(ig) <= nuc) exit
            call nxd_gint(lv,ig,pd,temp,nuc,dm,dh,dhs,dsp)
            if(dm <= 0d0) cycle
-           ph = ph + jg(ig)*(dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
-           ps = ps + jg(ig)*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
+           if(lsc) then
+              ph = ph + jg(ig)*nx_bfscl(ig)*(dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
+              ps = ps + jg(ig)*nx_bfscl(ig)*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
+           else
+              ph = ph + jg(ig)*(dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
+              ps = ps + jg(ig)*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
+           endif
            pr = pr + hh*(nug(ig) - nxa_lvnu0(lv))*dsp
         enddo
      endif

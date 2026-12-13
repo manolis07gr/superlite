@@ -498,3 +498,14 @@ Doubling L moves every early-epoch band toward the data.  At +9 d E08 is within
 E06u.  So the Icn sequence reads as a declining luminosity: E08 for +4-9 d and
 E06u for +14 d, as expected for fading interaction power.  E08b (6 more
 iterations) tests whether this holds once converged.
+
+## E06f: the Icn regression record (in_nltex_tecdest)
+
+E06f has E06u's structure (radii x0.6, lum column x4, in_L_bol 1.01024e43), `in_nltex_fij = 0`,
+atoms_co2, warm from E06r.  With `in_nltex_tecdest` (now the default) it was iterated 10 more times from its c2
+state, until the T_e step was <= 0.25 % per iteration in cells 34-41; the shell is 5-11 % hotter than
+without the option.  Its FI-only spectrum (12 scattering passes) replaces E06u as the record
+`icn_E06f` (Tools/regress/README.md).  Against the data it is no closer than before: 3700-4500 Å is 1.59
+(2019hgp +9 d 2.02, 2021csp +14 d 1.80) and C II 6580 is 64 Å (observed 1.0 and 6.5).  E06u's
+C II 1.5 Å belonged to a non-converged state with an unverified FI recipe.
+
