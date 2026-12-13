@@ -745,6 +745,14 @@ with a median change of about 0.3.
     real ions (Fe XVII–XX, Mg XI–XII, Si XIII–XIV at 1e6 K) to balance them.
     A diagnostic run (`SL_TESCAN` bands at c46, c80, c90, c100) is queued to
     confirm it. No change yet.
+  - The lte_net term stays at −1.54e-11 (c90) from exX_1 to exX_3 while
+    T_e rises ×7 (1.2e6 → 8.8e6 K). Absorption that does not change with
+    T is what the core-shell suspect predicts.
+  - **Do not cite fwEX3 (flash spectrum from exX_3) as an atom-set result.**
+    Its outer CSM is at ~8.8e6 K from this runaway. Its EWs are N III 7.0,
+    He II 4.3 and Hα −10 Å (X16: 12.8 / 6.1 / 14; SN 1998S: 8.9 / 7.8 / 39).
+    The extended set is on hold until the runaway is fixed and fwEX3 is
+    rerun on a clean outer CSM.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
