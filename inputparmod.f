@@ -439,6 +439,11 @@ c-- least 4) the extrapolation of the last four, per cell (0: off)
 c-- iteration limit of each cell's statistical equilibrium (the cells at
 c-- the limit are counted, their solution kept; 300 before this input)
       integer :: in_nltex_maxit = 300
+c-- leave the core shells (Verner & Yakovlev 1995) of the top states (the
+c-- ion above the last model ion of each element) out of the opacity: they
+c-- enter as absorption only, so where the tops hold an element (hot,
+c-- dilute gas) they heat the thermal balance at every T (off: kept)
+      logical :: in_nltex_topcore = .false.
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -610,7 +615,7 @@ c-- runtime parameter namelist
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
      & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
-     & in_nltex_ng,in_nltex_maxit,
+     & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
@@ -823,6 +828,7 @@ c
       call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_ng,in_i,ii)
       call inserti(in_nltex_maxit,in_i,ii)
+      call insertl(in_nltex_topcore,in_l,il)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)

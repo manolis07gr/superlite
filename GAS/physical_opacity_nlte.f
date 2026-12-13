@@ -768,8 +768,11 @@ c-- core shells
      &      o+nxa_ion(jion)%soff+nxa_ion(jion)%nsl,i))
           cap(i,:) = cap(i,:) + help*sinn(:,jion)
          enddo
-         help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
-         cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
+c-- (in_nltex_topcore: not those of the top states)
+         if(.not.in_nltex_topcore) then
+          help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
+          cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
+         endif
         enddo !iel
        enddo !i
        deallocate(capn,emn,sinn)
