@@ -15,6 +15,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
   use inputparmod
   use nltextrmod, only:nxt_on,nxt_ntemin,nxt_kq,grd_capnbf,nxt_bfabs,nxt_kpacket,nxt_kkill,nxt_pkill,nxt_kredraw,em_kill, &
        nxt_nonthermal,nxt_emcode,nxt_emloc,em_line,em_lines,nxt_cdestmc,nxt_pmf,nxt_pmpick,nxt_activate_line,nxt_pdest,nxt_pmcap
+  use nltextrmod, only:nxt_emline
   use nxemitmod, only:nx_emitwl,nx_place,line_mu,nx_linees,nx_ilem
   implicit none
 !
@@ -581,6 +582,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
         e = e*wtb
         e0 = e0*wtb
         ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
         ptcl%icem = 0
         if(nxt_emloc(ptcl%em)) ptcl%icem = ic
 !-- (a line photon scattered by an electron in its resonance zone: new

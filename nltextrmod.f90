@@ -438,7 +438,7 @@ module nltextrmod
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
   public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
-  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
+  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc,nxt_emline
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
   public :: nxt_set_trap
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
@@ -3477,6 +3477,16 @@ pure function nxt_emcode(kind,idx) result(code)
      code = 5 + 100*nxa_el(nxa_ion(nxt_2pion(idx))%el)%z
   end select
 end function nxt_emcode
+!
+!
+pure function nxt_emline(kind,idx) result(k)
+!-- (SL_EMION diagnostics, packet%lem) the NLTE line of a line emission, 0 otherwise
+  use fluxmod, only:flx_emion
+  integer,intent(in) :: kind,idx
+  integer :: k
+  k = 0
+  if(flx_emion .and. (kind==em_line .or. kind==em_lines) .and. idx>0) k = idx
+end function nxt_emline
 !
 !
 pure subroutine nxt_kredraw(ic,state,kind,idx,wlc,wt)

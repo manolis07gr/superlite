@@ -215,6 +215,7 @@ contains
     e0 = e0*help
     call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
     ptcl%em = nxt_emcode(kind,idx)
+    ptcl%lem = nxt_emline(kind,idx)
     ptcl%icem = 0
     if(nxt_emloc(ptcl%em)) ptcl%icem = ic
     ptcl%ilem = nx_ilem(kind,idx,wlcmf)

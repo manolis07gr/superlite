@@ -28,6 +28,7 @@ c-- init
       flx_lumout = 0d0
       flx_emch = 0d0
       if(flx_emion) flx_emi = 0d0
+      if(allocated(flx_lesc)) flx_lesc = 0d0
 c
 !!c$omp do schedule(static,1) !round-robin
       do ipart=1,prt_npartmax
@@ -57,6 +58,9 @@ c-- by emission process
         if(ist>=1 .and. ist<=6 .and. ptcl%wl>=flx_eiband(1) .and.
      &    ptcl%wl<flx_eiband(flx_neib+1))
      &    flx_emi(iek,ist,iez,jb) = flx_emi(iek,ist,iez,jb) + ptcl%e
+        if(ptcl%lem>0 .and. allocated(flx_lesc) .and.
+     &    ptcl%wl>=flx_eiband(1) .and. ptcl%wl<flx_eiband(flx_neib+1))
+     &    flx_lesc(ptcl%lem,jb) = flx_lesc(ptcl%lem,jb) + ptcl%e
        endif
 c-- tallying outbound luminosity (outside the bins: separate total)
        if(ig<1 .or. ig>flx_ng) then

@@ -35,6 +35,11 @@ c-- output.emitchan_ion. Off by default (packet%em < 10000).
       real*8,parameter :: flx_eiband(flx_neib+1) = [912d-8,2000d-8,
      &  3000d-8,4000d-8,5000d-8,5500d-8,6100d-8,7000d-8,1d-4,2.5d-4]
       real*8 :: flx_emi(3:4,6,30,flx_neib) = 0d0
+c-- (SL_EMION) per NLTE line: escaped by band of flx_eiband (last
+c-- emission in the line), emitted (sources and re-emissions) and
+c-- absorbed (IMC: at the resonance and continuum diverted to the line)
+c-- in the iteration: output.emitchan_line
+      real*8,allocatable :: flx_lesc(:,:),flx_lemt(:),flx_labs(:)
 !-- sampled devation of group luminosity
       real*8,allocatable :: flx_lumdev(:,:,:) !(flx_ng,flx_nmu,flx_nom)
 !-- number of escaped particles per group

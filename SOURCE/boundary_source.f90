@@ -110,6 +110,7 @@ subroutine boundary_source
     ptcl%e = esurfpart
     ptcl%e0 = esurfpart
     ptcl%em = 1
+    ptcl%lem = 0
     ptcl%icem = 0
     ptcl%ilem = 0
     ptcl%est = 0

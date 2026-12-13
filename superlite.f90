@@ -520,6 +520,13 @@ program superlite
      if(.not.in_puretran) call ddmc_lumps
 
      if(lmpi0) write(6,*) "--> Assign source particles"
+!-- (SL_EMION) per-line emission and absorption of this iteration
+     if(flx_emion .and. in_nltex) then
+        if(.not.allocated(flx_lesc)) allocate(flx_lesc(nxa_nlin,flx_neib),flx_lemt(nxa_nlin),flx_labs(nxa_nlin))
+        flx_lesc = 0d0
+        flx_lemt = 0d0
+        flx_labs = 0d0
+     endif
      call sourcenumbers         !number of source prt_particles
 
      if(src_nnew>0) then
@@ -951,7 +958,95 @@ subroutine write_emitchan
      enddo
   enddo
   close(4)
+  if(allocated(flx_lesc)) call write_emitline
 end subroutine write_emitchan
+!
+subroutine write_emitline
+!-- (SL_EMION) output.emitchan_line: the lines that last emitted the most
+!-- escaping luminosity in a band, the lines that absorbed the most at
+!-- 2000-4000 A, and per ion the absorption and emission of its lines by band
+  use nlteatommod, only:nxa_lwl,nxa_lion
+  integer :: n,i,ib
+  integer :: jb(2,4)
+  real*8 :: tb,wlo,whi
+  real*8,allocatable :: v(:),wa(:)
+  logical,allocatable :: msk(:)
+!-- bands as flx_eiband indices: 2000-4000, 4000-5000, 5500-6100, 6100-7000
+  jb = reshape([2,3, 4,4, 6,6, 7,7],[2,4])
+  n = size(flx_lemt)
+  allocate(v(n),msk(n),wa(n))
+  wa = 1d8*nxa_lwl(:n)
+  open(4,file='output.emitchan_line',status='replace')
+  write(4,'(a)') '# (SL_EMION) per NLTE line [erg/s]: L_band escaped in the band with the line as last emitter,'// &
+       ' its share of the escaped line + bound-free L of the band, escaped in all bands (912 A - 2.5 um),'// &
+       ' emitted (sources and re-emissions, all wavelengths), absorbed (IMC: resonance and continuum diverted'// &
+       ' to the line, and the core absorption after an electron scattering; DDMC steps are not tallied);'// &
+       ' air wavelength [A]'
+  do ib=1,4
+     tb = sum(flx_emi(:,:,:,jb(1,ib):jb(2,ib)))
+     v = sum(flx_lesc(:,jb(1,ib):jb(2,ib)),dim=2)
+     write(4,'(/,a,f7.0,a,f7.0,a,1p,e10.3,a,e10.3)') '# top escaping lines in',1d8*flx_eiband(jb(1,ib)),' -', &
+          1d8*flx_eiband(jb(2,ib)+1),' A; line + bf escaped',tb,'; these lines',sum(v)
+     call toplist(v,tb,wa)
+  enddo
+!-- absorbers at 2000-4000 A
+  wlo = 2000d0; whi = 4000d0
+  where(wa>=wlo .and. wa<whi)
+     v = flx_labs
+  elsewhere
+     v = 0d0
+  endwhere
+  write(4,'(/,a,1p,e10.3,a,e10.3)') '# top absorbing lines at 2000-4000 A; absorbed in these lines',sum(v), &
+       '; in all lines',sum(flx_labs)
+  call toplist(v,sum(v),wa)
+!-- per ion, by line wavelength
+  write(4,'(/,a)') '# per ion: absorbed and emitted in its lines by line wavelength [A], and escaped (last emitter) by band'
+  write(4,'(a8,2(a12,a11,a11,a11),3a11)') '# ion','abs 2-3e3','abs 3-4e3','abs 4-5e3','abs 5.5-6.1', &
+       'emt 2-3e3','emt 3-4e3','emt 4-5e3','emt 5.5-6.1','esc 2-4e3','esc 4-5e3','esc 5.5-6.1'
+  do i=1,size(nxa_ion)
+     msk = nxa_lion(:n)==i
+     if(.not.any(msk)) cycle
+     if(sum(flx_labs,mask=msk)+sum(flx_lemt,mask=msk)<=0d0) cycle
+     write(4,'(a8,1p,11e11.3)') nxa_ion(i)%name, &
+          sum(flx_labs,mask=msk.and.wa>=2000d0.and.wa<3000d0),sum(flx_labs,mask=msk.and.wa>=3000d0.and.wa<4000d0), &
+          sum(flx_labs,mask=msk.and.wa>=4000d0.and.wa<5000d0),sum(flx_labs,mask=msk.and.wa>=5500d0.and.wa<6100d0), &
+          sum(flx_lemt,mask=msk.and.wa>=2000d0.and.wa<3000d0),sum(flx_lemt,mask=msk.and.wa>=3000d0.and.wa<4000d0), &
+          sum(flx_lemt,mask=msk.and.wa>=4000d0.and.wa<5000d0),sum(flx_lemt,mask=msk.and.wa>=5500d0.and.wa<6100d0), &
+          sum(sum(flx_lesc(:,2:3),dim=2),mask=msk),sum(flx_lesc(:,4),mask=msk),sum(flx_lesc(:,6),mask=msk)
+  enddo
+  close(4)
+  deallocate(v,msk,wa)
+end subroutine write_emitline
+!
+subroutine toplist(val,tot,wa)
+!-- (write_emitline) the ntop largest entries of val, with the line's tallies
+  use nlteatommod, only:nxa_lion,nxa_lloc
+  real*8,intent(in) :: val(:),tot,wa(:)
+  integer,parameter :: ntop = 40
+  integer :: j,k,i,m
+  logical :: msk(size(val))
+  character(24) :: lo,up
+    write(4,'(a5,a8,a10,6a11,2x,a)') '# rnk','line','wl_air','L_band','share','L_esc_all','L_emit','L_abs', &
+         'abs/emit','ion: lower - upper'
+    msk = val>0d0
+    do j=1,ntop
+       if(.not.any(msk)) exit
+       k = maxloc(val,dim=1,mask=msk)
+       msk(k) = .false.
+       i = nxa_lion(k)
+       m = nxa_lloc(k)
+       lo = '?'; up = '?'
+       if(allocated(nxa_ion(i)%lname) .and. allocated(nxa_ion(i)%ll)) then
+          if(m>=1 .and. m<=size(nxa_ion(i)%ll)) then
+             lo = nxa_ion(i)%lname(nxa_ion(i)%ll(m))
+             up = nxa_ion(i)%lname(nxa_ion(i)%lu(m))
+          endif
+       endif
+       write(4,'(i5,i8,f10.2,1p,6e11.3,2x,a)') j,k,wa(k),val(k),val(k)/max(tot,1d-300),sum(flx_lesc(k,:)), &
+            flx_lemt(k),flx_labs(k),flx_labs(k)/max(flx_lemt(k),1d-300), &
+            trim(nxa_ion(i)%name)//': '//trim(lo)//' - '//trim(up)
+    enddo
+end subroutine toplist
 
 
 subroutine atomfiles(str,n,files)
