@@ -7,11 +7,19 @@ same super-levels); the new set may add ions above an element's old top
 ion.  The states of the old ions are copied; the old top state (the ion
 above the last old one) goes to the ground state of the first added ion;
 the added ions above it and the new top start empty.  The statistical
-equilibrium of the first iteration then moves them.  The Monte Carlo
+equilibrium of the first iteration then moves them.
+With --spread the old top fraction is shared equally by the ground states
+of the added ions and the new top: a state that starts at zero stays near
+1e-300 under the geometric damping of the populations (x_old^(1-w) x_new^w,
+in_nltex_dmpsec), which moves its logarithm only by the weight w per
+iteration, so the added ions of a hot cell take tens of iterations to
+appear (exX_1: C VI-VII, N VI-VIII, O VII-IX, Ne VI-IX still below 1e-99
+after the first solve at 5e5 K, where the undamped solution had ionized
+C V to 4e-4).  The Monte Carlo
 estimators (output.nltex_jmc) belong to the old lines and are not
 carried over: the first iteration builds its tables with J = B(T_R).
 
-usage: extend_nltex_state.py <old state> <old atom dir | -> <new atom dir> <new state>
+usage: extend_nltex_state.py [--spread] <old state> <old atom dir | -> <new atom dir> <new state>
   '-': the old ions are the first ions of each element of the new set whose
   states add up to those of the state (as when the new set extends the old)
   each atom dir holds the .atom files of its set (those of in_nltex_atoms,
@@ -69,9 +77,12 @@ def read_state(p):
 
 
 def main():
-    if len(sys.argv) != 5:
+    args = sys.argv[1:]
+    spread = '--spread' in args
+    args = [a for a in args if a != '--spread']
+    if len(args) != 4:
         sys.exit(__doc__)
-    old, dold, dnew, out = sys.argv[1:]
+    old, dold, dnew, out = args
     for d in (dold, dnew):
         if d != '-' and not glob.glob(os.path.join(d, '*.atom')):
             sys.exit(f'no .atom files in {d}')
@@ -118,7 +129,15 @@ def main():
                 if add:
                     ye = np.zeros(nn)
                     ye[:ns - 1] = xe[:-1]
-                    ye[ns - 1] = xe[-1]          # old top -> ground state of the first added ion
+                    if spread:
+                        # old top shared by the grounds of the added ions and the new top
+                        g, k = [], ns - 1
+                        for a in add:
+                            g.append(k); k += a[1]
+                        g.append(nn - 1)
+                        ye[g] = xe[-1]/len(g)
+                    else:
+                        ye[ns - 1] = xe[-1]      # old top -> ground state of the first added ion
                 else:
                     ye = xe
                 y.append(ye)
