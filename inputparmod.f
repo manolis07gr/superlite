@@ -172,7 +172,7 @@ c-- the group's J (lagged f: unstable in E06f); f: they keep the whole J
 c-- continuum destruction in the thermal balance's own solves of the rates
 c-- (te_update) with each cell's group opacity, J and microturbulence; f:
 c-- they take those of the last cell of the previous solve on the rank
-      logical :: in_nltex_tecdest = .false.
+      logical :: in_nltex_tecdest = .true.
 c-- incident intensity of the Sobolev NLTE lines in the rates: the terms of
 c-- the resonance estimator weighted by the escape probability of their
 c-- direction over the mean one, beta(mu)/beta_bar, so that beta_bar J_b
