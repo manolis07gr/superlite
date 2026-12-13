@@ -166,6 +166,8 @@ module nltextrmod
 !-- diffusion limit, J = S to second order in 1/tau, with no Monte Carlo
 !-- tally of the radiation from elsewhere: Lambda* = 1)
   logical,public :: nxt_ldbone = .false.
+!-- this rank is the master rank (set in superlite; diagnostics written by one rank)
+  logical,public :: nxt_lmpi0 = .true.
   real*8,allocatable,public :: nxt_jxsum(:,:) !(ng,ncell)
 !-- (the J of the groups without the emission of the NLTE lines inside them,
 !-- which the lines themselves see: in the groups in local detailed
@@ -1662,6 +1664,7 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   endif
   if(.not.allocated(nxt_ldbd)) allocate(nxt_ldbd(3,2,ncell))
   nxt_ldbd = 0d0
+  if(nxt_ldbtau>0d0) call nxt_ldbdump(ncell,ng,vol,dr,cap)
   do i=1,ncell
      if(vol(i)<=0d0) cycle
 !-- DDMC lump: shared as the source spectrum
@@ -1729,6 +1732,88 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
      enddo
   enddo
 end subroutine nxt_ldb
+!
+!
+subroutine nxt_ldbdump(ncell,ng,vol,dr,cap)
+!-----------------------------------------------------------------------
+! Diagnostic (environment SL_LDBDUMP=t, off by default; changes nothing
+! else): rank 0 appends to output.nltex_ldbg, per call of nxt_ldb (one per
+! iteration), each cell's groups in local detailed balance (tau = kappa dr
+! >= nxt_ldbtau): per cell a line
+!   cell, groups at 504-912 A, LDB ones, 10 <= tau < nxt_ldbtau,
+!   nxt_ldbtau <= tau < 3 nxt_ldbtau, the same at 228-504 A, LDB groups of
+!   the cell, groups that changed state since the previous call
+! and then the indices of its LDB groups and their absorption opacity kappa
+! [1/cm] (read by Tools/cell_jtest, SL_LDBG).
+!-----------------------------------------------------------------------
+  integer,intent(in) :: ncell,ng
+  real*8,intent(in) :: vol(ncell),dr(ncell)
+  real*4,intent(in) :: cap(ng,ncell)
+  logical,save :: linit = .false., lon = .false.
+  integer,save :: ncall = 0
+  logical,allocatable,save :: prev(:,:)
+  character(len=8) :: arg
+  integer :: ios,i,ig,ib,nl,nf,cnt(4,2)
+  integer :: lst(ng)
+  real*8 :: tau,wl
+  logical :: lnow(ng),lfirst
+!
+  if(.not.linit) then
+     linit = .true.
+     call get_environment_variable('SL_LDBDUMP',arg,status=ios)
+     if(ios==0) lon = arg(1:1)=='t' .or. arg(1:1)=='T' .or. arg(1:1)=='1'
+     if(lon .and. nxt_lmpi0) write(6,'(1x,a)') 'NLTE LDB: per-group dump to output.nltex_ldbg (SL_LDBDUMP)'
+  endif
+  if(.not.lon .or. .not.nxt_lmpi0) return
+  if(.not.allocated(nxt_nug)) return
+  if(size(nxt_nug)/=ng) return
+  lfirst = .not.allocated(prev)
+  if(lfirst) then
+     allocate(prev(ng,ncell))
+     prev = .false.
+  endif
+  ncall = ncall + 1
+  if(ncall==1) then
+     open(4,file='output.nltex_ldbg',status='replace')
+     write(4,'(a,f8.2)') '# LDB groups (tau = kappa dr >= nxt_ldbtau) per nxt_ldb call; nxt_ldbtau =',nxt_ldbtau
+     write(4,'(a)') '# cell  n504 ldb504 t10-30 t30-90  n228 ldb228 t10-30 t30-90  nldb nflip, then the LDB group indices'
+  else
+     open(4,file='output.nltex_ldbg',status='old',position='append')
+  endif
+  write(4,'(a,i6)') '# call',ncall
+  do i=1,ncell
+     cnt = 0
+     nl = 0
+     nf = 0
+     lnow = .false.
+     if(vol(i)>0d0) then
+        do ig=1,ng
+           tau = cap(ig,i)*dr(i)
+           lnow(ig) = tau>=nxt_ldbtau
+           wl = cc/nxt_nug(ig)
+           ib = 0
+           if(wl>=504d-8 .and. wl<912d-8) ib = 1
+           if(wl>=228d-8 .and. wl<504d-8) ib = 2
+           if(ib>0) then
+              cnt(1,ib) = cnt(1,ib) + 1
+              if(lnow(ig)) cnt(2,ib) = cnt(2,ib) + 1
+              if(tau>=10d0 .and. tau<nxt_ldbtau) cnt(3,ib) = cnt(3,ib) + 1
+              if(tau>=nxt_ldbtau .and. tau<3d0*nxt_ldbtau) cnt(4,ib) = cnt(4,ib) + 1
+           endif
+           if(lnow(ig)) then
+              nl = nl + 1
+              lst(nl) = ig
+           endif
+        enddo
+     endif
+     if(.not.lfirst) nf = count(lnow .neqv. prev(:,i))
+     prev(:,i) = lnow
+     write(4,'(i6,8i7,2i7)') i,cnt(:,1),cnt(:,2),nl,nf
+     if(nl>0) write(4,'(20i6)') lst(1:nl)
+     if(nl>0) write(4,'(1p,10e12.4)') cap(lst(1:nl),i)
+  enddo
+  close(4)
+end subroutine nxt_ldbdump
 !
 !
 pure function nxt_lsldb(tau) result(ls)

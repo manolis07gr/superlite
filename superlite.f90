@@ -66,6 +66,7 @@ program superlite
   call mpi_comm_rank(MPI_COMM_WORLD,impi,ierr) !MPI
   call mpi_comm_size(MPI_COMM_WORLD,nmpi,ierr) !MPI
   lmpi0 = impi==impi0
+  nxt_lmpi0 = lmpi0
 !
 !-- initialize timing module
   call timingmod_init
