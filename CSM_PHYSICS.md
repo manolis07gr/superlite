@@ -2519,6 +2519,48 @@ on from C, with the populations re-solved).
   In the run, these cells' populations change between iterations by a median |Δln x| of 0.003
   (cell 35) and 0.05 (cell 40). The re-solve is therefore not used as a test of these cells. A τ-hysteresis of the LDB set would not change either cell, and is not adopted.
 
+- **The slow T_e mode at the inner edge of the shell (V3, a mode shared with the Icn shell).**
+  The V3 continuation (chunks W5–W10 of three iterations each, q36) does not meet its criterion:
+  the UV bands < 1 % and the total < 0.5 % per chunk. Every chunk moves the formal-integral
+  bands the same way:
+  - 1000–1500 Å: +6.9 %, +4.9, +6.2, +2.7, +5.2, +3.2 %;
+  - total: +1.9 %, +1.6, +1.2, +0.8, +0.85, +0.7 %.
+
+  It is not an oscillation. The drift sits at the Fe II/Fe III front of cells 31–33, where the
+  ultraviolet is made:
+  - Fe II fraction over W8, W9, W10: cell 32 0.497, 0.485, 0.473; cell 33 0.079, 0.073, 0.067.
+  - T_e of cell 33: +0.73 % per chunk.
+  - At the last update of each chunk, the root R of the thermal balance lies above T_old by
+    ln(R/T_old) = 0.0062, 0.0068, 0.0071, 0.0072, 0.0072 (W6–W10). Over the same chunks T and R
+    both rose by Δln = 0.029.
+  - So g = d ln R/d ln T ≈ 1 (1 − g ≲ 0.013): the root moves with T. The step sits at the cap
+    `te_damp` = 0.5 every iteration, the geometric mean of T_old and R, with no sign reversal, and
+    `te_maxfac` is never reached.
+  - The group and line J relax with weight 0.3 per iteration (`in_nltex_javg` =
+    `in_nltex_jbavg` = 0.7) and add the lag.
+  - Cells 31 and 32 converge: their gap shrinks by ~0.75 per chunk. Cells 34–42 are steady.
+
+  A scan of the balance function at the J of one iteration from W10 (`SL_TESCAN`, cells 32–34,
+  T_old × 0.74–1.35, populations re-solved at each T) finds exactly one root per cell, stable
+  (net heating below it):
+  - cell 32: 7655 K (T_old 7633);
+  - cell 33: 9727 K (T_old 9655, +0.74 %), with no sign change near 11–12 kK, where cell 34 sits;
+  - cell 34: 11730 K (T_old 11709).
+
+  This is the signature of the Icn shell (E06f with `in_nltex_cdestf` + `in_nltex_cdestmc` +
+  `in_nltex_tecdest`; §4.10 on the Icn branch). There, cells 34–43 cool by 30–45 K per
+  update with R 0.5–1 % below T and g ≈ 1. The fixed-J scan finds a unique stable root 0–0.6 %
+  below T_old and no second root down to 7.7–10.5 kK. The per-ion collisional split shows no
+  thermal instability. A step weight of 1 is stable but no faster.
+
+  In both shells, at fixed J the balance has a single nearby root. The damping only sets the speed;
+  the rate is that of the Monte Carlo J's relaxation (the J feedback). An Aitken or Ng
+  extrapolation of the T_e history is ill-posed with g ≈ 1, and `in_te_secant` (weight ≤ 2) at best
+  halves the time. The difference: the Icn shell cools toward a nearby root, while the Ibn front
+  heats and ionizes, and whether it runs away through the J feedback (a hot cell 33 that makes
+  more UV) is not settled by the fixed-J scan. That test is to hold cell 33 at cell 34's T_e
+  (`SL_TEHOLD`) for one chunk, then release it for two (pending).
+
 - **The red Fe II emission: a CMFGEN reference and the pumping field.** In the V3 run the
   5500–6100 Å band (1.25–1.34 × CMFGEN when both are normalized at 4000–5500 Å) is a forest of
   Fe II lines plus He I 5876, not continuum. The per-line diagnostic `SL_EMION` (§5) attributes
