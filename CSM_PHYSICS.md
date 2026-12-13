@@ -2519,6 +2519,60 @@ on from C, with the populations re-solved).
   In the run, these cells' populations change between iterations by a median |Δln x| of 0.003
   (cell 35) and 0.05 (cell 40). The re-solve is therefore not used as a test of these cells. A τ-hysteresis of the LDB set would not change either cell, and is not adopted.
 
+- **The red Fe II emission: a CMFGEN reference and the pumping field.** In the V3 run the
+  5500–6100 Å band (1.25–1.34 × CMFGEN when both are normalized at 4000–5500 Å) is a forest of
+  Fe II lines plus He I 5876, not continuum. The per-line diagnostic `SL_EMION` (§5) attributes
+  the escaping light as follows:
+  - He I 5876: 13 %.
+  - About 23 Fe II lines: 5535 Å b²H→z⁴F° 7 %, 5991 Å a⁴G→z⁶F° 5 %, 5568/5587 Å b⁴G→w⁴F°, and
+    others at 1–3 % each.
+  - Si II 5958/5979: 4.5 %; Na I D: 2.7 %.
+
+  The ultraviolet Fe-group lines escape at 1.5–5 % per emission, their red lines at 45–55 %:
+  trapping plus fluorescence.
+  - The Fe II atom is CMFGEN's 19apr23 data with the `f_to_s_SN_A` grouping: 827 levels in 209
+    term-wise super-levels, up to 13.7 eV of the 16.2 eV ionization energy (5s, 4d, 5p, 6s
+    included). No truncation forces the cascades through the optical lines.
+  - The published spectra of the reference model (Zenodo 8069692,
+    `pwr2e42_he4p0_CDS_3e15{,_fe2,_he1}.fl`) include CMFGEN's continuum + Fe II-only and
+    continuum + He I-only spectra (Dessart et al. 2022, Fig. 5). As fractions of its full flux
+    (not additive):
+
+    | Å | 2000–3000 | 3000–4000 | 4000–5000 | 5000–5500 | 5500–6100 | 6100–7000 | 7000–8000 |
+    |---|---|---|---|---|---|---|---|
+    | Fe II only | 1.23 | 0.88 | 0.70 | 0.80 | 0.62 | 0.77 | 0.59 |
+    | He I only | 0.80 | 0.48 | 0.26 | 0.21 | 0.47 | 0.34 | 0.47 |
+
+    CMFGEN's red is therefore Fe II- and He I-dominated too; the codes differ in the amount, not
+    in the mechanism. Caveat: the paper gives no atom table, so whether its Fe II atom had the
+    same 209 super-levels is not known.
+  - The pumping field is not the cause. CMFGEN's transfer at SuperLite's populations and T
+    (`cmfs3_clean`, one iteration at run C's state) gives J_ν against SuperLite's Monte Carlo J
+    of the same state in cells 38–46:
+
+    | Å | ratio CMFGEN / SuperLite |
+    |---|---|
+    | 2000–2500 | 0.92–1.01 |
+    | 2500–3000 | 0.95–1.02 |
+    | 3000–3500 | 0.75–0.92 |
+    | 3500–4000 | 0.96–1.01 |
+    | 4000–5500 | 0.89–0.91 |
+
+    The UV pumping field is within ~10 % of CMFGEN's (relative to the optical, SuperLite is
+    5–10 % lower at 2000–3000 Å and ~15 % higher at 3000–3500 Å). The remaining difference
+    is in the state (T_e, ionization), not in the transfer.
+  - In that state (W10) the metastable lower levels of the red lines are overpopulated, and
+    more so outward as n_e falls from 8.5e9 (cell 36) to 2.8e6 (cell 46). Their n/g relative to
+    the ground a⁶D, over Boltzmann at T_e:
+    - a⁴G: 0.93 → 5.6;
+    - b²H: 0.79 → 4.9;
+    - c²F: 0.77 → 25;
+    - d²D: 0.62 → 17.
+
+    The odd upper terms z⁶F°/z⁴F° are at 0.05–0.4 of Boltzmann. Fe II/Fe III rises from 0.03
+    to 0.48 (cell 43). Both the ionization and the excitation of Fe II in cells 38–46 set the red
+    lines. CMFGEN's populations for this model are not available to say which one differs.
+
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
 (`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
