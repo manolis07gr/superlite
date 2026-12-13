@@ -3460,6 +3460,8 @@ end function nxt_emloc
 pure function nxt_emcode(kind,idx) result(code)
 !-- emission process for the diagnostics (packet%em): 2 thermal emissivity,
 !-- 3 bound-free, 4 line, 5 two-photon, + 100 Z of the element
+!-- (+ 10000 ion stage of the line or bound-free emitter with SL_EMION)
+  use fluxmod, only:flx_emion
   integer,intent(in) :: kind,idx
   integer :: code
   code = 2
@@ -3467,8 +3469,10 @@ pure function nxt_emcode(kind,idx) result(code)
   select case(kind)
   case(em_line,em_lines)
      code = 4 + 100*nxa_el(nxa_lel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lion(idx))%stage
   case(em_bf)
      code = 3 + 100*nxa_el(nxa_lvel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lvion(idx))%stage
   case(em_2ph)
      code = 5 + 100*nxa_el(nxa_ion(nxt_2pion(idx))%el)%z
   end select

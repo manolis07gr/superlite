@@ -1054,6 +1054,7 @@ c     ---------------------------
       integer :: isnd3f(flx_ng,flx_nmu,flx_nom)
       real*8 :: snd3f(flx_ng,flx_nmu,flx_nom)
       real*8 :: help,emch(0:6,0:30,flx_nemb)
+      real*8 :: emi(3:4,6,30,flx_neib)
 c
 c-- flux dim==3
       n = flx_ng*flx_nmu*flx_nom
@@ -1075,6 +1076,11 @@ c
       emch = flx_emch
       call mpi_reduce(emch,flx_emch,size(emch),MPI_REAL8,MPI_SUM,
      &  impi0,MPI_COMM_WORLD,ierr)
+      if(flx_emion) then
+       emi = flx_emi
+       call mpi_reduce(emi,flx_emi,size(emi),MPI_REAL8,MPI_SUM,
+     &  impi0,MPI_COMM_WORLD,ierr)
+      endif
 c
       end subroutine reduce_fluxtally
 c

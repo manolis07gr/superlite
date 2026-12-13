@@ -13,7 +13,7 @@ c     ------------------------
 * and end up in this flux time step.
 ************************************************************************
       integer :: ipart
-      integer :: ig,imu,iom,ib,iek,iez
+      integer :: ig,imu,iom,ib,iek,iez,ist,jb
       real*8 :: help
       real*8 :: t0
       type(packet),pointer :: ptcl
@@ -27,6 +27,7 @@ c-- init
       flx_lumnum = 0
       flx_lumout = 0d0
       flx_emch = 0d0
+      if(flx_emion) flx_emi = 0d0
 c
 !!c$omp do schedule(static,1) !round-robin
       do ipart=1,prt_npartmax
@@ -48,8 +49,15 @@ c
 c-- by emission process
        ib = binsrch(ptcl%wl,flx_emband,flx_nemb+1,.false.)
        iek = min(max(mod(ptcl%em,100),0),6)
-       iez = min(max(ptcl%em/100,0),30)
+       iez = min(max(mod(ptcl%em/100,100),0),30)
        flx_emch(iek,iez,ib) = flx_emch(iek,iez,ib) + ptcl%e
+       if(flx_emion .and. (iek==3 .or. iek==4) .and. iez>=1) then
+        ist = ptcl%em/10000
+        jb = binsrch(ptcl%wl,flx_eiband,flx_neib+1,.false.)
+        if(ist>=1 .and. ist<=6 .and. ptcl%wl>=flx_eiband(1) .and.
+     &    ptcl%wl<flx_eiband(flx_neib+1))
+     &    flx_emi(iek,ist,iez,jb) = flx_emi(iek,ist,iez,jb) + ptcl%e
+       endif
 c-- tallying outbound luminosity (outside the bins: separate total)
        if(ig<1 .or. ig>flx_ng) then
         flx_lumout = flx_lumout+ptcl%e

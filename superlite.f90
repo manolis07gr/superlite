@@ -67,6 +67,9 @@ program superlite
   call mpi_comm_size(MPI_COMM_WORLD,nmpi,ierr) !MPI
   lmpi0 = impi==impi0
   nxt_lmpi0 = lmpi0
+!-- (diagnostics) escaped line and bound-free luminosity by ion stage
+  call get_environment_variable('SL_EMION',envv,status=i)
+  flx_emion = i==0 .and. (envv(1:1)=='t' .or. envv(1:1)=='T' .or. envv(1:1)=='1')
 !
 !-- initialize timing module
   call timingmod_init
@@ -919,7 +922,7 @@ end subroutine shock_emnbf
 !
 subroutine write_emitchan
 !-- escaped luminosity by last emission process and element, per band
-  integer :: k,z,b
+  integer :: k,z,b,s
   character(12),parameter :: kn(0:6) = [character(12) :: 'unknown','inner_bound', &
        'thermal','bound-free','line','two-photon','shock']
   open(4,file='output.emitchan',status='replace')
@@ -930,6 +933,21 @@ subroutine write_emitchan
      do z=0,30
         if(sum(flx_emch(k,z,:))<=0d0) cycle
         write(4,'(a12,i4,1p,11e11.3)') kn(k),z,(flx_emch(k,z,b),b=1,flx_nemb),sum(flx_emch(k,z,:))
+     enddo
+  enddo
+  close(4)
+  if(.not.flx_emion) return
+  open(4,file='output.emitchan_ion',status='replace')
+  write(4,'(a)') '# escaped luminosity [erg/s] by last emission (line, bound-free), element Z and ion stage'// &
+       ' (1 = neutral; bound-free: the recombining ion''s lower level), per band [A] (SL_EMION)'
+  write(4,'(a12,2a4,10a11)') '# process','Z','ion','912-2e3','2e3-3e3','3e3-4e3','4e3-5e3','5e3-5.5e3', &
+       '5.5e3-6.1e3','6.1e3-7e3','7e3-1e4','1e4-2.5e4','total'
+  do k=3,4
+     do z=1,30
+        do s=1,6
+           if(sum(flx_emi(k,s,z,:))<=0d0) cycle
+           write(4,'(a12,2i4,1p,10e11.3)') kn(k),z,s,(flx_emi(k,s,z,b),b=1,flx_neib),sum(flx_emi(k,s,z,:))
+        enddo
      enddo
   enddo
   close(4)

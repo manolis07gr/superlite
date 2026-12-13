@@ -27,6 +27,14 @@ c-- element Z 0-30) and wavelength band (flx_emband edges [cm])
       real*8,parameter :: flx_emband(flx_nemb+1) = [0d0,912d-8,1500d-8,
      &  2000d-8,3000d-8,5000d-8,7000d-8,1d-4,2.5d-4,1d-3,1d99]
       real*8 :: flx_emch(0:6,0:30,flx_nemb) = 0d0
+c-- (SL_EMION=t) the same for line and bound-free emission by ion stage
+c-- (1 = neutral; packet%em + 10000 stage) and the bands flx_eiband [cm]:
+c-- output.emitchan_ion. Off by default (packet%em < 10000).
+      logical :: flx_emion = .false.
+      integer,parameter :: flx_neib = 9
+      real*8,parameter :: flx_eiband(flx_neib+1) = [912d-8,2000d-8,
+     &  3000d-8,4000d-8,5000d-8,5500d-8,6100d-8,7000d-8,1d-4,2.5d-4]
+      real*8 :: flx_emi(3:4,6,30,flx_neib) = 0d0
 !-- sampled devation of group luminosity
       real*8,allocatable :: flx_lumdev(:,:,:) !(flx_ng,flx_nmu,flx_nom)
 !-- number of escaped particles per group
