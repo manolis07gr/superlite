@@ -61,7 +61,7 @@ module formalmod
 contains
 !
 !
-subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi0,jgavg,dop,nes,nesdv,jgout,jbout,nestol)
+subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi0,jgavg,dop,nes,nesdv,jgout,jbout,nestol,rpc)
   use gridmod, only:grd_cap,grd_sig,grd_capemit
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
@@ -87,6 +87,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
 !-- continuum and the other lines that its resonance zone receives; -1
 !-- outside the grid)
   real*8,intent(out),optional :: jbout(:,:) !(nlin,ncell)
+  integer,intent(in),optional :: rpc       !rays per cell outside the core: 2 (default) or 1 (at the cell centre)
   integer :: nnu,i,j,ic,ig,ng,np,k,jg,nt,nesp,nj,mx,ipass,jj,k1,k2,nend
   real*8 :: dln,t,x,bnu,se,sig2,wsum,lnu0,dl,lt0,dlt,lext,lj0,wdep,dmax,lprev,nga,dlj,estol
   real*8,allocatable :: wl(:),lnu(:),chi(:,:),eta(:,:),p(:),wp(:),lng(:),etes(:,:),jgx(:,:)
@@ -241,15 +242,22 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
         write(6,'(1x,a,es11.4,a)') 'formal integral: electron scattering of trapped line photons',x,' erg/s'
      endif
   endif
-!-- impact parameters: core rays uniform in p^2, then two per cell
-  np = npc + 2*ncell
+!-- impact parameters: core rays uniform in p^2, then two per cell (rpc =
+!-- 1: one, at the cell centre)
+  k = 2
+  if(present(rpc)) k = rpc
+  np = npc + k*ncell
   allocate(p(np),wp(np))
   do j=1,npc
      p(j) = xarr(1)*sqrt((j-0.5d0)/npc)
   enddo
   do ic=1,ncell
-     p(npc+2*ic-1) = xarr(ic) + 0.25d0*(xarr(ic+1)-xarr(ic))
-     p(npc+2*ic) = xarr(ic) + 0.75d0*(xarr(ic+1)-xarr(ic))
+     if(k == 1) then
+        p(npc+ic) = xarr(ic) + 0.5d0*(xarr(ic+1)-xarr(ic))
+     else
+        p(npc+2*ic-1) = xarr(ic) + 0.25d0*(xarr(ic+1)-xarr(ic))
+        p(npc+2*ic) = xarr(ic) + 0.75d0*(xarr(ic+1)-xarr(ic))
+     endif
   enddo
 !-- trapezoid weights of int I p dp (I -> 0 at the outer edge)
   wp = 0d0

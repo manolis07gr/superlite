@@ -297,6 +297,12 @@ module nltexmod
 !-- (the J of the groups without the lines' own emission, which the lines
 !-- see, set by the caller per cell; not allocated: jg)
   real*8,allocatable,public :: nx_jcg(:)     !(ng)
+!-- (in_nltex_cdestf) the line-overlap factor of P per group, set by the
+!-- caller per cell (not allocated: 1)
+  real*8,allocatable,public :: nx_pcsg(:)    !(ng)
+!-- (in_nltex_cdestmc) the share of each group's continuum absorption left to
+!-- the bound-free photoionization (not allocated: 1)
+  real*8,allocatable,public :: nx_bfscl(:)   !(ng)
   logical :: nx_pc_use = .false.
   real*8,allocatable :: nx_pkc(:),nx_pjc(:)  !(nlin)
 !-- y(tau) = tau G(tau) of nx_ytrap at log10(tau) = -2, -1.75, ..., 10
@@ -1317,16 +1323,28 @@ subroutine nx_el_rates(iel,temp,trad,ng,nug,dnug,jg,r,xo,nelo,neo)
         r%arl(kl) = nxa_alpha(lv,temp)
 !-- photoionization and stimulated recombination (group integrals)
         sm = 0d0
+        sst = 0d0
+        if(allocated(nx_bfscl)) then
+!-- (in_nltex_cdestmc: less the share the group's lines take)
+           do ig=1,nxa_g1(lv)
+              sm = sm + jg(ig)*nx_bfscl(ig)*nxa_sgh(nxa_sgo(lv)+ig)
+           enddo
+           do ig=nxa_g1(lv),1,-1
+              nu = max(nug(ig),nxa_lvnu0(lv))
+              if(hkt*(nu-nxa_lvnu0(lv)) > 40d0) exit
+              sst = sst + jg(ig)*nx_bfscl(ig)*nxa_sgh(nxa_sgo(lv)+ig)*exp(-hkt*(nu-nxa_lvnu0(lv)))
+           enddo
+        else
         do ig=1,nxa_g1(lv)
            sm = sm + jg(ig)*nxa_sgh(nxa_sgo(lv)+ig)
         enddo
 !-- stimulated recombination: from the edge up to h(nu-nu0) = 40 kT
-        sst = 0d0
         do ig=nxa_g1(lv),1,-1
            nu = max(nug(ig),nxa_lvnu0(lv))
            if(hkt*(nu-nxa_lvnu0(lv)) > 40d0) exit
            sst = sst + jg(ig)*nxa_sgh(nxa_sgo(lv)+ig)*exp(-hkt*(nu-nxa_lvnu0(lv)))
         enddo
+        endif
 !-- threshold below the group grid: J extrapolated with the shape of B(trad)
         if(nxa_lvnu0(lv) < numin .and. jred > 0d0) then
            do isub=1,nsub
@@ -1350,8 +1368,13 @@ subroutine nx_el_rates(iel,temp,trad,ng,nug,dnug,jg,r,xo,nelo,neo)
               do ig=nxd_ga(lv),min(nxd_gb(lv),ng)
                  if(nug(ig) + 0.5d0*dnug(ig) <= nuc) exit
                  call nxd_gint(lv,ig,nx_dis,temp,nuc,dm,dh,dhs,dsp)
-                 sm = sm + jg(ig)*dh
-                 sst = sst + jg(ig)*dhs
+                 if(allocated(nx_bfscl)) then
+                    sm = sm + jg(ig)*nx_bfscl(ig)*dh
+                    sst = sst + jg(ig)*nx_bfscl(ig)*dhs
+                 else
+                    sm = sm + jg(ig)*dh
+                    sst = sst + jg(ig)*dhs
+                 endif
                  sdis = sdis + dsp
               enddo
            endif
@@ -1728,6 +1751,7 @@ subroutine nx_el_step(iel,nel,ne,qb,qv,btab,jl,r,nti,ntx,it,x,beta,d,ierr, &
      if(nx_pc_use .and. kq > 0d0) then
         if(nx_pkc(kg) > 0d0) then
            pc = (1d0 - min(beta(k),1d0))*nx_pcont(nx_pkc(kg)/kq)
+           if(allocated(nx_pcsg)) pc = pc*nx_pcsg(nxa_lgn(kg))
            beta(k) = beta(k) + pc
            bjl = bjl + pc*nx_pjc(kg)
         endif

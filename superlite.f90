@@ -256,6 +256,19 @@ program superlite
           'NLTE elements: only the lines of the model atoms (in_nltex_bbext = f)'
      nx_pc_on = in_nltex_cdest
      if(lmpi0) write(6,'(1x,a,l2)') 'NLTE lines: continuum destruction of the trapped photons (in_nltex_cdest):',nx_pc_on
+     nxt_cdestf = nx_pc_on .and. in_nltex_cdestf
+     if(lmpi0 .and. nxt_cdestf) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
+     nxt_cdestmc = nxt_cdestf .and. in_nltex_cdestmc
+     nxt_cdestse = in_nltex_cdestse
+     if(lmpi0 .and. in_nltex_tecdest) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction of each cell in the thermal balance (in_nltex_tecdest)'
+     if(lmpi0 .and. nxt_cdestmc .and. .not.nxt_cdestse) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump without the 1 - f of the rates and heating (in_nltex_cdestse = f)'
+     if(lmpi0 .and. nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump delivered by the Monte Carlo (in_nltex_cdestmc)'
+     if(lmpi0 .and. in_nltex_cdestmc .and. .not.nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: in_nltex_cdestmc needs in_nltex_cdest and in_nltex_cdestf: off'
      nxt_jbbeta = in_nltex_jbbeta
      nxt_dmpsec = in_nltex_dmpsec
      nxt_accm = max(in_nltex_acc,0)
@@ -455,6 +468,11 @@ program superlite
 !-- NLTE elements: Sobolev strengths, macro-atom and k-packet tables
      if(in_nltex) call nxt_tables(grd_ncell,grd_tempinv,grd_radtemp, &
           grd_capemitgrey,grd_xarr,grd_vxarr)
+     if(in_nltex .and. nxt_cdestmc .and. lmpi0) write(6,'(1x,a,i8,a,es10.3,a,i10,a,i8)') &
+          'NLTE lines: continuum-destruction pump: groups clipped at f = 1',nint(nxt_pmstat(1)), &
+          ', largest clipped f',nxt_pmstat(2),', listed lines',nint(nxt_pmstat(3)), &
+          ', packets at the per-packet diversion cap (last transport, rank 0)',nint(nxt_pmcapn)
+     nxt_pmcapn = 0d0
      if(in_nltex .and. nxt_dopmc>0d0 .and. lmpi0) then
         if(allocated(nxt_slow)) write(6,'(1x,a,i5,a,i5,a)') 'NLTE lines: static Doppler profiles in', &
              count(nxt_slow),' of',grd_ncell,' cells'
@@ -532,7 +550,7 @@ program superlite
         call nxt_jfill_cells(grd_ncell,grp_ng)
         call nxt_tally_finish(grd_ncell,grd_vol)
 !-- (experimental) the J of a starved band from the formal solution
-        if(in_nltex_fij>0) call fij_update
+        if(in_nltex_fij>0 .or. in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_update
 !-- (diagnostics, SL_JSCALE=wl1,wl2,f: the group J of the rates and of the
 !-- thermal balance between wl1 and wl2 [A] times f; a sensitivity test of
 !-- the populations to a band of the radiation field, not physics)
@@ -828,11 +846,23 @@ subroutine fij_update
 !-- Carlo J): deterministic where the Monte Carlo has few or no packets (the
 !-- X-rays and the He II continuum of a thin wind), as CMFGEN's J.  The
 !-- groups in local detailed balance keep theirs (Lambda* S + J_ext).
+!-- (in_nltex_fij2) the same in a second band
+  if(in_nltex_fij>0) call fij_band(in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,in_nltex_fijnes,2, &
+       'in_nltex_fij)')
+  if(in_nltex_fij2wl2>in_nltex_fij2wl1) call fij_band(in_nltex_fij2wl1,in_nltex_fij2wl2,in_nltex_fij2dv, &
+       in_nltex_fij2nes,in_nltex_fij2rpc,'in_nltex_fij2)')
+end subroutine fij_update
+!
+subroutine fij_band(wa,wb,dv,nes,rpc,lab)
+!-- one band of fij_update: wa, wb [A], grid dv [km/s]
+  real*8,intent(in) :: wa,wb,dv
+  integer,intent(in) :: nes,rpc
+  character(*),intent(in) :: lab
   integer :: l,ig,n,k,nb
   real*8,allocatable :: jf(:,:),jbf(:,:)
   allocate(jf(grp_ng,grd_ncell),jbf(nxa_nlin,grd_ncell))
-  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,in_nltex_fijwl1*1d-8,in_nltex_fijwl2*1d-8, &
-       in_nltex_fijdv,in_fi_npc,impi,nmpi,lmpi0,dop=in_fi_doppler,nes=in_nltex_fijnes,jgout=jf,jbout=jbf)
+  call fi_spectrum(grd_ncell,grd_xarr,grd_vxarr,grd_tempinv,wa*1d-8,wb*1d-8, &
+       dv,in_fi_npc,impi,nmpi,lmpi0,dop=in_fi_doppler,nes=nes,jgout=jf,jbout=jbf,rpc=rpc)
 !-- (the intensity incident on the lines in the band: the Monte Carlo
 !-- resonance estimator is starved there as the group J is, and its
 !-- fallback, the group J without the lines' own photons, left He II Lya
@@ -858,10 +888,10 @@ subroutine fij_update
      enddo
   enddo
   if(lmpi0) write(6,'(1x,a,i8,a,f7.1,a,f8.1,a)') 'NLTE J of',n,' groups x cells from the formal solution (', &
-       in_nltex_fijwl1,' -',in_nltex_fijwl2,' A, in_nltex_fij)'
+       wa,' -',wb,' A, '//lab
   if(lmpi0) write(6,'(1x,a,i9,a)') 'NLTE incident intensity of',nb,' lines x cells from the formal solution'
   deallocate(jf,jbf)
-end subroutine fij_update
+end subroutine fij_band
 !
 subroutine shock_emnbf
 !-- add the emission of the shock cells to grd_emnbf as xray_emnbf: their

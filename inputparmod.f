@@ -157,6 +157,23 @@ c-- takes a photon before the line takes it back with the probability
 c-- P(kappa_c sqrt(pi) v_D/K), in the rates, the macro-atom and the source
 c-- function of the groups in local detailed balance (nltexmod nx_pcont)
       logical :: in_nltex_cdest = .true.
+c-- (in_nltex_cdest) the line-overlap correction of the continuum
+c-- destruction: in a group whose lines' pump sum n_l B_lu (1 - stim) P J_c
+c-- h nu exceeds the continuum's absorption 4 pi kappa_c J_c dnu of the group
+c-- (a forest whose line cores tile it), every P of the group is scaled by
+c-- that ratio, in the escape and in the pump (nxt_tables, nx_el_step)
+      logical :: in_nltex_cdestf = .false.
+c-- (in_nltex_cdestf) the pump P J_c of the continuum destruction delivered
+c-- by the Monte Carlo: a continuum absorption in a group activates one of
+c-- its lines with the share f of the lines' pump in the group's absorption
+      logical :: in_nltex_cdestmc = .false.
+c-- (in_nltex_cdestmc) t: the bound-free rates and the heating take 1 - f of
+c-- the group's J (lagged f: unstable in E06f); f: they keep the whole J
+      logical :: in_nltex_cdestse = .false.
+c-- continuum destruction in the thermal balance's own solves of the rates
+c-- (te_update) with each cell's group opacity, J and microturbulence; f:
+c-- they take those of the last cell of the previous solve on the rank
+      logical :: in_nltex_tecdest = .true.
 c-- incident intensity of the Sobolev NLTE lines in the rates: the terms of
 c-- the resonance estimator weighted by the escape probability of their
 c-- direction over the mean one, beta(mu)/beta_bar, so that beta_bar J_b
@@ -393,6 +410,17 @@ c-- (in_xray_table), where the Monte Carlo has almost no X-ray packets
       real*8 :: in_nltex_fijwl1 = 5d0, in_nltex_fijwl2 = 912d0
       real*8 :: in_nltex_fijdv = 300d0
       integer :: in_nltex_fijnes = 3
+c-- a second band of in_nltex_fij, on when in_nltex_fij2wl2 >
+c-- in_nltex_fij2wl1 [A] (independent of in_nltex_fij): the same J of the
+c-- groups and of the lines, with in_nltex_fij2nes passes on a grid of
+c-- in_nltex_fij2dv [km/s] and in_nltex_fij2rpc rays per cell (2, or 1
+c-- at the cell centres).  The intensity incident on a line is the J of
+c-- the formal solution sampled on that grid, a forest J where lines
+c-- overlap (the near UV of a dense Fe II/Mg II shell, whose populations
+c-- with the Monte Carlo J leave the formal solution 15 % short)
+      real*8 :: in_nltex_fij2wl1 = 0d0, in_nltex_fij2wl2 = 0d0
+      real*8 :: in_nltex_fij2dv = 60d0
+      integer :: in_nltex_fij2nes = 3, in_nltex_fij2rpc = 2
 c-- convergence test of the NLTE iteration: the run ends (formal integral
 c-- and outputs of the last iteration as usual) when the median over the
 c-- cells of the largest relative change of a state above 1e-4 between a
@@ -556,7 +584,9 @@ c-- runtime parameter namelist
      & in_nlteh_tau0,in_nltex_atoms,in_nltex_dir,in_nltex_chgexch,
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
-     & in_nltex_bbext,in_nltex_cdest,in_nltex_jbbeta,in_nltex_jbwin,
+     & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
+     & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
+     & in_nltex_jbwin,
      & in_nltex_dmpsec,in_nltex_acc,in_nltex_javg,in_nltex_taumin,
      & in_nltex_jbavg,
      & in_nltex_jfill,
@@ -577,7 +607,9 @@ c-- runtime parameter namelist
      & in_lumg_outer,
      & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
-     & in_nltex_fijnes,in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
+     & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
+     & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
+     & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,in_nltex_maxit,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
@@ -727,6 +759,10 @@ c
       call insertl(in_nltex_hold,in_l,il)
       call insertl(in_nltex_bbext,in_l,il)
       call insertl(in_nltex_cdest,in_l,il)
+      call insertl(in_nltex_cdestf,in_l,il)
+      call insertl(in_nltex_cdestmc,in_l,il)
+      call insertl(in_nltex_cdestse,in_l,il)
+      call insertl(in_nltex_tecdest,in_l,il)
       call insertl(in_nltex_jbbeta,in_l,il)
       call insertl(in_nltex_dmpsec,in_l,il)
       call inserti(in_nltex_acc,in_i,ii)
@@ -778,6 +814,11 @@ c
       call insertr(in_nltex_fijwl2,in_r,ir)
       call insertr(in_nltex_fijdv,in_r,ir)
       call inserti(in_nltex_fijnes,in_i,ii)
+      call insertr(in_nltex_fij2wl1,in_r,ir)
+      call insertr(in_nltex_fij2wl2,in_r,ir)
+      call insertr(in_nltex_fij2dv,in_r,ir)
+      call inserti(in_nltex_fij2nes,in_i,ii)
+      call inserti(in_nltex_fij2rpc,in_i,ii)
       call insertr(in_nltex_tol,in_r,ir)
       call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_ng,in_i,ii)
@@ -1025,6 +1066,10 @@ c
       if(in_nltex_fij>0.and.(in_nltex_fijnes<1.or.
      &  in_nltex_fijwl1>=in_nltex_fijwl2.or.in_nltex_fijdv<=0d0))
      &  stop 'in_nltex_fij: fijnes>=1, fijwl1<fijwl2, fijdv>0'
+      if(in_nltex_fij2wl2>in_nltex_fij2wl1.and.(in_nltex_fij2nes<1.or.
+     &  in_nltex_fij2dv<=0d0.or.in_nltex_fij2wl1<=0d0.or.
+     &  in_nltex_fij2rpc<1.or.in_nltex_fij2rpc>2))
+     &  stop 'in_nltex_fij2: nes>=1, dv>0, wl1>0, rpc 1 or 2'
       if(in_nltex_ldb<0d0) then
        in_nltex_ldb = 0d0
        if(.not.in_puretran.and.in_trn_tauddmc<=30d0) in_nltex_ldb = 30d0

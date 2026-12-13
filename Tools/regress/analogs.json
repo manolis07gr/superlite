@@ -1,79 +1,113 @@
 {
- "icn_D22U12S": {
-  "L_3500_10000": 1.726e+42,
+ "ibn_V3": {
+  "L_3500_10000": 1.5367e+42,
   "bands": {
-   "3700-4500": 1.4307,
-   "4500-5300": 1.3178,
-   "6200-7000": 0.796,
-   "7000-8000": 0.6454,
-   "8000-9000": 0.5167
+   "3700-4500": 1.7747,
+   "4500-5300": 1.4948,
+   "6200-7000": 0.6731,
+   "7000-8000": 0.5582,
+   "8000-9000": 0.3858
   },
   "lines": {
-   "CII6580": {
-    "ew": -9.37,
-    "peak": 0.975
+   "CaII8500": {
+    "ew": 42.01,
+    "peak": 1.306
    },
-   "CIII4650": {
-    "ew": 41.76,
-    "peak": 1.565
+   "HeI5876": {
+    "ew": 104.95,
+    "peak": 3.431
    },
-   "CIII5696": {
-    "ew": -19.78,
-    "peak": 0.927
+   "HeI6678": {
+    "ew": 54.32,
+    "peak": 2.108
    },
-   "CIV5801": {
-    "ew": -8.99,
-    "peak": 1.038
+   "HeI7065": {
+    "ew": 124.49,
+    "peak": 3.538
    },
-   "OI7774": {
-    "ew": 12.45,
-    "peak": 1.338
-   },
-   "OI8446": {
-    "ew": 36.95,
-    "peak": 1.422
+   "HeII4686": {
+    "ew": 19.11,
+    "peak": 1.466
    }
   },
-  "lineset": "icn",
-  "note": "D22U12S reference on atoms_co2: fi-only (StratA) from /home/user/runs/u12s2/output.nltex_state (10 it. on atoms_co2); Runs/iin_day20/D22U12S/README.md"
+  "lineset": "ibn",
+  "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi V3: F4Tb2 + 11 its with in_nltex_fij2 1500-4000 A at 60 km/s, 2 passes, 1 ray/cell (fij 5-912 A kept), FI L/injected 0.941. Replaces ibn_F4Tb2 (FI L/injected 0.815): L +16.5%, 4500-5300 -7.6%, 7000-8000 -6.6% (normalized at 5300-5900, which rose 18%), Ca II 8500 EW 81->42 A, He II 4686 EW 15.3->19.1 A"
  },
- "icn_E06u": {
-  "L_3500_10000": 6.1316e+42,
+ "icn_D22U12S": {
+  "L_3500_10000": 1.72e+42,
   "bands": {
-   "3700-4500": 1.989,
-   "4500-5300": 1.4372,
-   "6200-7000": 0.7887,
-   "7000-8000": 0.5914,
-   "8000-9000": 0.4662
+   "3700-4500": 1.4292,
+   "4500-5300": 1.3157,
+   "6200-7000": 0.7949,
+   "7000-8000": 0.6421,
+   "8000-9000": 0.5164
   },
   "lines": {
    "CII6580": {
-    "ew": 1.54,
-    "peak": 1.08
+    "ew": -9.52,
+    "peak": 0.976
    },
    "CIII4650": {
-    "ew": 0.45,
-    "peak": 1.075
+    "ew": 41.21,
+    "peak": 1.557
    },
    "CIII5696": {
-    "ew": -13.79,
-    "peak": 1.0
+    "ew": -20.36,
+    "peak": 0.922
    },
    "CIV5801": {
-    "ew": -0.06,
-    "peak": 1.069
+    "ew": -8.73,
+    "peak": 1.042
    },
    "OI7774": {
-    "ew": 11.26,
-    "peak": 1.189
+    "ew": 11.9,
+    "peak": 1.329
    },
    "OI8446": {
-    "ew": -1.25,
-    "peak": 1.046
+    "ew": 37.26,
+    "peak": 1.42
    }
   },
   "lineset": "icn",
-  "note": "Icn +9/+14 d analog (2019hgp/2021csp); D22U12N E06u, mpi8"
+  "note": "D22U12S reference on atoms_co2, in_nltex_tecdest on: u12s2 (10 it. on atoms_co2) + 4 it. with tecdest (tp_u12s2_on), fi-only nes 12/nesdv 60; T_e within 0.7 % of tecdest off in cells 25-45; Runs/iin_day20/D22U12S/README.md"
+ },
+ "icn_E06f": {
+  "L_3500_10000": 6.4246e+42,
+  "bands": {
+   "3700-4500": 1.5935,
+   "4500-5300": 1.3208,
+   "6200-7000": 0.6261,
+   "7000-8000": 0.4755,
+   "8000-9000": 0.2788
+  },
+  "lines": {
+   "CII6580": {
+    "ew": 63.73,
+    "peak": 1.758
+   },
+   "CIII4650": {
+    "ew": 14.73,
+    "peak": 1.394
+   },
+   "CIII5696": {
+    "ew": 16.7,
+    "peak": 1.325
+   },
+   "CIV5801": {
+    "ew": -12.09,
+    "peak": 1.03
+   },
+   "OI7774": {
+    "ew": -3.0,
+    "peak": 1.054
+   },
+   "OI8446": {
+    "ew": 27.04,
+    "peak": 1.43
+   }
+  },
+  "lineset": "icn",
+  "note": "Icn +9/+14 d analog (2019hgp/2021csp); E06f re-converged on atoms_co2 with in_nltex_tecdest: E06f state_c2 + 4 + 6 it. (tp_e06f_on, tp_e06f_on2), step criterion met (max 0.25 %/it in cells 34-41); monotonic tail est. +1.4 % in cells 37-39; fi-only nes 12/nesdv 60, 10 km/s, 1000-25000 A. Replaces icn_E06u"
  },
  "iin_D16A02D": {
   "L_3500_10000": 6.1597e+42,
