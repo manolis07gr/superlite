@@ -156,6 +156,23 @@ c-- takes a photon before the line takes it back with the probability
 c-- P(kappa_c sqrt(pi) v_D/K), in the rates, the macro-atom and the source
 c-- function of the groups in local detailed balance (nltexmod nx_pcont)
       logical :: in_nltex_cdest = .true.
+c-- (in_nltex_cdest) the line-overlap correction of the continuum
+c-- destruction: in a group whose lines' pump sum n_l B_lu (1 - stim) P J_c
+c-- h nu exceeds the continuum's absorption 4 pi kappa_c J_c dnu of the group
+c-- (a forest whose line cores tile it), every P of the group is scaled by
+c-- that ratio, in the escape and in the pump (nxt_tables, nx_el_step)
+      logical :: in_nltex_cdestf = .false.
+c-- (in_nltex_cdestf) the pump P J_c of the continuum destruction delivered
+c-- by the Monte Carlo: a continuum absorption in a group activates one of
+c-- its lines with the share f of the lines' pump in the group's absorption
+      logical :: in_nltex_cdestmc = .false.
+c-- (in_nltex_cdestmc) t: the bound-free rates and the heating take 1 - f of
+c-- the group's J (lagged f: unstable in E06f); f: they keep the whole J
+      logical :: in_nltex_cdestse = .false.
+c-- continuum destruction in the thermal balance's own solves of the rates
+c-- (te_update) with each cell's group opacity, J and microturbulence; f:
+c-- they take those of the last cell of the previous solve on the rank
+      logical :: in_nltex_tecdest = .true.
 c-- incident intensity of the Sobolev NLTE lines in the rates: the terms of
 c-- the resonance estimator weighted by the escape probability of their
 c-- direction over the mean one, beta(mu)/beta_bar, so that beta_bar J_b
@@ -360,6 +377,10 @@ c-- injects (their injection / emissivity), continuum and lines, so that
 c-- the spectrum carries the energy of the Monte Carlo; f: their full
 c-- thermal emissivity at the fixed T)
       logical :: in_fi_hotscale = .false.
+c-- (lumg) allow in_L_bol to exceed the lum column's outer value by more
+c-- than 1 %: the excess is injected in the outermost cell.  Off, that is
+c-- a fatal input error (in_L_bol changed without rescaling the column).
+      logical :: in_lumg_outer = .false.
 c-- (with in_lumg_tkill: every other cell that is not thermalized emits in
 c-- the formal integral at most the power of its thermal pool in the Monte
 c-- Carlo, injection plus thermal absorption, continuum and lines)
@@ -557,7 +578,9 @@ c-- runtime parameter namelist
      & in_nlteh_tau0,in_nltex_atoms,in_nltex_dir,in_nltex_chgexch,
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
-     & in_nltex_bbext,in_nltex_cdest,in_nltex_jbbeta,in_nltex_jbwin,
+     & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
+     & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
+     & in_nltex_jbwin,
      & in_nltex_dmpsec,in_nltex_acc,in_nltex_javg,in_nltex_taumin,
      & in_nltex_jbavg,
      & in_nltex_jfill,
@@ -576,6 +599,7 @@ c-- runtime parameter namelist
      & in_fi,in_fi_wl1,in_fi_wl2,in_fi_dv,in_fi_npc,in_fi_navg,
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
      & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
+     & in_lumg_outer,
      & in_fi_mask,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
@@ -730,6 +754,10 @@ c
       call insertl(in_nltex_hold,in_l,il)
       call insertl(in_nltex_bbext,in_l,il)
       call insertl(in_nltex_cdest,in_l,il)
+      call insertl(in_nltex_cdestf,in_l,il)
+      call insertl(in_nltex_cdestmc,in_l,il)
+      call insertl(in_nltex_cdestse,in_l,il)
+      call insertl(in_nltex_tecdest,in_l,il)
       call insertl(in_nltex_jbbeta,in_l,il)
       call insertl(in_nltex_dmpsec,in_l,il)
       call inserti(in_nltex_acc,in_i,ii)
@@ -772,6 +800,7 @@ c
       call insertr(in_fi_nesdv,in_r,ir)
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
+      call insertl(in_lumg_outer,in_l,il)
       call insertl(in_fi_escale,in_l,il)
       call insertr(in_fi_lcut,in_r,ir)
       call insertl(in_fi_lgrid,in_l,il)

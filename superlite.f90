@@ -256,6 +256,19 @@ program superlite
           'NLTE elements: only the lines of the model atoms (in_nltex_bbext = f)'
      nx_pc_on = in_nltex_cdest
      if(lmpi0) write(6,'(1x,a,l2)') 'NLTE lines: continuum destruction of the trapped photons (in_nltex_cdest):',nx_pc_on
+     nxt_cdestf = nx_pc_on .and. in_nltex_cdestf
+     if(lmpi0 .and. nxt_cdestf) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction with the line-overlap correction (in_nltex_cdestf)'
+     nxt_cdestmc = nxt_cdestf .and. in_nltex_cdestmc
+     nxt_cdestse = in_nltex_cdestse
+     if(lmpi0 .and. in_nltex_tecdest) write(6,'(1x,a)') &
+          'NLTE lines: continuum destruction of each cell in the thermal balance (in_nltex_tecdest)'
+     if(lmpi0 .and. nxt_cdestmc .and. .not.nxt_cdestse) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump without the 1 - f of the rates and heating (in_nltex_cdestse = f)'
+     if(lmpi0 .and. nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: continuum-destruction pump delivered by the Monte Carlo (in_nltex_cdestmc)'
+     if(lmpi0 .and. in_nltex_cdestmc .and. .not.nxt_cdestmc) write(6,'(1x,a)') &
+          'NLTE lines: in_nltex_cdestmc needs in_nltex_cdest and in_nltex_cdestf: off'
      nxt_jbbeta = in_nltex_jbbeta
      nxt_dmpsec = in_nltex_dmpsec
      nxt_accm = max(in_nltex_acc,0)
@@ -455,6 +468,11 @@ program superlite
 !-- NLTE elements: Sobolev strengths, macro-atom and k-packet tables
      if(in_nltex) call nxt_tables(grd_ncell,grd_tempinv,grd_radtemp, &
           grd_capemitgrey,grd_xarr,grd_vxarr)
+     if(in_nltex .and. nxt_cdestmc .and. lmpi0) write(6,'(1x,a,i8,a,es10.3,a,i10,a,i8)') &
+          'NLTE lines: continuum-destruction pump: groups clipped at f = 1',nint(nxt_pmstat(1)), &
+          ', largest clipped f',nxt_pmstat(2),', listed lines',nint(nxt_pmstat(3)), &
+          ', packets at the per-packet diversion cap (last transport, rank 0)',nint(nxt_pmcapn)
+     nxt_pmcapn = 0d0
      if(in_nltex .and. nxt_dopmc>0d0 .and. lmpi0) then
         if(allocated(nxt_slow)) write(6,'(1x,a,i5,a,i5,a)') 'NLTE lines: static Doppler profiles in', &
              count(nxt_slow),' of',grd_ncell,' cells'

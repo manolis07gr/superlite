@@ -92,3 +92,24 @@ Removing the extension lines changes no band by more than 5 %, and the ionizatio
 temperature are unchanged (12.03 kK against 12.06 kK in cell 34). On this twin the
 extension lines are not the cause of the UV excess or the faint blue. The median change per
 iteration falls from 0.15–0.19 to 0.10–0.14, still above the tolerance of 0.02.
+
+## Per-cell continuum destruction in the T_e solve (`in_nltex_tecdest`, default on since the csm-physics merge)
+
+Paired runs of the V3 model (`ibn_V3` analog), 4 iterations from V3_4's state, same random numbers, the
+csm-physics build (MPI, 3 ranks). The first iteration with `in_nltex_tecdest = f` reproduces the
+csm-ibn build's temperatures (grd_temp, grd_radtemp) byte for byte in all 80 cells.
+
+| FI band (A) | on / off - 1 |
+|---|---|
+| 1000-1500 | -2.9 % |
+| 1500-2000 | -1.7 % |
+| 2000-2700 | -0.3 % |
+| 3700-9000 | -0.4 to -0.9 % |
+| 1000-25000 | -0.4 % |
+
+T_e (last iteration, on / off - 1) changes only in the LDB and shell zone: cells 33-36 -0.9 to -3.2 %,
+37-41 +0.3 to +1.6 %, 48-53 -2.8 to -17.7 % (c50 -11 %, c52 -18 %); cells 54-80 are unchanged. The
+four extra iterations move the UV more than the option does (on / V3_4 - 1: +5 to +10 % at 1000-2000 A
+with and without it). Both runs pass `regress_analogs.py check ibn_V3` (bands within 1.6 %, L +2.1 %
+with the option, +2.5 % without; Ca II 8500 EW 42.0 -> 37.8 A with it, 39.7 without), so the analog
+was not re-recorded.

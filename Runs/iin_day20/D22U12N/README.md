@@ -482,3 +482,30 @@ within 0.03) and 6200-7000 stays 0.08-0.11 brighter than E06u, so the
 stratified structure is closed as a no-gain result at the early epoch.
 E06u remains the +9/+14 d analog; neither structure reaches the +4-5 d red
 continuum.
+
+E08 is E06u with L doubled (lum column and in_L_bol 2.02e43, T ~1.19x),
+warm from E06u, 6 iterations.  Provisional: the NLTE change is 0.90 (median).
+
+| epoch | E06u | E08 (L x2) | CMFGEN he12p0 |
+|---|---|---|---|
+| 2019hgp +4 d  | 1.22 1.06 0.78 0.64 0.53 | 1.12 1.04 0.86 0.75 0.63 | 1.65 1.02 1.02 0.63 0.48 |
+| 2021csp +5 d  | 1.20 1.00 0.68 0.58 0.52 | 1.10 1.00 0.74 0.66 0.62 | 1.61 0.96 0.85 0.58 0.50 |
+| 2019hgp +9 d  | 1.06 0.99 0.86 0.87 0.69 | 0.98 0.98 0.92 1.01 0.81 | 1.42 0.93 1.13 0.86 0.51 |
+| 2021csp +14 d | 0.95 1.03 0.97 0.97 1.03 | 0.86 1.01 1.08 1.08 1.25 | 1.32 0.96 1.26 0.95 1.00 |
+
+Doubling L moves every early-epoch band toward the data.  At +9 d E08 is within
+0.02 in four of five bands and 0.81 at 8000-9000 Å.  At +14 d it is worse than
+E06u.  So the Icn sequence reads as a declining luminosity: E08 for +4-9 d and
+E06u for +14 d, as expected for fading interaction power.  E08b (6 more
+iterations) tests whether this holds once converged.
+
+## E06f: the Icn regression record (in_nltex_tecdest)
+
+E06f has E06u's structure (radii x0.6, lum column x4, in_L_bol 1.01024e43), `in_nltex_fij = 0`,
+atoms_co2, warm from E06r.  With `in_nltex_tecdest` (now the default) it was iterated 10 more times from its c2
+state, until the T_e step was <= 0.25 % per iteration in cells 34-41; the shell is 5-11 % hotter than
+without the option.  Its FI-only spectrum (12 scattering passes) replaces E06u as the record
+`icn_E06f` (Tools/regress/README.md).  Against the data it is no closer than before: 3700-4500 Å is 1.59
+(2019hgp +9 d 2.02, 2021csp +14 d 1.80) and C II 6580 is 64 Å (observed 1.0 and 6.5).  E06u's
+C II 1.5 Å belonged to a non-converged state with an unverified FI recipe.
+

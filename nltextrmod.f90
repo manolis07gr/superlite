@@ -78,6 +78,33 @@ module nltextrmod
   real*8,allocatable,public :: nxt_beta(:,:)  !(nlin,ncell) escape probability
   real*8,allocatable,public :: nxt_bes(:,:)   !(nlin,ncell) electron scattering of trapped photons (nx_bes)
   real*8,allocatable,public :: nxt_pc(:,:)    !(nlin,ncell) continuum destruction of trapped photons (nx_pcont)
+!-- (in_nltex_cdestf) the line-overlap correction of the continuum destruction:
+!-- per group and cell the factor min(1, 4 pi kappa_c dnu / sum_lines n_l B_lu
+!-- (1 - stim) P h nu) on every P of the group, from the populations of the
+!-- tables; the rates of the next solve take the same factors (nx_pcsg)
+  logical,public :: nxt_cdestf = .false.
+  real*8,allocatable,public :: nxt_pcs(:,:)  !(ng,ncell)
+!-- (in_nltex_cdestmc, with nxt_cdestf) the pump P J_c of the continuum
+!-- destruction delivered by the Monte Carlo: a continuum absorption in
+!-- group g of cell c activates the upper level of one of the group's lines
+!-- with probability f = sum n_l B_lu (1 - stim) P h nu / (4 pi kappa_c dnu)
+!-- (<= 1 by the line-overlap factors), the line drawn by its share; the
+!-- rates and the tables take the bound-free photoionization of the group's J
+!-- times 1 - f (nx_bfscl).  Per cell and group: f, the list of lines
+!-- nxt_pml(nxt_pmp(g,c):nxt_pmp(g+1,c)-1) and their cumulative shares
+  logical,public :: nxt_cdestmc = .false.
+!-- (in_nltex_cdestse) with nxt_cdestmc, the rates and the heating take 1 - f
+  logical,public :: nxt_cdestse = .false.
+  real*8,allocatable,public :: nxt_pmf(:,:)  !(ng,ncell)
+  integer,allocatable,public :: nxt_pmp(:,:) !(ng+1,ncell)
+  integer,allocatable,public :: nxt_pml(:)
+  real*8,allocatable,public :: nxt_pmc(:)
+  integer,allocatable :: nxt_pmord(:),nxt_pmgs(:)  !lines ordered by group, group starts
+  real*8,public :: nxt_pmstat(3) = 0d0  !groups with f > 1 + 1e-6, their largest f, list entries
+!-- (in_nltex_cdestmc) at most this many diversions per packet (then the
+!-- continuum absorption goes to its own channels); packets that reached it
+  integer,parameter,public :: nxt_pmcap = 100
+  real*8,public :: nxt_pmcapn = 0d0
   real*8,allocatable,public :: nxt_jg(:,:)    !(ng,ncell) MC mean intensity [erg/s/cm^2/Hz/sr]
   real*8,allocatable,public :: nxt_jb(:,:)    !(nlin,ncell) resonance mean intensity
   logical,allocatable,public :: nxt_ljb(:,:)  !(nlin,ncell) jb set (MC; nxt_tally_finish)
@@ -407,7 +434,7 @@ module nltextrmod
 !
   public :: nxt_init,nxt_alloc_opt,nxt_jfill_cells,nxt_bpick,nxt_fstarved, &
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
-  public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw
+  public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
@@ -995,6 +1022,23 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
         if(.not.allocated(nx_jcg)) allocate(nx_jcg(nxt_ng))
         nx_jcg = jg
         if(it>1 .and. nxt_have_mc .and. .not.ltrap) nx_jcg = nxt_jgc(:,l)
+!-- (in_nltex_cdestf: the line-overlap factors of the last tables)
+        if(nxt_cdestf .and. allocated(nxt_pcs)) then
+           if(allocated(nx_pcsg)) then
+              if(size(nx_pcsg)/=nxt_ng) deallocate(nx_pcsg)
+           endif
+           if(.not.allocated(nx_pcsg)) allocate(nx_pcsg(nxt_ng))
+           nx_pcsg = nxt_pcs(:,l)
+        endif
+!-- (in_nltex_cdestmc: the bound-free photoionization of the group less the
+!-- share its lines take)
+        if(nxt_cdestmc .and. nxt_cdestse .and. allocated(nxt_pmf)) then
+           if(allocated(nx_bfscl)) then
+              if(size(nx_bfscl)/=nxt_ng) deallocate(nx_bfscl)
+           endif
+           if(.not.allocated(nx_bfscl)) allocate(nx_bfscl(nxt_ng))
+           nx_bfscl = 1d0 - nxt_pmf(:,l)
+        endif
      elseif(allocated(nx_kcg)) then
         deallocate(nx_kcg)
      endif
@@ -1903,6 +1947,8 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
   integer :: ixb(nxa_nlv)
   real*8 :: jg(nxt_ng),jb(nxa_nlin),jl(nxa_nlin),btab(0:nx_nbt),etab(0:nx_nbt),ewtab(0:nx_nbt),sig,vt,bu(nxa_nlin)
   real*8 :: bj(nxa_nlin),besp(nxa_nlin),ovw(max(nxo_npair,1)),kc,pc,jgcl(nxt_ng)
+  real*8 :: pcg(nxt_ng),pl,pu,pg
+  integer :: i
   logical :: ljb(nxa_nlin),lst
   real*8 :: kw(nxt_nko)            !k-packet: non-returning flows
   type(nxrt) :: r
@@ -1910,6 +1956,7 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
   integer,allocatable :: ipiv(:)
 !
   nfail = 0
+  if(nxt_cdestmc) call pm_init
   do ic=1,ncell
      t = 1d0/tempinv(ic)
      ne = nxt_ne(ic)
@@ -2024,6 +2071,10 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
         jgcl = jg
         if(nxt_have_mc) jgcl = nxt_jgc(:,ic)
         vt = nxt_vturbv(0.5d0*(vxarr(ic)+vxarr(ic+1)))
+        if(nxt_cdestf) then
+           if(.not.allocated(nxt_pcs)) allocate(nxt_pcs(nxt_ng,ncell))
+           pcg = 0d0
+        endif
         do k=1,nxa_nlin
            if(nxt_kq(k,ic) <= 0d0) cycle
            ig = nxa_lgn(k)
@@ -2032,14 +2083,51 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
            if(kc <= 0d0) cycle
            pc = (1d0 - min(bu(k),1d0))*nx_pcont(kc*sqrt(pi)*nx_vdop(nxa_lel(k),t,vt)/nxt_kq(k,ic))
            nxt_pc(k,ic) = pc
+           if(nxt_cdestf) then
+!-- (the pump of the group: n_l B_lu (1 - stim) P h nu per J_c)
+              iel = nxa_lel(k)
+              o = nxa_el(iel)%xoff
+              pl = nxt_nel(iel,ic)*nxt_x(o+nxa_lsl(k),ic)*nxt_w(nxa_llv(k),ic)
+              if(pl > 0d0) then
+                 pu = nxt_nel(iel,ic)*nxt_x(o+nxa_lsu(k),ic)*nxt_w(nxa_luv(k),ic)
+                 i = nxa_lion(k)
+                 pg = max(0d0,1d0 - nxa_ion(i)%g(nxa_ion(i)%ll(nxa_lloc(k)))*pu/ &
+                      (nxa_ion(i)%g(nxa_ion(i)%lu(nxa_lloc(k)))*pl))
+                 pcg(ig) = pcg(ig) + pl*nxa_lblu(k)*pg*pc*hh*nxa_lnu(k)
+              endif
+              cycle
+           endif
            bu(k) = bu(k) + pc
            bj(k) = bj(k) + pc*jgcl(ig)
         enddo
+        if(nxt_cdestf) then
+!-- (a forest whose pump exceeds the continuum's absorption of the group: its
+!-- lines share that absorption, every P scaled by the ratio)
+           do ig=1,nxt_ng
+              kc = grd_cap(ig,ic)
+              if(allocated(nxt_fcl)) kc = kc*nxt_fcl(ic)
+              nxt_pcs(ig,ic) = 1d0
+              if(pcg(ig) > 4d0*pi*kc*nxt_dnug(ig)) nxt_pcs(ig,ic) = 4d0*pi*kc*nxt_dnug(ig)/pcg(ig)
+           enddo
+           do k=1,nxa_nlin
+              if(nxt_pc(k,ic) <= 0d0) cycle
+              ig = nxa_lgn(k)
+              pc = nxt_pc(k,ic)*nxt_pcs(ig,ic)
+              nxt_pc(k,ic) = pc
+              bu(k) = bu(k) + pc
+              bj(k) = bj(k) + pc*jgcl(ig)
+           enddo
+           if(nxt_cdestmc) call pm_lists
+        endif
      endif
      do k=1,nxa_nlin
         jl(k) = bj(k)/max(bu(k),1d-300)
      enddo
 !
+     if(nxt_cdestmc .and. nxt_cdestse) then
+        if(.not.allocated(nx_bfscl)) allocate(nx_bfscl(nxt_ng))
+        nx_bfscl = 1d0 - nxt_pmf(:,ic)
+     endif
      kw = 0d0
 !-- thermal emission of the other opacities
      wth = arad*cc*t**4*capemitgrey(ic)
@@ -2246,7 +2334,105 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
   enddo
   call nxt_act_lookup
   nxt_nactl = nxt_nact
+  if(nxt_cdestmc) nxt_pmstat(3) = dble(nxt_pmp(nxt_ng+1,ncell) - 1)
 contains
+  subroutine pm_init
+!-- (in_nltex_cdestmc) the lines in the order of their groups, once; the
+!-- lists of the cells, rebuilt by every call of the tables
+    integer :: kk,gg
+    integer,allocatable :: cnt(:)
+    if(.not.allocated(nxt_pmord)) then
+       allocate(nxt_pmord(nxa_nlin),nxt_pmgs(nxt_ng+1),cnt(nxt_ng+1))
+       cnt = 0
+       do kk=1,nxa_nlin
+          gg = nxa_lgn(kk)
+          if(gg>=1 .and. gg<=nxt_ng) cnt(gg) = cnt(gg) + 1
+       enddo
+       nxt_pmgs(1) = 1
+       do gg=1,nxt_ng
+          nxt_pmgs(gg+1) = nxt_pmgs(gg) + cnt(gg)
+       enddo
+       cnt(1:nxt_ng) = nxt_pmgs(1:nxt_ng)
+       do kk=1,nxa_nlin
+          gg = nxa_lgn(kk)
+          if(gg<1 .or. gg>nxt_ng) cycle
+          nxt_pmord(cnt(gg)) = kk
+          cnt(gg) = cnt(gg) + 1
+       enddo
+       deallocate(cnt)
+    endif
+    if(.not.allocated(nxt_pmf)) allocate(nxt_pmf(nxt_ng,ncell),nxt_pmp(nxt_ng+1,ncell))
+    if(.not.allocated(nxt_pml)) allocate(nxt_pml(1024),nxt_pmc(1024))
+    nxt_pmf = 0d0
+    nxt_pmp = 1
+    nxt_pmstat = 0d0
+  end subroutine pm_init
+  subroutine pm_lists
+!-- (in_nltex_cdestmc) cell ic: per group the scaled pump of its lines, f and
+!-- the cumulative shares of the lines above 1e-6 of the group's pump
+    integer :: gg,jj,kk,n0,nn,ii,ie,oo
+    real*8 :: wsum,ff,wl_,wu_,cr
+    real*8,allocatable :: wk(:)
+    integer,allocatable :: itmp(:)
+    real*8,allocatable :: rtmp(:)
+    allocate(wk(nxa_nlin))
+    n0 = 1
+    if(ic > 1) n0 = nxt_pmp(nxt_ng+1,ic-1)
+    do gg=1,nxt_ng
+       nxt_pmp(gg,ic) = n0
+       nxt_pmf(gg,ic) = 0d0
+       kc = grd_cap(gg,ic)
+       if(allocated(nxt_fcl)) kc = kc*nxt_fcl(ic)
+       if(kc <= 0d0) cycle
+       wsum = 0d0
+       do jj=nxt_pmgs(gg),nxt_pmgs(gg+1)-1
+          kk = nxt_pmord(jj)
+          wk(kk) = 0d0
+          if(nxt_pc(kk,ic) <= 0d0) cycle
+          ie = nxa_lel(kk)
+          oo = nxa_el(ie)%xoff
+          wl_ = nxt_nel(ie,ic)*nxt_x(oo+nxa_lsl(kk),ic)*nxt_w(nxa_llv(kk),ic)
+          if(wl_ <= 0d0) cycle
+          wu_ = nxt_nel(ie,ic)*nxt_x(oo+nxa_lsu(kk),ic)*nxt_w(nxa_luv(kk),ic)
+          ii = nxa_lion(kk)
+          cr = max(0d0,1d0 - nxa_ion(ii)%g(nxa_ion(ii)%ll(nxa_lloc(kk)))*wu_/ &
+               (nxa_ion(ii)%g(nxa_ion(ii)%lu(nxa_lloc(kk)))*wl_))
+          wk(kk) = wl_*nxa_lblu(kk)*cr*nxt_pc(kk,ic)*hh*nxa_lnu(kk)
+          wsum = wsum + wk(kk)
+       enddo
+       if(wsum <= 0d0) cycle
+       ff = wsum/(4d0*pi*kc*nxt_dnug(gg))
+       if(ff > 1d0 + 1d-6) then
+          nxt_pmstat(1) = nxt_pmstat(1) + 1d0
+          nxt_pmstat(2) = max(nxt_pmstat(2),ff)
+       endif
+       nxt_pmf(gg,ic) = min(ff,1d0)
+       nn = 0
+       do jj=nxt_pmgs(gg),nxt_pmgs(gg+1)-1
+          kk = nxt_pmord(jj)
+          if(nxt_pc(kk,ic) <= 0d0) cycle
+          if(wk(kk) <= 1d-6*wsum) cycle
+          if(n0+nn > size(nxt_pml)) then
+             allocate(itmp(2*size(nxt_pml)),rtmp(2*size(nxt_pml)))
+             itmp(1:size(nxt_pml)) = nxt_pml
+             rtmp(1:size(nxt_pml)) = nxt_pmc
+             call move_alloc(itmp,nxt_pml)
+             call move_alloc(rtmp,nxt_pmc)
+          endif
+          nxt_pml(n0+nn) = kk
+          if(nn == 0) then
+             nxt_pmc(n0+nn) = wk(kk)
+          else
+             nxt_pmc(n0+nn) = nxt_pmc(n0+nn-1) + wk(kk)
+          endif
+          nn = nn + 1
+       enddo
+       if(nn > 0) nxt_pmc(n0:n0+nn-1) = nxt_pmc(n0:n0+nn-1)/nxt_pmc(n0+nn-1)
+       n0 = n0 + nn
+    enddo
+    nxt_pmp(nxt_ng+1,ic) = n0
+    deallocate(wk)
+  end subroutine pm_lists
   subroutine ovl_tables
 !-- overlapping lines in cell ic (nltexmod's zones, nx_ovl_cell, with the
 !-- volume-mean depths: clump K, gradients over the filling factor): the
@@ -3900,6 +4086,9 @@ subroutine nxt_read_init(fname,ncell,mass,lprint)
   nxt_warm = .true.
 !-- the radiation field of that state (output.nltex_jmc next to it)
   k = index(fname,'nltex_state',back=.true.)
+  if(k==0 .and. lprint) write(0,'(1x,3a)') 'nxt_read_init: WARNING ',trim(fname), &
+     ' has no "nltex_state" in its name, so its output.nltex_jmc and damping history are not read'// &
+     ' (the transport restarts from J = B(T_R)); keep the output.nltex_state name next to them'
   if(k>0) call nxt_read_jmc(fname(:k-1)//'nltex_jmc'//fname(k+11:),ncell,mass,lprint)
 !-- and the history of the adaptive damping (output.nltex_dmp_<rank>)
   if(k>0) nxt_dmpfile = fname(:k-1)//'nltex_dmp_'
@@ -4255,6 +4444,74 @@ pure subroutine nxt_activate_rel(ic,state,kind,idx,wlc,wt)
   enddo
   call nxt_activate(ic,iel,g-nxa_el(iel)%xoff,state,kind,idx,wlc,wt)
 end subroutine nxt_activate_rel
+!
+!
+!
+pure subroutine nxt_pmpick(ic,ig,r,k)
+!-----------------------------------------------------------------------
+! (in_nltex_cdestmc) the line of group ig in cell ic whose upper level a
+! diverted continuum absorption activates, by the uniform number r
+! (0: none listed)
+!-----------------------------------------------------------------------
+  integer,intent(in) :: ic,ig
+  real*8,intent(in) :: r
+  integer,intent(out) :: k
+  integer :: a,b,m
+  k = 0
+  a = nxt_pmp(ig,ic)
+  b = nxt_pmp(ig+1,ic) - 1
+  if(ig == nxt_ng) b = nxt_pmp(nxt_ng+1,ic) - 1
+  if(b < a) return
+  do while(a < b)
+     m = (a + b)/2
+     if(nxt_pmc(m) < r) then
+        a = m + 1
+     else
+        b = m
+     endif
+  enddo
+  k = nxt_pml(a)
+end subroutine nxt_pmpick
+!
+!
+pure subroutine nxt_pdest(ic,state,kind,idx,wlc,wt)
+!-----------------------------------------------------------------------
+! (in_nltex_cdestmc) a line de-activation of the macro-atom in cell ic
+! escapes with beta (+ bes) and is destroyed by the continuum with P (the
+! escape beta + bes + P of the tables): the share P/(beta + bes + P) enters
+! the continuum channels of the line's group at once (bound-free by the
+! group's NLTE bound-free share, else the thermal pool), without a new
+! diversion.  Repeats while the outcome is again such a line (at most
+! nxt_pmcap times).
+!-----------------------------------------------------------------------
+  use gridmod, only:grd_cap
+  integer,intent(in) :: ic
+  type(rnd_t),intent(inout) :: state
+  integer,intent(inout) :: kind,idx
+  real*8,intent(inout) :: wlc
+  real*8,intent(inout),optional :: wt
+  integer :: k,g,n
+  real*8 :: r,bt
+  if(.not.nxt_cdestmc) return
+  n = 0
+  do while(kind==em_line .and. n < nxt_pmcap)
+     k = idx
+     if(k < 1 .or. k > nxa_nlin) return
+     if(nxt_pc(k,ic) <= 0d0) return
+     bt = nxt_beta(k,ic) + nxt_pc(k,ic)
+     if(nxt_useb(k,ic)) bt = bt + nxt_bes(k,ic)
+     call rnd_r(r,state)
+     if(r*bt >= nxt_pc(k,ic)) return
+     n = n + 1
+     g = nxa_lgn(k)
+     call rnd_r(r,state)
+     if(r*grd_cap(g,ic) < grd_capnbf(g,ic)) then
+        call nxt_bfabs(ic,g,nxa_lnu(k),state,kind,idx,wlc,wt)
+     else
+        call nxt_kpacket(ic,state,kind,idx,wlc,wt)
+     endif
+  enddo
+end subroutine nxt_pdest
 !
 end module nltextrmod
 ! vim: fdm=marker

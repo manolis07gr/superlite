@@ -113,3 +113,10 @@ against the Badnell fits (Strathclyde tables, 2023; M = 1):
 - So adding DR redistributes a few per cent of the 3d feeding and cannot close the ~100× gap in C II's own
   EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
   stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
+
+## Regression analog
+
+`icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`). Reference: the fi-only (StratA)
+spectrum from the atoms_co2 state of the rerun (`u12s2/output.nltex_state`, with its
+`output.nltex_jmc`), `in_nltex_dir` = atoms_co2. To check a change, rerun the fi-only spectrum
+from that state and run `Tools/regress_analogs.py check icn_D22U12S output.fi_spectrum`.
