@@ -699,6 +699,52 @@ with a median change of about 0.3.
     would need the photosphere nearer 5e14 cm (Chugai 2001).
   - At 2 d the 6800–6900 Å "R" window is dominated by the electron-scattering
     wing of Hα, so R/V there is not a continuum colour.
+- **Reverse-shock variant (negative).** The 2 d analog with `in_tesolve`
+  (e2X_16: `in_shock_tmax` 3e8, `in_nltex_fij` 0) puts the shock luminosity
+  on the forward-shock side of the merged shock cells 42–45 (c44–45, 1.74e43
+  erg/s). Chevalier & Fransson (1994) give a reverse shock that outshines the
+  forward shock for steep ejecta. The test moved that luminosity, total
+  conserved, into c42 on the ejecta side of the CDS. It ran two 4-iteration
+  chunks from e2X_16 (e2R_17, e2R_18), then the 12-pass FI fwR18.
+  - The flash lines vanish. EWs in Å (fwR18 / forward side fwX16 / 1998S
+    +5 d): He II 4686 0.02 / 6.1 / 7.8, Hα −0.28 / 14.3 / 39.0. N III 4640
+    reads 6.0 (fwX16 12.8, 1998S 8.9) inside a 14.8 Å blend, C III 5696 0.17,
+    He I 5876 −2.5.
+  - The optical bands rise by 25–50 %. The escaping EUV collapses: 228–504 Å
+    falls by 80× (4.3e41 → 5.3e39 erg/s), and 504–912 Å halves.
+  - The reason is that the CDS (c43, the densest cell) now sits between the
+    hot source and the CSM. It absorbs the reverse-shock EUV/X-rays and
+    re-emits them in the optical. T_e (kK, fwX16 → fwR18): c42 27 → 170,
+    c44 39 → 20, c45 71 → 22, c46 164 → 34, c50 124 → 30. So the CSM that
+    forms the flash lines is no longer photoionized.
+  - The caveat is on the model, not on Chevalier & Fransson: the 1-D merged
+    shock puts all of the reverse-shock power behind a CDS of one cell, with
+    no clumping or mixing. In 1998S the flash lines show that the
+    ionizing photons reached the CSM.
+  - The forward-shock side (e2X_16/fwX16, e2Z_14/fwZ14) stays the analog.
+- **Outer-CSM runaway (open, cause suspected).** With `in_tesolve` the
+  outer CSM (c80–106, n_e ~ 3–4e3 cm⁻³ at c90–100) heats by the te_step
+  limit, ×1.5 per iteration (RS chunks: 351 → 1185 → 3010 kK; extended-atom
+  chunk exX_1: c90 790 → 1185 kK), and the root of the thermal balance sits
+  at the bracket top te_tmax = 1e7 K: no root below it. The split of the
+  balance at c90 (exX_1, erg/s/cm³, positive = net cooling): LTE-opacity
+  term −1.5e-11, Compton −2.0e-12 (heating below T_C), NLTE
+  photoionization, recombination and collisional terms ≤ 3e-16.
+  - It is not free-free. Free-free with n_e from the structure and J from
+    `output.nltex_jmc` gives heating 5e-22 and cooling 4e-17 at 1.2e6 K. The
+    same J and n_e reproduce the code's Compton term to 3 % (−2.08e-12 vs
+    −2.02e-12). The ff + Compton equilibrium is the Compton temperature,
+    2.8e6 K at c90 and c100.
+  - Suspect: the core shells (Verner & Yakovlev 1995) of the NLTE ions and
+    top states enter the opacity as absorption only
+    (`physical_opacity_nlte.f`, "fast photoelectrons"), so in the balance
+    they heat at every T. A top state is the ion one stage above the last
+    model ion, with its full core: Fe VII (20 e) with Fe I–VI, Mg V, Si V,
+    S V, Ca V, Na III. In the hot outer CSM these tops hold almost all of
+    those elements, with no recombination or collisional cooling of the
+    real ions (Fe XVII–XX, Mg XI–XII, Si XIII–XIV at 1e6 K) to balance them.
+    A diagnostic run (`SL_TESCAN` bands at c46, c80, c90, c100) is queued to
+    confirm it. No change yet.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
