@@ -2751,6 +2751,38 @@ paragraphs above are superseded as follows.
     also over-produced the red lines (C II 6580 38 Å against 19 Å in the Monte Carlo). It
     weakened the C III 5696 wings, because a mask in frequency removes the scattering of photons
     that have just escaped the line as well.
+- **The remaining FI excess with the paired recipe (esrates = t, nes 0; `ctl_es2` state).**
+  - Per cell, per process (`SL_CELLEM`): the excess is line emission in the shell, c29–37. Cells
+    above 42 carry < 1 %, and the continuum is lower in the FI (0.75), mostly by the Monte Carlo's
+    diverted bound-free.
+  - Per line, per cell (scratch per-line tally; C III 4650, He I 5876/6678, C II 6580, O I
+    7774/8446): 80–98 % of these lines' Monte Carlo absorption in c29–37 is far-side core
+    absorption of electron-scattered photons (`nxt_esfar`). Only 2–15 % is Sobolev resonance
+    absorption. He I 5876/6678 and O I 7774 are net absorbers in the shell. The FI's
+    4πV K ν/c · besp, with besp the saved `nxt_efsum`, matches that far-side tally to 1–9 %.
+  - A scratch correction of the FI's trapped e.s. emission by the far-side fraction (`SL_FIFAR`:
+    × (1 − efsum/(bes S)), capped or uncapped) lowers FI/MC from 1.068 to 1.047 and 1.030, but it
+    is a double count, and it is withdrawn. With `in_fi_doppler` the rays carry every line's
+    profile on the comoving grid, so the electron-scattered photons are already absorbed where
+    they redshift into resonance. Removing 7.2e44 and a further 3.5e44 erg/s of trapped emission
+    lowered the FI L by only 2.05e41 and 1.6e41, escape fractions of 2.8e-4 and 4.6e-4. The flag
+    off was byte-identical.
+  - Bound: the FI without its trapped e.s. term (scratch `SL_FINOTRAP`) gives FI/MC 1.034, against
+    1.068 with it, so the term carries about half of the residual. Its escaping part (3.3e41 erg/s,
+    3–5 kÅ the most) is a quarter of the light that the Monte Carlo emits last as an e.s. out of a
+    line core (1.38e42 erg/s, 18–19 % of 3–7 kÅ). The two are not like for like, since the FI
+    carries the further scattering in σJ_MC, and this does not decide whether the term is too
+    high.
+  - The residual is therefore a 3–7 % FI excess at 3–7 kÅ (total 1.07). About half of it is the
+    trapped e.s. term, and the rest is in the shell's optical lines. It is not LDB (1.069 with
+    LDB off), not the bound-free diversion, not the lag, and not the outer cells. With the paired
+    recipe the FI gives the Monte Carlo's band ratios to ≤ 0.03; for the bands the Monte Carlo is
+    primary.
+  - At a line level the warm-start defect is larger than in the totals. With the populations
+    held, the first iteration with the expectation fallback (−2) moves single multiplets by up to
+    +70 % (O I 7774) and −15 % (C III 4650) against the next iteration with the tally, while the
+    spectrum moves ≤ 3 %. This argues for saving the tally (`output.nltex_jef`) over the
+    fallback alone.
 
 ## 5. Running
 
