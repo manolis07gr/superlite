@@ -40,6 +40,19 @@ c-- emission in the line), emitted (sources and re-emissions) and
 c-- absorbed (IMC: at the resonance and continuum diverted to the line)
 c-- in the iteration: output.emitchan_line
       real*8,allocatable :: flx_lesc(:,:),flx_lemt(:),flx_labs(:)
+c-- (SL_CELLEM) per cell, comoving energy [erg] of the iteration within
+c-- the formal integral's range flx_cewl [cm]: emitted by the outcome
+c-- 1 line, 2 bound-free, 3 thermal (free-free and LTE opacities),
+c-- 4 two-photon, 5 other (shock, X-ray, radiation release) and origin
+c-- 1 source, 2 re-emission after an absorption, 3 continuum absorption
+c-- diverted into a line (in_nltex_cdestmc); absorbed by the process
+c-- 1 NLTE bound-free, 2 other continuum (thermal pool), 3 continuum
+c-- diverted into a line, 4 fast-electron (X-ray), 5 Sobolev line
+c-- resonance, 6 static line profile, 7 line core after an electron
+c-- scattering: output.cellem_mc
+      logical :: flx_cellem = .false.
+      real*8 :: flx_cewl(2) = 0d0
+      real*8,allocatable :: flx_cem(:,:,:),flx_cab(:,:)
 !-- sampled devation of group luminosity
       real*8,allocatable :: flx_lumdev(:,:,:) !(flx_ng,flx_nmu,flx_nom)
 !-- number of escaped particles per group

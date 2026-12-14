@@ -439,6 +439,7 @@ module nltextrmod
   public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc,nxt_emline
+  public :: nxt_cemit,nxt_cabs
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
   public :: nxt_set_trap
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
@@ -3487,6 +3488,45 @@ pure function nxt_emline(kind,idx) result(k)
   k = 0
   if(flx_emion .and. (kind==em_line .or. kind==em_lines) .and. idx>0) k = idx
 end function nxt_emline
+!
+!
+subroutine nxt_cemit(ic,kind,org,e,wlc)
+!-- (SL_CELLEM) the comoving energy e emitted in cell ic at comoving
+!-- wavelength wlc by the outcome kind (0: other) of origin org (fluxmod)
+  use fluxmod, only:flx_cellem,flx_cem,flx_cewl
+  integer,intent(in) :: ic,kind,org
+  real*8,intent(in) :: e,wlc
+  integer :: c
+  if(.not.flx_cellem) return
+  if(wlc < flx_cewl(1) .or. wlc > flx_cewl(2)) return
+  select case(kind)
+  case(em_line,em_lines)
+     c = 1
+  case(em_bf)
+     c = 2
+  case(em_thermal)
+     c = 3
+  case(em_2ph)
+     c = 4
+  case default
+     c = 5
+  end select
+!$omp atomic
+  flx_cem(c,org,ic) = flx_cem(c,org,ic) + e
+end subroutine nxt_cemit
+!
+!
+subroutine nxt_cabs(ic,iproc,e,wlc)
+!-- (SL_CELLEM) the comoving energy e absorbed in cell ic at comoving
+!-- wavelength wlc by the process iproc (fluxmod)
+  use fluxmod, only:flx_cellem,flx_cab,flx_cewl
+  integer,intent(in) :: ic,iproc
+  real*8,intent(in) :: e,wlc
+  if(.not.flx_cellem) return
+  if(wlc < flx_cewl(1) .or. wlc > flx_cewl(2)) return
+!$omp atomic
+  flx_cab(iproc,ic) = flx_cab(iproc,ic) + e
+end subroutine nxt_cabs
 !
 !
 pure subroutine nxt_kredraw(ic,state,kind,idx,wlc,wt)

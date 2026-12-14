@@ -51,6 +51,11 @@ module particlemod
 !-- scattering on this step, and the comoving energy (nxt_esfar, nxt_efsum)
      integer :: kfa = 0
      real*8 :: efa = 0d0
+!-- (SL_CELLEM) an absorption on this step: process, comoving energy and
+!-- wavelength; and the re-emission: outcome kind, origin (0: none),
+!-- comoving energy and wavelength (nx_caset, nx_ceset, particle_advance)
+     integer :: cap = 0, cek = 0, ceo = 0
+     real*8 :: cae = 0d0, caw = 0d0, cee = 0d0, cew = 0d0
 !-- (nxt_esrates) lines ahead of the packet whose profiles were tested for
 !-- its whole path at its last electron scattering: their resonances are
 !-- passed without absorption until the next scattering or emission

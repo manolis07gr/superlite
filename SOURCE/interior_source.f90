@@ -13,7 +13,7 @@ subroutine interior_source!(it)
   use inputparmod
   use countersmod
   use nltextrmod
-  use fluxmod, only:flx_lemt
+  use fluxmod, only:flx_lemt,flx_cellem
   use nxemitmod, only:nx_linees,nx_ilem
   use shockciemod, only:shc_on,shc_sample,shc_tmin,shc_tmax
   use xraysrcmod, only:xs_on,xs_px,xs_sample,xs_q
@@ -224,6 +224,14 @@ subroutine interior_source!(it)
         ptcl%e0 = ep0
 !-- (SL_EMION) line emission of the source, per line
         if(ptcl%lem>0 .and. allocated(flx_lemt)) flx_lemt(ptcl%lem) = flx_lemt(ptcl%lem) + ep0
+!-- (SL_CELLEM) the source's emission per cell (comoving)
+        if(flx_cellem) then
+           if(ptcl%em==6) then
+              call nxt_cemit(l,0,1,ep0,wlc)
+           else
+              call nxt_cemit(l,kind,1,ep0,wlc)
+           endif
+        endif
         call rnd_r(r1,rnd_state)
         ptcl%mu = 1d0-2d0*r1
         call rnd_r(r1,rnd_state)

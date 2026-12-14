@@ -70,6 +70,10 @@ program superlite
 !-- (diagnostics) escaped line and bound-free luminosity by ion stage
   call get_environment_variable('SL_EMION',envv,status=i)
   flx_emion = i==0 .and. (envv(1:1)=='t' .or. envv(1:1)=='T' .or. envv(1:1)=='1')
+!-- (SL_CELLEM) per-cell emission and absorption of the last iteration
+!-- (output.cellem_mc) and of the formal integral (output.cellem_fi)
+  call get_environment_variable('SL_CELLEM',envv,status=i)
+  flx_cellem = i==0 .and. (envv(1:1)=='t' .or. envv(1:1)=='T' .or. envv(1:1)=='1')
 !
 !-- initialize timing module
   call timingmod_init
@@ -527,6 +531,14 @@ program superlite
         flx_lemt = 0d0
         flx_labs = 0d0
      endif
+!-- (SL_CELLEM) per-cell emission and absorption of this iteration, within
+!-- the range of the formal integral
+     if(flx_cellem) then
+        if(.not.allocated(flx_cem)) allocate(flx_cem(5,3,grd_ncell),flx_cab(7,grd_ncell))
+        flx_cem = 0d0
+        flx_cab = 0d0
+        flx_cewl = [in_fi_wl1,in_fi_wl2]
+     endif
      call sourcenumbers         !number of source prt_particles
 
      if(src_nnew>0) then
@@ -647,6 +659,7 @@ program superlite
         if(flx_lumout>0d0) write(6,'(1x,a,es10.3,a,f7.4,a)') 'escaped outside the flux bins:', &
              flx_lumout,' erg/s (',flx_lumout/max(flx_lumout+sum(flx_luminos),1d-300),' of the total)'
         if(it==in_niter.or.lstop) call write_emitchan
+        if((it==in_niter.or.lstop) .and. flx_cellem) call write_cellem
         write(6,*)
      endif !impi
 !-- write timestep timing to file
@@ -926,6 +939,33 @@ subroutine shock_emnbf
   enddo
   deallocate(f)
 end subroutine shock_emnbf
+!
+subroutine write_cellem
+!-- (SL_CELLEM) output.cellem_mc: per cell the comoving luminosity emitted
+!-- and absorbed by the Monte Carlo of the iteration within the range of
+!-- the formal integral
+  integer :: l,k,o
+  character(5),parameter :: kn(5) = ['line ','bf   ','therm','2ph  ','other']
+  character(4),parameter :: on(3) = ['src ','reem','div ']
+  open(4,file='output.cellem_mc',status='replace')
+  write(4,'(a,f9.1,a,f9.1,a)') '# (SL_CELLEM) Monte Carlo per cell [erg/s], comoving, the last iteration,'// &
+       ' within the formal integral''s range',1d8*flx_cewl(1),' -',1d8*flx_cewl(2),' A (comoving wavelength)'
+  write(4,'(a)') '# emitted by outcome (line, bf = NLTE bound-free, therm = free-free + LTE opacities, 2ph,'// &
+       ' other = shock/X-ray/radiation release) and origin (src = interior source, reem = re-emission after'// &
+       ' an absorption, div = continuum absorption diverted into a line, in_nltex_cdestmc)'
+  write(4,'(a)') '# absorbed by process: a_bf NLTE bound-free, a_cont other continuum (thermal pool),'// &
+       ' a_div diverted into a line, a_xray fast electrons, a_sob Sobolev line resonance, a_stat static'// &
+       ' line profile, a_core line core after an electron scattering; IMC and DDMC steps; electron and'// &
+       ' Sobolev-continuum (bbsob) scattering are not absorption; the inner boundary is not a cell'
+  write(4,'(a)') '# columns: cell, emitted e_<outcome>_<origin> (5 x 3), e_tot, absorbed (7), a_tot, e_tot - a_tot'
+  write(4,'(a6,15(1x,a11),1x,a11,8(1x,a11),1x,a11)') '# cell',((trim(kn(k))//'_'//trim(on(o)),k=1,5),o=1,3),'e_tot', &
+       'a_bf','a_cont','a_div','a_xray','a_sob','a_stat','a_core','a_tot','e-a'
+  do l=1,grd_ncell
+     write(4,'(i6,1p,26(1x,e11.4))') l,((flx_cem(k,o,l),k=1,5),o=1,3),sum(flx_cem(:,:,l)), &
+          (flx_cab(k,l),k=1,7),sum(flx_cab(:,l)),sum(flx_cem(:,:,l))-sum(flx_cab(:,l))
+  enddo
+  close(4)
+end subroutine write_cellem
 !
 subroutine write_emitchan
 !-- escaped luminosity by last emission process and element, per band

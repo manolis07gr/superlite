@@ -17,6 +17,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
        nxt_nonthermal,nxt_emcode,nxt_emloc,em_line,em_lines,nxt_cdestmc,nxt_pmf,nxt_pmpick,nxt_activate_line,nxt_pdest,nxt_pmcap
   use nltextrmod, only:nxt_emline
   use nxemitmod, only:nx_emitwl,nx_place,line_mu,nx_linees,nx_ilem
+  use nxemitmod, only:nx_caset,nx_ceset
   implicit none
 !
   type(packet),target,intent(inout) :: ptcl
@@ -566,13 +567,17 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
            endif
         endif
         if(nxt_ntemin>0d0 .and. pc_h*nu>nxt_ntemin) then
+           if(flx_cellem) call nx_caset(ptcl2,4,e,pc_c/nu)
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
         elseif(kpm > 0) then
+           if(flx_cellem) call nx_caset(ptcl2,3,e,pc_c/nu)
            ptcl2%npdiv = ptcl2%npdiv + 1
            call nxt_activate_line(ic,kpm,rndstate,kind,idx,wlcmf,wtb)
         elseif(r1*grd_cap(iiig,ic) < grd_capnbf(iiig,ic)) then
+           if(flx_cellem) call nx_caset(ptcl2,1,e,pc_c/nu)
            call nxt_bfabs(ic,iiig,nu,rndstate,kind,idx,wlcmf,wtb)
         else
+           if(flx_cellem) call nx_caset(ptcl2,2,e,pc_c/nu)
            call nxt_kpacket(ic,rndstate,kind,idx,wlcmf,wtb)
         endif
 !-- (in_nltex_cdestmc: the continuum-destruction share of a line outcome)
@@ -595,6 +600,8 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
            ptcl2%eem = e
         endif
         call nx_emitwl(kind,idx,wlcmf,ic,rndstate,wlc,iiig,lout)
+!-- (SL_CELLEM) the re-emission (comoving), of a diverted absorption apart
+        if(flx_cellem) call nx_ceset(ptcl2,kind,merge(3,2,kpm>0),e,wlc)
         lddmc = .false.
         if(.not.lout) lddmc = (grd_sig(ic)+grd_cap(iiig,ic)+grd_capsc(iiig,ic))*dist >= trn_tauddmc
         if(lddmc) then

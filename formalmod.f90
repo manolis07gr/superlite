@@ -71,6 +71,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
   use transportmod, only:trn_thm_aniso
+  use fluxmod, only:flx_cellem
   integer,intent(in) :: ncell,npc,impi,nmpi
   real*8,intent(in) :: xarr(ncell+1),vxarr(ncell+1),tempinv(ncell),wl1,wl2,dvkms
   logical,intent(in) :: lmpi0
@@ -457,6 +458,8 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
            enddo
            close(4)
         endif
+!-- (SL_CELLEM) the emission and absorption per cell, output.cellem_fi
+        if(flx_cellem) call cellem_fi
      endif
      deallocate(jfi,jnw,etj,vol,jold,jmc0,lnj)
   endif
@@ -484,6 +487,97 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   if(allocated(lg_chi)) deallocate(lg_chi,lg_eta)
 !
 contains
+!
+  subroutine cellem_fi
+!-- (SL_CELLEM) output.cellem_fi: per cell the volume emission 4 pi V Int eta
+!-- dnu and absorption 4 pi V Int chi J dnu [erg/s] of the formal integral
+!-- over the comoving frequencies of its J (the range of the spectrum),
+!-- with the J of the last pass: continuum emission of the LTE opacities
+!-- (free-free and LTE bound-free, kappa_emit B(T_e)), NLTE bound-free
+!-- recombination (grd_emnbf), lines (K nu/c beta S of the level populations, the
+!-- lines kept after in_fi_lcut), Sobolev-continuum scattering (bbsob,
+!-- kappa_sc J_MC) and electron scattering (sigma J of the passes);
+!-- absorbed by the continuum (grd_cap), the lines (K nu/c beta J at the line
+!-- centre; beta the mu-averaged Sobolev escape probability), bbsob and
+!-- electrons.  "true" leaves out the two scatterings.
+    use nltextrmod, only:nxt_wlact
+    integer :: c,jl,g,j
+    real*8 :: v,nu,dnu,tc,bn,y,w,jl1,el(5),ab(4)
+    integer :: iq
+    real*8 :: be,q,tq,dvc,vrc,rcc
+    real*8,parameter :: gmu(8) = [0.019855071751231856d0,0.10166676129318664d0, &
+         0.23723379504183550d0,0.40828267875217510d0,0.59171732124782490d0, &
+         0.76276620495816450d0,0.89833323870681336d0,0.98014492824876814d0]
+    real*8,parameter :: gw(8) = [0.050614268145188130d0,0.11119051722668724d0, &
+         0.15685332293894364d0,0.18134189168918100d0,0.18134189168918100d0, &
+         0.15685332293894364d0,0.11119051722668724d0,0.050614268145188130d0]
+    open(4,file='output.cellem_fi',status='replace')
+    write(4,'(a,f9.1,a,f9.1,a)') '# (SL_CELLEM) formal integral per cell [erg/s], comoving, last pass, over',&
+         cc/exp(lj0 + (nj-mx-1)*dlj)*1d8,' -',cc/exp(lj0 + mx*dlj)*1d8,' A (comoving)'
+    write(4,'(a)') '# emitted: e_lte = kappa_emit B(T_e) (free-free + LTE opacities), e_nbf NLTE bound-free,'// &
+         ' e_line lines (K nu/c beta S, beta = mu-averaged Sobolev'// &
+         ' escape probability), e_sob Sobolev-continuum scattering of J_MC, e_es electron scattering;'// &
+         ' absorbed: a_cont grd_cap J, a_line K nu/c beta J(line centre), a_sob, a_es; e_true = e_lte + e_nbf +'// &
+         ' e_line, a_true = a_cont + a_line (the Monte Carlo counterparts of e_tot and a_tot in output.cellem_mc)'
+    write(4,'(a6,a13,a9,13a12)') '# cell','r_centre','T_e','e_lte','e_nbf','e_line','e_sob','e_es','e_true', &
+         'a_cont','a_line','a_sob','a_es','a_true','et-at'
+    do c=1,ncell
+       v = 4d0*pi*4d0*pi/3d0*(xarr(c+1)**3 - xarr(c)**3)
+       tc = 1d0/tempinv(c)
+       el = 0d0
+       ab = 0d0
+       rcc = 0.5d0*(xarr(c) + xarr(c+1))
+       dvc = (vxarr(c+1) - vxarr(c))/(xarr(c+1) - xarr(c))
+       vrc = vel(c,rcc)/rcc
+       do jl=mx+1,nj-mx
+          nu = exp(lj0 + (jl-1)*dlj)
+          dnu = nu*dlj
+          g = groupof(nu)
+          if(g <= 0) cycle
+          y = hh*nu/(kb*tc)
+          bn = 0d0
+          if(y < 700d0) bn = 2d0*hh*nu**3/cc**2/em1(y)
+          el(1) = el(1) + grd_capemit(g,c)*bn*fhot(c)*dnu
+          el(2) = el(2) + grd_emnbf(g,c)*sb*tc**4/pi/nxt_dnug(g)*fhot(c)*dnu
+          ab(1) = ab(1) + grd_cap(g,c)*jfi(jl,c)*dnu
+          if(allocated(grd_capsc)) then
+             el(4) = el(4) + grd_capsc(g,c)*jgx(g,c)*dnu
+             ab(3) = ab(3) + grd_capsc(g,c)*jfi(jl,c)*dnu
+          endif
+          el(5) = el(5) + etj(jl,c)*dnu
+          ab(4) = ab(4) + grd_sig(c)*jfi(jl,c)*dnu
+       enddo
+       do j=lt_j1,lt_j2
+          if(lt_kq(j,c) <= 0d0) cycle
+          nu = cc/nxt_wlact(j)
+          w = (log(nu) - lj0)/dlj + 1d0
+          if(w < mx+1 .or. w >= nj-mx) cycle
+          jl = int(w)
+          w = w - jl
+          jl1 = (1d0-w)*jfi(jl,c) + w*jfi(jl+1,c)
+!-- Sobolev escape probability, averaged over mu (8-point Gauss on [0,1]):
+!-- the net of a line is K nu/c beta (S - J_c); the gross K nu/c S of a thick
+!-- line is reabsorbed in place and would swamp the cell totals
+          be = 0d0
+          do iq=1,8
+             q = abs(gmu(iq)**2*dvc + (1d0-gmu(iq)**2)*vrc)
+             tq = lt_kq(j,c)/max(q,1d-30)
+             if(tq < 1d-6) then
+                be = be + gw(iq)*(1d0 - 0.5d0*tq)
+             else
+                be = be + gw(iq)*(-em1(-tq))/tq
+             endif
+          enddo
+          el(3) = el(3) + lt_kq(j,c)*nu/cc*be*lt_sl(j,c)*nu**3
+          ab(2) = ab(2) + lt_kq(j,c)*nu/cc*be*jl1
+       enddo
+       el = v*el
+       ab = v*ab
+       write(4,'(i6,es13.5,f9.1,1p,13e12.4)') c,0.5d0*(xarr(c)+xarr(c+1)),tc,el,el(1)+el(2)+el(3), &
+            ab,ab(1)+ab(2),el(1)+el(2)+el(3)-ab(1)-ab(2)
+    enddo
+    close(4)
+  end subroutine cellem_fi
 !
   subroutine jfine
 !-- the J of the coarse passes onto the grid of the spectrum (linear in
