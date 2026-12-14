@@ -760,8 +760,18 @@ with a median change of about 0.3.
     rerun on a clean outer CSM.
   - Test switch `in_nltex_topcore` (default off, byte-identical off) drops
     the top states' core shells from the opacity. Runs from exX_3 with it
-    on, and an `SL_LTESPLIT` split of the LTE-opacity term into model-ion
-    and top-state cores, are queued.
+    on are queued.
+  - Confirmed by a scratch diagnostic (an `SL_LTESPLIT` split of the
+    LTE-opacity term by element and kind, 2 iterations from exX_1, at the
+    final T_e; erg/s/cm³, negative = heating). At c90 (1.78e6 K) lte_net
+    −1.525e-11 is top-state core shells −1.568e-11 plus line opacity
+    +4.3e-13. Model-ion core shells are −3.7e-15 and free-free +8e-17. Of
+    the top-state term, Fe (Fe VII) is 74 %, then Si, S, Mg and Ca. c100
+    is the same (−7.54e-12 of −7.33e-12, Fe 74 %). The top-state cores
+    are also the largest heating term at c46 (−7.1e-4) and c80 (−5.2e-8),
+    where line cooling (+7.5e-4, +6.8e-8) balances them. So the switch
+    will move T_e in the dense shell and inner CSM too, not only in the
+    runaway cells.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
