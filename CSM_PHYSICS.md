@@ -2631,6 +2631,102 @@ should track FI/MC − 1 class by class, and the excess should sit in the cells 
 large (S − J_b)/S. The growth is 1.08 for `ctl_S3fi` and 1.06 for `clf_S3dfi`; across the other FI
 runs it ranges from 1.00 to 1.24. These have not yet been matched to their classes' FI/MC.
 
+*Resolution of the lead and the class test (scratch builds; no defaults changed).* The two
+paragraphs above are superseded as follows.
+
+- **Populations, lag and noise.** Each iteration solves the populations from the previous Monte
+  Carlo J and then runs the Monte Carlo with them. An FI-only warm start keeps them as saved. So
+  the FI pairs S(P_n), solved from J_{n−1} and damped, with J_n.
+  - The thermal balance closes in c30–37 (residual ≤ 1e-4, dT −0.2 to +0.1 %), and the LTE,
+    bound-free and deposition terms of `fi_ebal` agree with `output.tebal`. The lines' net
+    radiative loss with the saved populations is 4.6 times the collisional net cooling.
+  - With the energy balance R = (E − A)_cont + (Lem − Labs)_β + (Pem − Pabs) − grd_emit, c30–37
+    give R = +1.75e43 erg/s, 1.9 × grd_emit. One undamped update (`in_nlteh_damp = 1`) lowers it
+    to +1.11e43.
+  - A re-solve of the statistical equilibrium at the saved T_e and Monte Carlo J, undamped and
+    before the FI (scratch `SL_FIRESOLVE`), gives R = −2.9e42 and −2.7e42 on two Monte Carlo
+    realizations of the state. The imbalance therefore came from the lag and the damping. The
+    small negative remainder is reproducible; candidates are the warm start's J_c in LDB-thick
+    groups and T_e not being re-solved.
+  - The FI excess does not move with any of this. FI/MC over 1–25 kÅ is 1.076 (saved), 1.071
+    (undamped), 1.074 and 1.070 (re-solved, two realizations), with growth 1.08. C II 6580 is
+    23.5–25.6 Å and O I 8446 12.4–14.7 Å across all four, which is the realization scatter
+    (±1 Å).
+- **Convergence floor of the shell.**
+  - The NLTE change per iteration in c29–37 is 5–7 % in ctl, flat over 6 iterations. Along the
+    clf chain it falls 0.58 → 0.09 over 22 iterations, then stalls.
+  - The per-line J_b of two Monte Carlo realizations at the same state differ by σ ≈ 5–7 % (median
+    |ΔJ_b/J_b|/√2 = 0.034–0.046). The median ratio is 1.0000 ± 2e-4, so J_b is unbiased.
+  - The cells' largest changes are set by minor states (x = 1e-4–1e-3).
+  - The shell has therefore reached the Monte Carlo noise floor of J_b, and damping, Ng or
+    Anderson acceleration cannot push it lower. More packets or an average of J_b over iterations
+    could. The outer cells' oscillation (0.3–2.7) has negligible spectral weight.
+  - The Icn analog states (the record lineage, ctl, clf) are not NLTE-converged to `in_nltex_tol`
+    in the shell, and their grades carry this.
+- **Where the FI excess comes from: trapped-photon electron scattering.**
+  - The passes resolve the line profiles, so J inside a thick line approaches S, and each pass
+    scatters that J with the thermal kernel (formalmod: "the trapped photons' scattering is
+    already in the emissivity"). The FI therefore contains the electron scattering of trapped
+    line photons.
+  - With `in_nltex_esrates = f` (ctl) neither the Monte Carlo nor the rates do. `nx_linees` acts
+    only with esrates or static profiles, and ctl has `in_nltex_dopmc = 0`, so no static cells.
+  - Per process, with the per-cell tally (`SL_CELLEM`, csm-ibn 221315d) in c30–37 over 1–25 kÅ:
+    - FI line emission χβS is 1.10 times the Monte Carlo's line emission. The FI's line absorption
+      at its line-centre J is 1.11 times the Monte Carlo's. Continuum absorption agrees (1.007).
+    - FI NLTE bound-free emission equals the Monte Carlo's re-emission-origin bound-free emission
+      to 0.1 % (5.47e43). The Monte Carlo's further 2.0e43 comes from continuum absorption that
+      the cdestmc pump diverts into lines.
+    - The SE carries that pump as P·J_c in the line rates and as the reduced photoionization, so
+      χβS counts the pumped upper levels.
+    - The saved and re-solved population sets change these by ≤ 0.4 %.
+  - The FI's line-centre J exceeds J_b(MC) by 1.15–1.77 for C II 6578/6583 and 1.05–1.31 for
+    C III 4650/4651 in c30–37.
+- **Pairing of `in_nltex_esrates` and the FI recipe (ctl, FI/MC over 1–25 kÅ; FI re-solved).**
+
+| esrates | in_fi_nes | FI/MC | per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10 kÅ) |
+|---|---|---|---|
+| f | 12 | 1.074 | .906 .941 1.094 1.135 1.169 1.122 1.092 1.071 1.122 |
+| t | 12 | 0.817 | .850 .837 .706 .737 .862 .797 .836 .897 1.042 |
+| t | 0 | 0.952 | .880 .890 .918 .956 1.000 .992 .983 1.001 1.014 |
+
+  - With esrates = t the Monte Carlo and the rates carry the trapped photons' scattering (escape
+    β + bes, emission of the scattered photons off the line centre). The FI recipe that the code
+    pairs with it is nes = 0: `trapped_es` emits n_u A bes hν/4π, and J_MC carries their further
+    scattering. That recipe matches the Monte Carlo within 2 % from 5 kÅ redward, and is 4–12 %
+    low below 5 kÅ.
+  - With the passes, the trapped scattering is counted through the line-centre J of bins of
+    60 km/s (10 of 12 passes) and 10 km/s (the last two), against Doppler cores of 5–20 km/s. That
+    over-counts it relative to esrates = f (+7 %, growing over the passes) and under-counts it
+    relative to esrates = t (−18 %, falling over the passes).
+  - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band is .95 .91 .95 1.02
+    1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02 (2019hgp: 2.02).
+  - FI metrics, esrates = t, nes 0: bands 1.914 1.435 .685 .557 .460; C II 6580 13.1, C III 4650
+    −12.3, C III 5696 13.4, C IV 5801 −9.9, O I 7774 −9.5, O I 8446 9.4 Å (with nes 12: 27.0, −20.3,
+    15.7, −7.5, −10.0, 12.0).
+  - Caveats:
+    - The esrates = t state has 4 iterations from ctl_S3 and is still relaxing (shell change .31
+      → .21 → .13, T factors up to 1.04).
+    - The Monte Carlo's own EWs scatter by 5–12 Å between realizations at this packet count, so
+      only its bands grade.
+- **Other classes.** The FI/MC excess splits into a pass-1 part and the growth over the passes:
+
+| case | pass-1 FI/MC | growth | FI/MC | colour |
+|---|---|---|---|---|
+| Icn ctl (`ctl_S3`) | 0.996 | 1.081 | 1.076 | red-heavy |
+| IIn D16A02D | 1.032 | 1.123 | 1.159 | flat |
+| IIn D16A20H | 1.019 | 1.157 | 1.178 | red-rising |
+| IIn D16A40 | 1.065 | 1.113 | 1.185 | flat |
+| Ibn V3_4 | 0.987 | 0.996 | 0.984 | — |
+| Ibn H6 | 1.060 | 1.0375 | 1.100 | bluest, 1–4 kÅ |
+
+  - The IIn and Ibn rows are from their sessions' logs; the IIn L is over 3500–10000 Å.
+  - The pairing result is not universal. The Ibn H6 state with esrates = t and nes 12 stays at
+    1.094, because its excess is continuum (a Fe-group UV forest with a cdest pump mismatch; under
+    test there).
+  - The candidate recipe for esrates = t states is passes for the continuum and the line wings,
+    with the in-core trapped scattering analytic (bes) as in the rates. It is a scratch
+    prototype, not a default. Any change of the record recipe goes to the user.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
