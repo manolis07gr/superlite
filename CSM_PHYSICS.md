@@ -2627,6 +2627,30 @@ on from C, with the populations re-solved).
     The UV pumping field is within ~10 % of CMFGEN's (relative to the optical, SuperLite is
     5–10 % lower at 2000–3000 Å and ~15 % higher at 3000–3500 Å). The remaining difference
     is in the state (T_e, ionization), not in the transfer.
+
+    The 3000–3500 Å difference is a difference in species, not in transfer. The CMFGEN test run
+    (`cmfs3_clean`) carries He, C, N, O, Ne, Mg, Si, S, Ca, Fe, Co and Ni. SuperLite also carries
+    Na, Ti II–III and Cr II–III; in cells 38–46 the mass fractions are Ti 2.4e-5 and Cr 1.1e-4,
+    against Fe 1.4e-3.
+
+    The Sobolev optical depths of all lines in the SuperLite atoms locate it. They are computed
+    from the cell populations, with LTE inside each super-level and t = r/v = 1.5e7 s. The weight
+    is Σ min(τ, 1) per band, averaged over cells 38–46. Ti II + Cr II carry:
+
+    | Å | 2500–3000 | 3000–3500 | 3500–4000 | 4000–5000 |
+    |---|---|---|---|---|
+    | run C's state | 28 % | 61 % | 31 % | 25 % |
+    | H6 | 42 % | 74 % | 71 % | 61 % |
+
+    - At 3000–3500 Å the strong Ti II (a⁴F–z⁴G 3349–3383 Å, 3234–3242 Å) and Cr II multiplets
+      dominate. At 2500–3000 Å Fe II dominates (50 %).
+    - A run without Ti and Cr has less trapping in exactly that band. Its lower J at 3000–3500 Å
+      (0.75–0.92), with agreement within ~10 % on either side, is what that predicts.
+    - Neither the paper nor the Zenodo README lists the reference model's species, so whether
+      it carried Ti and Cr is not known.
+    - In H6 the cooler, more Fe II-rich shell raises the Ti II + Cr II share in all bands (above).
+      The Fe-group mixture of the shell, not only Fe II, shapes SuperLite's 3000–5000 Å, which is
+      a caveat for comparisons with any reference that lacks Ti and Cr.
   - In that state (W10) the metastable lower levels of the red lines are overpopulated, and
     more so outward as n_e falls from 8.5e9 (cell 36) to 2.8e6 (cell 46). Their n/g relative to
     the ground a⁶D, over Boltzmann at T_e:
