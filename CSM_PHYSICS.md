@@ -848,6 +848,30 @@ with a median change of about 0.3.
     optical. Not yet confirmed: a per-ion emission tally (`SL_EMION`) is
     needed. The statement above that the ext set is the more complete
     physics, and that the X16 agreement rests on missing emission, stands.
+  - **Why the shocks run hotter with the ext set (balance scans):** at
+    c36 (reverse shock), c46 and c50 (forward shock), `SL_TESCAN` scans
+    from exX_3 and e2X_16 (each at its own J; n_e equal to 0.3 %) put the
+    roots at 191 vs 157 kK, 190 vs 162 kK and 163 vs 125 kK. At c36, where
+    the shock injection (2.8e-2 erg/s/cm³) balances the cooling and pi/rec
+    are negligible, the ext set loses cooling rather than gaining heating:
+    at 186 kK the LTE-opacity net cooling is 2.5e-2 vs 3.7e-2. In X16 the
+    bbext lines of O and N (the stages above its model ions) carry
+    ~1.2e-2 of it. In the ext set those elements sit in O VII / N VI
+    (≥ 0.99), which barely cool at 190 kK, and only the Ne NLTE collisional
+    cooling (2.2e-3) partly replaces them. In the forward shock the
+    photoionization heating is ×6–10 higher with the ext set, and the NLTE
+    collisional cooling is lower.
+  - **200–1000 eV sampling is not limiting:** biasing the NLTE emission
+    ×20 into 12–62 Å (`in_nltex_fbias`, 2 iterations from exX_3; the bias
+    acts from iteration 2, so the populations, which respond at iteration 3,
+    are unchanged by construction) leaves J at 200–1000 eV in the reverse
+    shock c35–41 as empty as before (≤ 4e5 against 5e10 at 100–200 eV;
+    552–1000 eV is zero in both). J at 54–200 eV moves by ≤ 20 % (MC noise
+    level at c46/c50), and the MC luminosity moves by ≤ 4 % in every UV
+    and optical band (the humps at 4000/5000/6000/6850 Å: +3.1, −1.3,
+    +2.7, −4.1 %; L(3500–10000 Å) −0.1 %). The cells have no emitters at
+    those energies to bias, so the empty band is physical, not a sampling
+    deficit.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
