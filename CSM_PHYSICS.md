@@ -792,6 +792,46 @@ with a median change of about 0.3.
     still > 1e6 K in both. But it makes the hot outer CSM an unlikely
     sole cause of the extended set's weak N III / He II and absorbed Hα
     against X16. A bracket only (see the flag row).
+- **Extended atom set (C V–VI, N V–VII, O VI–VIII, Ne V–VIII): the
+  flash-line change is physical in kind.** The change from X16 (N III 12.8 →
+  7.0 Å, He II 6.1 → 4.3, Hα +14 → −10) is in the Monte Carlo spectrum too
+  (exX_3 vs e2X_16, last two of four iterations), so it is not a
+  formal-solution artefact. The 5400–5600 Å flux is ×1.42, and the MC Hα EW
+  is −66 vs +5.5 Å. The total luminosity is equal (4.667e43 vs 4.662e43
+  erg/s), but 2.8e42 erg/s moves from 912–3500 Å into the optical and IR.
+  In 100 Å bins the gain is in broad humps at ~4000, ~5000, 5900–6100 and
+  6800–6900 Å (×1.6–1.9), with Hα in the trough between the last two.
+  - The humps are the Δn = 1 Rydberg ladders (n ≈ 6–10, collapsed
+    l-levels, gf 50–450) of the new ions. They coincide across ions
+    because λ ∝ 1/Z_eff²: C V + N V 6→7 at 4945 Å; O VII, Ne VII, Ne VIII
+    and N VII near 6069–6085 Å. The atom files reproduce the measured
+    O VI 3811/3834, N V 4604/4620, C V 2271 and O VI 5290 Å. Missing
+    collision strengths follow the code's van Regemorter / omegaset rule,
+    as for the standard ions, with no inflated default.
+  - In X16 these stages were single-level top states, which hold the gas
+    but cannot emit, and whose K-shell absorption entered the balance as
+    absorption-only heating. The ext set gives them levels, so recombination
+    cascades through the ladders. These are C V 0.96 and N V 0.65 in the
+    dense inner ejecta (c1), O VII and N VI ≈ 1 in the reverse shock
+    (c34–41), and O VIII, N VII and Ne VIII in the shocked CSM (c45–55).
+    The absorption-only heating becomes photoionization with recombination
+    cooling. So the ext set is the more complete physics. **The X16 / D16
+    flash-line agreement with SN 1998S is conditional on the missing
+    emission of these stages.**
+  - The ladders are not truncated. Milne recombination from the files'
+    cross sections at 190 kK: n_max is 29–30 (O VIII: 9), ≤ 0.3 % of the
+    recombinations go into the top level, and 5–30 % go into n ≥ 7 (the
+    optical ladders) depending on the ion.
+  - The shocked zones are 20–60 % hotter with ext (c35–41: 176–197 vs
+    141–164 kK; c46–54: 153–192 vs 100–164 kK). The extra heating is the
+    new ions' NLTE photoionization heating (×3–9), not core shells (their
+    tops are bare nuclei; their own core shells are ≤ 10 % of it, Ne only).
+    The MC J is unchanged above 3 keV (the shock source), but ×1.3–8 at
+    100–1000 eV in c46/c50 and ×150 at 100–200 eV in c36. The new ions'
+    own soft emission photoionizes the neighbouring shocked cells: a
+    radiative feedback whose strength is not yet tested. A thermal-balance
+    scan at fixed J is queued. In c36, 200–3000 eV has no MC packets (both
+    sets), so that band is unsampled there.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
