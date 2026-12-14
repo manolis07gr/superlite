@@ -2715,6 +2715,55 @@ on from C, with the populations re-solved).
   - The feature near 4686 Å in the model is an Fe-group blend: He II 4686 emits 8.8e37 erg/s
     (EW ~0.2 Å).
 
+- **The local detailed balance of the thick groups and the He I lines (T5–T7, from H6).** The
+  He I lines of H6 are about half of CMFGEN's (formal integral, EW of He I 5876 111 Å against
+  207 Å). One candidate was the J of the groups in local detailed balance
+  (`in_nltex_ldb = 30`). In cells 34–42 of H6 the term Λ*S of those groups is 1.06–4.6 times
+  the Monte Carlo estimate at 228–912 Å (`output.nltex_ldb`; J_ext = 0 everywhere). Each test
+  restarted from the H6 state with nothing else changed, and none changed the code.
+
+  | run | `in_nltex_ldb` | iterations | emission-weighted median change per iteration | FI He I 5876 / 6678 / 7065 / He II 4686 EW [Å] |
+  |---|---|---|---|---|
+  | H6 | 30 | 3 | 0.0135, 0.0071 | 111 / 51 / 132 / 21 |
+  | T5 | 0 (off) | 3 | 0.35, 11.3 (diverges) | 240 / 72 / 177 / 62 |
+  | T6 | 300 | 4 | 0.091, 0.078, 0.047 | 112 / 53 / 135 / 21 |
+  | T7 | 3000 | 4 | 0.141, 0.105, 0.066 | 113 / 53 / 136 / 21 |
+  | CMFGEN | | | | 207 / 85 / 182 / 13 |
+
+  - Only T5 reaches CMFGEN's He I lines, and only in its third iteration, where the state runs
+    away: the largest change of a state in a cell is up to 4×10⁴. In that iteration the He II
+    4686 EW triples and 3700–4500 Å brightens by 15 %.
+  - In the Monte Carlo spectrum of each iteration, He I and He II rise together only in that
+    iteration. The He I 5876 EW of the Monte Carlo is 59 Å in iteration 2 and 126 Å in
+    iteration 3, against 66–70 Å in H6, T6 and T7.
+  - With the term restricted to τ ≥ 300 or τ ≥ 3000 the state converges and is H6's to within a
+    few per cent in every band and line.
+  - The He I deficit is therefore not set by the local detailed balance of the thick groups. The
+    gain of T5 belongs to its divergence, and `in_nltex_ldb = 30` stays.
+  - The ratio of the formal integral to the Monte Carlo at 1000–25000 Å is 1.100 (H6), 1.097
+    (T6) and 1.095 (T7).
+- **Monte Carlo against CMFGEN without normalization.** Every band of H6 normalized at
+  5500–5750 Å looked low (0.62–0.83). The normalization window itself is high: SuperLite has
+  no counterpart of CMFGEN's broad absorption at 5500–5800 and 5950–6050 Å, the blue wing of
+  He I 5876, where CMFGEN falls to 0.45–0.7 of SuperLite.
+  - In absolute L_λ (Monte Carlo of the last iteration over CMFGEN's 4πd²F_λ), the bands
+    are 0.97 (2000–3000 Å), 0.81 (3000–3800), 0.91 (3800–4500), 0.98 (4500–5200), 1.30
+    (5500–5750), 1.17 (6000–6200), 1.08 (6300–6900), 0.89 (7000–8000), 1.01 (7300–7500) and
+    1.03 (8000–9000).
+  - At 1000–25000 Å the Monte Carlo has 0.953 of CMFGEN's 2.309e42 erg/s, and the formal
+    integral 1.050.
+- **Other closures of the formal integral against the Monte Carlo (T1, T3, T4; 3 iterations
+  each from H6).**
+  - The far-side e.s. rates (`in_nltex_esrates = t`, T1) give FI/MC 1.094.
+  - Capping the continuum destruction by the forest and diverting continuum absorption into
+    lines (`in_nltex_cdestf`, `in_nltex_cdestmc`, T3) give 1.100, with a near-UV Monte Carlo
+    further from CMFGEN (0.67 at 2000–3000 Å, normalized at 5500–5750).
+  - Without continuum destruction (`in_nltex_cdest = f`, T4), the ratio is 1.106. The formal
+    integral's J at 1000–1200 Å becomes 2–5 times the Monte Carlo's in cells 33–38, against
+    1.5–1.8 in H6, and the Monte Carlo at 2000–3000 Å falls to 0.84 of CMFGEN in absolute
+    terms.
+  - None closes the 10 % excess. The H6 settings stay.
+
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
 (`Runs/iin_day20/D22U12N/README.md`, U12T; branch csm-icn.) At the U12g state CMFGEN's GENCOOL (one
