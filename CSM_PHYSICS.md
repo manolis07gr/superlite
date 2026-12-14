@@ -2558,8 +2558,32 @@ on from C, with the populations re-solved).
   extrapolation of the T_e history is ill-posed with g ≈ 1, and `in_te_secant` (weight ≤ 2) at best
   halves the time. The difference: the Icn shell cools toward a nearby root, while the Ibn front
   heats and ionizes, and whether it runs away through the J feedback (a hot cell 33 that makes
-  more UV) is not settled by the fixed-J scan. That test is to hold cell 33 at cell 34's T_e
-  (`SL_TEHOLD`) for one chunk, then release it for two (pending).
+  more UV) is not settled by the fixed-J scan.
+
+  The J-coupled test settles it: no runaway, and a single fixed point between the two sides.
+  Cell 33 was held at cell 34's T_e, 11700 K (`SL_TEHOLD=33,33,11700`), for one chunk from W10
+  (H1), then released for five normal chunks (H2–H6, build b, 3 iterations each):
+
+  | chunk | T_old | T_e | root (J coupled) |
+  |---|---|---|---|
+  | W10 | 9655 | — | 9727 (fixed-J scan) |
+  | H1 (held) | 11700 | 11700 | 10632 |
+  | H2 | 11219 | 11007 | 10799 |
+  | H3 | 10864 | 10783 | 10704 |
+  | H4 | 10711 | 10667 | 10622 |
+  | H5 | 10626 | 10598 | 10570 |
+  | H6 | 10579 | 10562 | 10546 |
+
+  - Holding cell 33 hot hardens its own J: the root rises by ~1 kK, but stays below the held T_e.
+  - After the release, cell 33 cools. The gap to the root shrinks by about 0.6 per chunk
+    (−79, −45, −28, −16 K). That points to a fixed point near 10.5 kK, approached from above.
+  - The normal sequence approaches the same point from below: at W10 the root lies above T.
+  - So W10's cell 33 (9.66 kK) was ~0.9 kK short of the converged front.
+  - Cells 31, 32, 34 and 35 stay within 10 K of their roots throughout.
+  - In H6 the band steps are +0.005, +0.008 and +0.009 in the three UV bands (1000–1500,
+    1500–2000 and 2000–2700 Å) and −0.0001 in total, against W10's +0.03 and +0.007.
+  - The hold works as one large extrapolation step that the free run then relaxes from. It is
+    a test, not a recipe.
 
 - **The red Fe II emission: a CMFGEN reference and the pumping field.** In the V3 run the
   5500–6100 Å band (1.25–1.34 × CMFGEN when both are normalized at 4000–5500 Å) is a forest of
@@ -2614,6 +2638,40 @@ on from C, with the populations re-solved).
     The odd upper terms z⁶F°/z⁴F° are at 0.05–0.4 of Boltzmann. Fe II/Fe III rises from 0.03
     to 0.48 (cell 43). Both the ionization and the excitation of Fe II in cells 38–46 set the red
     lines. CMFGEN's populations for this model are not available to say which one differs.
+
+- **The final state (H6) against CMFGEN.** The ultraviolet deficit was a convergence effect.
+  Neither the physics nor the formal integral was changed. Bands of the formal-integral spectrum
+  over CMFGEN's (Zenodo `pwr2e42_he4p0_CDS_3e15.fl`), both normalized at 4000–5500 Å:
+
+  | state | 2000–3000 | 3000–4000 | 5500–6100 |
+  |---|---|---|---|
+  | V3_4 | 0.76 | 0.86 | 1.20 |
+  | W5 | 0.82 | 0.91 | 1.23 |
+  | W10 | 0.95 | 0.97 | 1.25 |
+  | H3 | 1.04 | 1.00 | 1.26 |
+  | H6 | 1.08 | 1.02 | 1.26 |
+
+  - The rise after H3 comes while cell 33 cools, so it is the slow relaxation of the Fe-group
+    ionization in the shell, not cell 33's T_e. In H6 it is ≲ 1 % per chunk.
+  - Formal integral against Monte Carlo (V3_4, `in_fi_nes` 12, `in_fi_nesdv` 60): within
+    1–3 % redward of 3000 Å; −6 % at 2000–3000 Å and +6 % at 1000–2000 Å, where the Monte
+    Carlo varies by 4 % between iterations; −1.8 % overall. The Icn pattern (the formal
+    integral 10 % low at 1000–3000 Å and 5–20 % high redward) does not appear here.
+  - The electron-scattering optical depth of the H6 state, Σ n_e σ_T Δr over the grid, is
+    1.05 (0.999 in the shell, cells 29–50; V3_4 1.01, W10 1.04). The reference model gives
+    0.85 (Dessart et al. 2022), so SuperLite's n_e column is ~20–25 % higher.
+  - The reference's Rosseland-mean optical depth (1.42) is not comparable: CMFGEN's Rosseland
+    mean includes the comoving-frame line opacity of the resonance zones as well as e.s.
+  - The red excess, 1.26 × CMFGEN at 5500–6100 Å (25–30 % since W10), is documented as a state
+    difference: the Fe II ionization and excitation of cells 36–46 (the bullet above). It has not
+    changed since W10, does not respond to cell 33, and is not tuned.
+  - Per line (`SL_EMION`, V3_4): the UV Fe-group lines absorb and emit about equally (Fe II:
+    absorbed 8.7e42 and emitted 8.3e42 erg/s in lines at 2000–3000 Å). Fe II's 5500–6100 Å
+    lines emit 2.6 × what they absorb (1.2e41 against 4.7e40). The surplus, ~0.8 % of Fe II's
+    UV absorption, is fed from above by pumping cascades and collisions, which this tally does
+    not separate. The Monte Carlo diffusion steps are not tallied.
+  - The feature near 4686 Å in the model is an Fe-group blend: He II 4686 emits 8.8e37 erg/s
+    (EW ~0.2 Å).
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
