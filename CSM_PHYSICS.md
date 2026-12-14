@@ -2562,6 +2562,75 @@ C II and O I remain 5–30 and ~3 times too strong. They are still falling, so t
 bounds for this option set. The options are not defaults. The `icn_E06f` record (defaults with
 `in_nltex_tecdest`) is converged by its own criterion and is not affected.
 
+**Formal integral against the Monte Carlo per band: where the FI excess comes from (Icn control state
+`ctl_S3`, nes 12).** Over 1000–25000 Å the formal integral (FI) gives 1.076 of the Monte Carlo L of
+the same state. Per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10–25 kÅ) the ratio is 0.92, 0.95, 1.09,
+1.14, 1.16, 1.14, 1.10, 1.08, 1.12, so the excess is in the optical and near-IR. The relaxed
+`clf_S3d` state gives 1.048. Its regression metrics are 2.096, 1.401, 0.722, 0.544, 0.399, and C II 6580
+is 1.7 Å, O I 7774 −6.6 Å and O I 8446 5.4 Å. Against `icn_E06f` every metric fails `regress_analogs.py check`, as `ctl_S3fi` does too. This is a
+change of model, not a regression, and the record is not replaced. The diagnostic `output.fi_jes`
+(per cell, ∫J dν of the last pass over the Monte Carlo's) gives 1.08, 1.05 and 1.03 in cells 35, 41 and 55 of
+`clf_S3d`.
+
+*Established: the excess builds up inside the electron-scattering passes.* Pass 1 uses the Monte
+Carlo J as the scattering source, and its L (9.41e42 erg/s) is 0.996 of the Monte Carlo
+(9.45e42). Passes 2–12 raise it monotonically to 1.018e43 (+8 %): about 1 % per pass at first,
+with steps of +2.5 % and +0.2 % after the two Ng accelerations, and 0.03 % per pass at the end
+(largest change of a cell's J 4e-4). So the passes have converged, and the FI−MC difference is the
+self-consistent J of the passes rising above the Monte Carlo's. It does so mainly in cells 30–37
+(per-cell J_FI/J_MC 1.10–1.23). Pass 1 cannot show such an excess, because its scattering source
+σJ_MC is fixed: photons emitted in excess at high τ_es are absorbed by the electrons and not
+re-emitted.
+
+*Ruled out.*
+- The scattering by the LTE lines (`grd_capsc`), which the FI re-emits with the Monte Carlo J. With that
+  term on the J of the passes (scratch build, `SL_FICAPSC`), the FI becomes 0.4–2.3 % brighter in
+  3–10 kÅ, widening the gap. Its gross change Σ capsc (J_FI − J_MC) 4πV is +6e42 erg/s (ratio
+  1.06–1.17 per band, again cells 31–36), and only about a tenth of it escapes.
+- The frequency redistribution of the electron scattering. The Monte Carlo scatters off thermal
+  electrons (`in_thm_thermal`; `in_nltex_esrates` is off, so `nxt_esfar`/`kskip` are inactive). The
+  passes redistribute their scattering emissivity with the same thermal kernel (`es_kernel`), and
+  `etrap`/`rescat` enter only with `in_fi_nes = 0`.
+- The NLTE line resonances. Both use the Sobolev depth K/|Q(μ)| per ray (the Monte Carlo with a
+  floor of 1e-3 max(|dv/dr|, v/r) on Q).
+- The FI's 10 km/s grid (code reading).
+- The line emission of the FI against the continuum destruction of the Monte Carlo
+  (`in_nltex_cdestmc`). The FI emits χβS, and the Monte Carlo's line de-activations escape with the
+  share β/(β+P), so both emit the β channel. The P channel goes into the continuum in both: through
+  `nxt_pdest` in the Monte Carlo, and through the thermal and bound-free emissivity of the state in
+  the FI.
+
+*Withdrawn: the line/continuum split.* An attempt to separate the line and continuum parts by
+masking the NLTE lines in the FI ran in two modes. Mode 1 sets the line source to 0, leaving pure
+absorbers. Mode 0 removes the lines. Each was compared with the Monte Carlo's channels by last
+emission (scratch build `SL_EMION`). It is not reliable, for three reasons.
+1. The masked FI still re-emits the unmasked Monte Carlo J (line light included) through σJ_MC at
+   `in_fi_nes = 0`. With mode 0, the lines-removed FI is 1.07–6.7 times brighter than with 12
+   passes.
+2. It also re-emits that light through capsc·J_MC at any nes.
+3. With the passes, it starts from J_MC and converges slowly at this τ_es. After 12 passes the
+   masked L still falls by 2.3 % per pass (6.4e42 → 2.0e42), and the lines-removed L by 0.4 % per
+   pass.
+
+So the masked continuum transmissions T_FI (0.27–0.52 over 5–10 kÅ with `SL_FICAPSC`) are upper
+bounds. The Monte Carlo's continuum transmission, 0.6–0.85 of them, does not show that the Monte
+Carlo blankets more. The per-element mask (He, C, O) differences are affected the same way.
+
+*Lead, not established.* The energy balance per cell with the Monte Carlo J (`output.fi_ebal`,
+scratch `SL_FIDUMP`) puts the lines' net β-channel emission 4πVχβ(S − J_b) at 5.7–7.5 % of their
+gross emission in exactly cells 30–37, against ±1–2 % elsewhere. J_b is the rates' own resonance
+estimator, `nxt_jb`. The cell totals leave out the P channel, so they do not close against
+`grd_emit` and cannot be read as an energy error. Untested is whether the damping of the populations
+between iterations leaves S out of step with the last J_b.
+
+*Test across classes.* The mechanism needs a source in excess of the Monte Carlo's J where τ_es
+traps it, so it should vanish where either is small. The FI/MC ratio is about 0.98 and flat in the
+Ibn twin, and flat or bluer in the IIn D16A40 and D16A02D, while the Icn control state and IIn
+D16A20H are red-heavy. Since pass 1 matches the Monte Carlo, the growth L(last pass)/L(pass 1) − 1
+should track FI/MC − 1 class by class, and the excess should sit in the cells with high τ_es and a
+large (S − J_b)/S. The growth is 1.08 for `ctl_S3fi` and 1.06 for `clf_S3dfi`; across the other FI
+runs it ranges from 1.00 to 1.24. These have not yet been matched to their classes' FI/MC.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
