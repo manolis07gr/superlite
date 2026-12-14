@@ -2681,33 +2681,55 @@ paragraphs above are superseded as follows.
     - The saved and re-solved population sets change these by ≤ 0.4 %.
   - The FI's line-centre J exceeds J_b(MC) by 1.15–1.77 for C II 6578/6583 and 1.05–1.31 for
     C III 4650/4651 in c30–37.
-- **Pairing of `in_nltex_esrates` and the FI recipe (ctl, FI/MC over 1–25 kÅ; FI re-solved).**
+- **Pairing of `in_nltex_esrates` and the FI recipe (ctl, FI/MC over 1–25 kÅ; FI on the saved
+  populations, no re-solve).** The FI runs on the populations that the last Monte Carlo
+  iteration used, and is compared with that iteration.
 
-| esrates | in_fi_nes | FI/MC | per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10 kÅ) |
-|---|---|---|---|
-| f | 12 | 1.074 | .906 .941 1.094 1.135 1.169 1.122 1.092 1.071 1.122 |
-| t | 12 | 0.817 | .850 .837 .706 .737 .862 .797 .836 .897 1.042 |
-| t | 0 | 0.952 | .880 .890 .918 .956 1.000 .992 .983 1.001 1.014 |
+| state | esrates | in_fi_nes | FI/MC | per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10 kÅ) |
+|---|---|---|---|---|
+| `ctl_S3` | f | 12 | 1.074 | .906 .941 1.094 1.135 1.169 1.122 1.092 1.071 1.122 |
+| `ctl_es2` | t | 0 | 1.067 | 1.011 1.047 1.112 1.073 1.094 1.052 1.051 1.043 1.034 |
+| `ctl_es2` | t | 12 | 1.319 | .993 1.061 1.425 1.421 1.503 1.410 1.352 1.295 1.240 |
 
   - With esrates = t the Monte Carlo and the rates carry the trapped photons' scattering (escape
     β + bes, emission of the scattered photons off the line centre). The FI recipe that the code
     pairs with it is nes = 0: `trapped_es` emits n_u A bes hν/4π, and J_MC carries their further
-    scattering. That recipe matches the Monte Carlo within 2 % from 5 kÅ redward, and is 4–12 %
-    low below 5 kÅ.
-  - With the passes, the trapped scattering is counted through the line-centre J of bins of
-    60 km/s (10 of 12 passes) and 10 km/s (the last two), against Doppler cores of 5–20 km/s. That
-    over-counts it relative to esrates = f (+7 %, growing over the passes) and under-counts it
-    relative to esrates = t (−18 %, falling over the passes).
-  - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band is .95 .91 .95 1.02
-    1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02 (2019hgp: 2.02).
-  - FI metrics, esrates = t, nes 0: bands 1.914 1.435 .685 .557 .460; C II 6580 13.1, C III 4650
-    −12.3, C III 5696 13.4, C IV 5801 −9.9, O I 7774 −9.5, O I 8446 9.4 Å (with nes 12: 27.0, −20.3,
-    15.7, −7.5, −10.0, 12.0).
-  - Caveats:
-    - The esrates = t state has 4 iterations from ctl_S3 and is still relaxing (shell change .31
-      → .21 → .13, T factors up to 1.04).
-    - The Monte Carlo's own EWs scatter by 5–12 Å between realizations at this packet count, so
-      only its bands grade.
+    scattering. On `ctl_es2` (four iterations from `ctl_es`, eight from `ctl_S3`) it gives the
+    Monte Carlo's band ratios to ≤ 0.03: 2.066 1.469 .713 .550 .466 against 2.041 1.439 .718
+    .558 .470. The EWs are C III 4650 −8.2, C III 5696 0.0, C IV 5801 −4.6, C II 6580 13.4,
+    O I 7774 −11.1 and O I 8446 9.7 Å, against −6.6, −1.7, −3.7, 19.0, −12.0 and 4.7 Å in the
+    Monte Carlo, whose own EWs scatter by 5–12 Å between realizations.
+  - The residual of the paired recipe is +5–11 % at 3–7 kÅ and +7 % in total. The esrates = f
+    pairing with the passes (+7.4 % on `ctl_S3`) and Ibn (+7.9 %) have the same size. In the
+    shell (c25–39) the LDB groups' Λ*S is 1.4–1.7 times the Monte Carlo's J at 228–504 and
+    504–912 Å, in both states. Whether this is the common residual is under test (LDB off).
+  - esrates = t with the passes counts the trapped scattering twice: the passes grow the
+    luminosity by 1.277 (pass 1 9.79e42, pass 12 1.25e43 erg/s).
+  - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
+    is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
+    (2019hgp: 2.02).
+- **Warm starts with esrates = t (defect, found here).**
+  - `output.nltex_jmc` saves J of the groups and J_b of the lines, but not `nxt_efsum`, the
+    far-side core absorption tally of the electron-scattered photons. A warm start sets
+    `nxt_have_mc` and leaves `nxt_efsum` = 0. The first iteration's macro-atom tables then take
+    zero core absorption for every Sobolev line, where they should take the tally or, failing
+    that, its expectation (−2 → `nx_bew`).
+  - In ctl (`in_nltex_dopmc` = 0, so every line is Sobolev) the first Monte Carlo iteration after
+    each such warm start is off by −5 to −16 % below 7 kÅ and +6 to +28 % redward. The next
+    iteration recovers to within 3 %. With esrates = f (`ctl_ud1` against `ctl_S3`) there is no
+    such offset (≤ 1 %). The Ibn T1 run (40 static cells, which keep bes J_es) shows none either.
+  - The rates are guarded at it = 1 (`lfar` needs it > 1). A re-solve before an FI-only run
+    (scratch `SL_FIRESOLVE`, `gas_update(2)`) is not, and solves the rates with no core
+    absorption. All re-solved FIs of esrates = t states were wrong for this reason, and are
+    replaced above. Their blue deficit (0.85–0.89 below 3 kÅ) was this defect.
+  - A plain FI-only run on a saved state is unaffected: the FI reads only the analytic
+    `nxt_bes`.
+  - Scratch fix: write `nxt_efsum` to `output.nltex_jef` next to `output.nltex_jmc`, and read it
+    back at a warm start; without the file, take the expectation (−2). With esrates = f the
+    build is byte-identical to the old one (`ctl_jfoff` against `ctl_ud1`: spectrum, emitchan
+    and state). On `ctl_es2` with the populations held, the first iteration is within 3.3 % of
+    the reference with the expectation fallback, and within 1.7 % with the saved tally, which is
+    the realization noise. Committing it is the user's decision.
 - **Other classes.** The FI/MC excess splits into a pass-1 part and the growth over the passes:
 
 | case | pass-1 FI/MC | growth | FI/MC | colour |
@@ -2723,33 +2745,12 @@ paragraphs above are superseded as follows.
   - The pairing result is not universal. The Ibn H6 state with esrates = t and nes 12 stays at
     1.094, because its excess is continuum (a Fe-group UV forest with a cdest pump mismatch; under
     test there).
-  - The candidate recipe for esrates = t states is passes for the continuum and the line wings,
-    with the in-core trapped scattering analytic (bes) as in the rates. It is a scratch
-    prototype, not a default. Any change of the record recipe goes to the user.
-
-**Test of the hybrid (negative).** The prototype masked the formal integral's J within
-±3 v_D of every line with kτ/(v/r) > 1, filled each masked run by linear interpolation, ran
-the 12 passes on that J, and kept the analytic trapped e.s. source. It was compared with nes 0
-and nes 12 on one relaxed esrates = t state (`ctl_es2`, four further iterations from `ctl_es`),
-all three with the re-solve of the populations. FI/MC against the `ctl_es2` Monte Carlo:
-
-| band (Å) | 912–2k | 2–3k | 3–4k | 4–5k | 5–5.5k | 5.5–6.1k | 6.1–7k | 7–10k | 10–25k | total |
-|---|---|---|---|---|---|---|---|---|---|---|
-| nes 0 | .894 | .885 | .914 | .955 | .990 | .980 | .983 | .994 | 1.013 | .949 |
-| hybrid | .894 | .882 | .858 | .955 | 1.091 | 1.014 | 1.056 | 1.061 | 1.142 | .970 |
-| nes 12 | .864 | .833 | .701 | .738 | .872 | .791 | .826 | .887 | 1.045 | .814 |
-
-  - The hybrid fails both aims. It leaves the blue below 3 kÅ where nes 0 has it (0.88–0.89),
-    and it puts 5 kÅ and redder 1–14 % high.
-  - The lines go the wrong way. C II 6580 has EW 38 Å in the hybrid, against 26 Å with nes 12,
-    16 Å with nes 0 and 19 Å in the Monte Carlo; O I 8446 has 26 Å against 11, 8 and 5.
-  - The wings of C III 5696 (continuum-normalised at ±1500–3000 km/s) are weaker than with
-    nes 12 (red side 1.01 against 1.05) and no stronger than with nes 0. The core mask also
-    removes the scattering of photons that have just escaped the line, which builds the e.s.
-    wings.
-  - A mask in frequency does not separate the trapped photons from the escaping ones, so the
-    hybrid is withdrawn. The bands below 3 kÅ are 0.86–0.89 of the Monte Carlo in all three
-    variants, so that deficit does not come from the e.s. treatment.
+  - A hybrid FI (12 passes on a J masked within ±3 v_D of every thick line, plus the analytic
+    trapped scattering) was tried and withdrawn. It was built to close a blue deficit of the
+    nes 0 recipe, and that deficit was the warm-start defect above. On the re-solved state it
+    also over-produced the red lines (C II 6580 38 Å against 19 Å in the Monte Carlo). It
+    weakened the C III 5696 wings, because a mask in frequency removes the scattering of photons
+    that have just escaped the line as well.
 
 ## 5. Running
 
