@@ -832,6 +832,22 @@ with a median change of about 0.3.
     radiative feedback whose strength is not yet tested. A thermal-balance
     scan at fixed J is queued. In c36, 200–3000 eV has no MC packets (both
     sets), so that band is unsampled there.
+  - **Correction (emission measure):** the shocked zones cannot make the
+    humps. With EM = Σ n_e² V in exX_3: ejecta c1–33 5.7e69 cm⁻³ (EM-weighted
+    T 33 kK), reverse shock c34–41 1.0e65 (185 kK), CDS c42–44 5.1e66
+    (23 kK), forward shock c45–55 4.2e64, CSM c56–106 2.8e64. The excess at
+    5900–6100 Å over X16 is ~1.5e41 erg/s. Recombination cascades from the
+    reverse shock give at most ~1e38 erg/s. In the dense ejecta, where the
+    new stages sit (c1: C V 0.96, N V 0.65 at 41 kK), the n = 6–10 levels
+    (~300 eV up) can be fed neither by collisions nor by recombination (no
+    C VI / N VI there). So the Rydberg-ladder coincidence names the
+    wavelengths but not the energy source. The likelier source is the UV
+    removed at 912–3500 Å (−2.8e42 erg/s), absorbed in new resonance lines
+    from ground states that were line-less tops in X16 (N V 1238/1242 is the
+    prime candidate), thermalized in the dense ejecta and re-emitted in the
+    optical. Not yet confirmed: a per-ion emission tally (`SL_EMION`) is
+    needed. The statement above that the ext set is the more complete
+    physics, and that the X16 agreement rests on missing emission, stands.
 
 ### 4.4 Benchmark against CMFGEN: IIn-like dense wind
 
