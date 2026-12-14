@@ -2663,24 +2663,42 @@ on from C, with the populations re-solved).
     to 0.48 (cell 43). Both the ionization and the excitation of Fe II in cells 38–46 set the red
     lines. CMFGEN's populations for this model are not available to say which one differs.
 
-- **The final state (H6) against CMFGEN.** The ultraviolet deficit was a convergence effect.
-  Neither the physics nor the formal integral was changed. Bands of the formal-integral spectrum
-  over CMFGEN's (Zenodo `pwr2e42_he4p0_CDS_3e15.fl`), both normalized at 4000–5500 Å:
+- **The final state (H6) against CMFGEN.** Most of the ultraviolet deficit was a convergence
+  effect; the physics was not changed. The bands below are SuperLite's over CMFGEN's (Zenodo
+  `pwr2e42_he4p0_CDS_3e15.fl`), both normalized at 4000–5500 Å. The Monte Carlo spectrum
+  (`output.flx_luminos`, mean of the chunk's iterations) is the primary measure. The formal
+  integral is given beside it, because in the converged states it does not conserve the Monte
+  Carlo luminosity (next sub-bullet).
 
-  | state | 2000–3000 | 3000–4000 | 5500–6100 |
-  |---|---|---|---|
-  | V3_4 | 0.76 | 0.86 | 1.20 |
-  | W5 | 0.82 | 0.91 | 1.23 |
-  | W10 | 0.95 | 0.97 | 1.25 |
-  | H3 | 1.04 | 1.00 | 1.26 |
-  | H6 | 1.08 | 1.02 | 1.26 |
+  | state | MC 2000–3000 | MC 3000–4000 | MC 5500–6100 | FI 2000–3000 | FI 3000–4000 | FI 5500–6100 |
+  |---|---|---|---|---|---|---|
+  | V3_4 | 0.77 | 0.81 | 1.15 | 0.76 | 0.86 | 1.20 |
+  | W5 | 0.84 | 0.86 | 1.20 | 0.82 | 0.91 | 1.23 |
+  | W10 | 0.94 | 0.90 | 1.23 | 0.95 | 0.97 | 1.25 |
+  | H3 | 1.00 | 0.93 | 1.24 | 1.04 | 1.00 | 1.26 |
+  | H6 | 1.03 | 0.93 | 1.24 | 1.08 | 1.02 | 1.26 |
 
   - The rise after H3 comes while cell 33 cools, so it is the slow relaxation of the Fe-group
     ionization in the shell, not cell 33's T_e. In H6 it is ≲ 1 % per chunk.
-  - Formal integral against Monte Carlo (V3_4, `in_fi_nes` 12, `in_fi_nesdv` 60): within
-    1–3 % redward of 3000 Å; −6 % at 2000–3000 Å and +6 % at 1000–2000 Å, where the Monte
-    Carlo varies by 4 % between iterations; −1.8 % overall. The Icn pattern (the formal
-    integral 10 % low at 1000–3000 Å and 5–20 % high redward) does not appear here.
+  - The formal integral (`in_fi_nes` 12, `in_fi_nesdv` 60) over the Monte Carlo, per band:
+
+    | state | 1–2k | 2–3k | 3–4k | 4–5k | 5–6k | 6–7k | 7–9k | 9–12k | 12–25k Å |
+    |---|---|---|---|---|---|---|---|---|---|
+    | V3_4 | 1.06 | 0.94 | 1.01 | 0.97 | 0.97 | 0.97 | 0.99 | 0.99 | 1.00 |
+    | W10 | 1.18 | 1.07 | 1.13 | 1.06 | 1.05 | 1.04 | 1.06 | 1.06 | 1.08 |
+    | H6 | 1.23 | 1.13 | 1.17 | 1.08 | 1.07 | 1.06 | 1.08 | 1.07 | 1.10 |
+
+    - The Monte Carlo luminosity at 1000–25000 Å stays at 2.20e42 erg/s from V3_4 to H6,
+      while the formal integral rises from 2.16e42 to 2.42e42.
+    - About two thirds of the rise is in its first e.s. pass, with σJ_MC as the e.s. source:
+      2.17e42 → 2.34e42, or 0.99 → 1.06 × Monte Carlo.
+    - The rest is growth over the e.s. passes: × 0.996 in V3_4, × 1.038 in H6. The passes
+      converge in both (last change < 1e-4, largest cell change ≤ 2e-5).
+    - The excess grows with the convergence of the shell state and is bluest at 1000–4000 Å.
+      That points at the formal integral's source terms in the converged state. It is open.
+    - Until it is understood, the formal-integral luminosity of these states is not a
+      measure: H6's +6.8 % in L(3500–10000 Å) against the V3 record is the formal integral;
+      the Monte Carlo changed by +0.3 %.
   - The electron-scattering optical depth of the H6 state, Σ n_e σ_T Δr over the grid, is
     1.05 (0.999 in the shell, cells 29–50; V3_4 1.01, W10 1.04). The reference model gives
     0.85 (Dessart et al. 2022), so SuperLite's n_e column is ~20–25 % higher.
