@@ -2727,6 +2727,30 @@ paragraphs above are superseded as follows.
     with the in-core trapped scattering analytic (bes) as in the rates. It is a scratch
     prototype, not a default. Any change of the record recipe goes to the user.
 
+**Test of the hybrid (negative).** The prototype masked the formal integral's J within
+±3 v_D of every line with kτ/(v/r) > 1, filled each masked run by linear interpolation, ran
+the 12 passes on that J, and kept the analytic trapped e.s. source. It was compared with nes 0
+and nes 12 on one relaxed esrates = t state (`ctl_es2`, four further iterations from `ctl_es`),
+all three with the re-solve of the populations. FI/MC against the `ctl_es2` Monte Carlo:
+
+| band (Å) | 912–2k | 2–3k | 3–4k | 4–5k | 5–5.5k | 5.5–6.1k | 6.1–7k | 7–10k | 10–25k | total |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nes 0 | .894 | .885 | .914 | .955 | .990 | .980 | .983 | .994 | 1.013 | .949 |
+| hybrid | .894 | .882 | .858 | .955 | 1.091 | 1.014 | 1.056 | 1.061 | 1.142 | .970 |
+| nes 12 | .864 | .833 | .701 | .738 | .872 | .791 | .826 | .887 | 1.045 | .814 |
+
+  - The hybrid fails both aims. It leaves the blue below 3 kÅ where nes 0 has it (0.88–0.89),
+    and it puts 5 kÅ and redder 1–14 % high.
+  - The lines go the wrong way. C II 6580 has EW 38 Å in the hybrid, against 26 Å with nes 12,
+    16 Å with nes 0 and 19 Å in the Monte Carlo; O I 8446 has 26 Å against 11, 8 and 5.
+  - The wings of C III 5696 (continuum-normalised at ±1500–3000 km/s) are weaker than with
+    nes 12 (red side 1.01 against 1.05) and no stronger than with nes 0. The core mask also
+    removes the scattering of photons that have just escaped the line, which builds the e.s.
+    wings.
+  - A mask in frequency does not separate the trapped photons from the escaping ones, so the
+    hybrid is withdrawn. The bands below 3 kÅ are 0.86–0.89 of the Monte Carlo in all three
+    variants, so that deficit does not come from the e.s. treatment.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
