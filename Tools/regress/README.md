@@ -9,7 +9,7 @@ and run
     python3 Tools/regress_analogs.py check NAME output.fi_spectrum
 
 Every analog must PASS.  Default tolerances: bands and L 3 %; line EW
-15 % + 1 A.  Noise check: D16A20H runH4 vs runH5 (two runs from the same
+15 % + 1 A, or a record's measured per-line floor (`ewfloor`) where that is larger.  Noise check: D16A20H runH4 vs runH5 (two runs from the same
 state, 6 iterations apart) passes, with He II 4686 the closest to the
 limit (8.8 vs 11.0 A).
 
@@ -77,6 +77,27 @@ bins, mean of 2 iterations; two pairs give the MC's spread):
   (<= 2.0 %) but fails C III 4650 (3.3 -> -1.7 A), O I 7774 (-7.4 -> -10.1) and O I 8446 (7.8 -> 13.6).
   The Monte Carlo's own EWs scatter as much between iteration pairs (O I 8446 6.9, 3.4, 3.6, 9.7 A over
   its 5-6 ... 11-12), so E06f's weak lines are noise-limited at +-3-6 A, above the 15 % + 1 A tolerance.
+
+### Measured EW floors of the Icn records (`regress_analogs.py floor`)
+
+A line fails only if |dEW| > max(15 % |EW| + 1 A, ewfloor). The floor is twice the sample standard
+deviation of the Monte Carlo spectrum's EW (record windows, 1.5-2.8 A bins) over consecutive
+iteration pairs of the converged runs, the pairs given in the record's `ewfloor_from`. With 3-4 pairs
+the standard deviation itself is uncertain by ~40 %.
+
+| line | icn_E06f MC EW, its 5-6 / 7-8 / 9-10 / 11-12 | std | floor | icn_D22U12S MC EW, its 3-4 / 5-6 / 7-8 | std | floor |
+|---|---|---|---|---|---|---|
+| C III 4650 | 3.5 / -2.5 / -6.5 / -6.3 | 4.72 | 9.43 | 37.4 / 43.0 / 41.8 | 2.94 | 5.88 |
+| C III 5696 | 18.7 / 12.5 / 13.4 / 15.9 | 2.78 | 5.56 | -18.8 / -18.9 / -19.2 | 0.25 | 0.49 |
+| C IV 5801 | -10.9 / -14.4 / -15.5 / -16.4 | 2.41 | 4.82 | -7.1 / -6.2 / -6.2 | 0.50 | 1.00 |
+| C II 6580 | 21.2 / 16.4 / 16.5 / 23.3 | 3.44 | 6.87 | -6.4 / -7.1 / -4.7 | 1.27 | 2.55 |
+| O I 7774 | -14.5 / -7.8 / -8.2 / -11.8 | 3.15 | 6.30 | 22.4 / 25.8 / 23.7 | 1.73 | 3.46 |
+| O I 8446 | 6.9 / 3.4 / 3.6 / 9.7 | 3.00 | 6.00 | 28.4 / 30.3 / 31.9 | 1.73 | 3.47 |
+
+E06f pairs: `re2_e06f_b` and `re2_e06f_c`; D22U12S: `re2_u12s_a` its 3-4 and `re2_u12s_b`. **E06f's
+C III 4650 may still be drifting** (3.5 -> -6.3 A, monotonic over the first three pairs), so part of
+its floor may be drift rather than noise. With the floors, the chunk-c FI passes icn_E06f; the old
+(nes 12) FIs still fail both records.
 - Against 2019hgp/2021csp (obs/model bands): E06f moves away from the data at +4/+5 d (red 0.97 0.78
   0.68 against 1.11 0.94 0.92 before) and towards it at +22/+14 d (2019hgp +22 d red 1.41 1.51 2.11
   against 1.59 1.87 2.76). D22U12S moves by 0.02-0.08.

@@ -14,6 +14,11 @@ file) is reduced to a few numbers:
   record NAME SPEC [--lines SET] [--note TEXT]   store NAME's metrics (overwrites)
   check  NAME SPEC [--btol 0.03] [--ewtol 0.15]  compare SPEC with the record
   show   [NAME]                                  print the record
+  floor  NAME RUN:i,j [RUN:i,j ...]              per-line EW floor of NAME: twice the
+         scatter (sample std) of the Monte Carlo spectrum's EWs over the given
+         iteration pairs (each the mean of iterations i and j of RUN's
+         output.flx_luminos, 1-based); check then fails a line only if
+         |dEW| > max(EWTOL*|EW| + 1 A, floor)
 
 Monte Carlo records (--mc): SPEC is a run directory; its output.flx_grid and
 output.flx_luminos (one row per iteration, L per bin) give the bands and L as
@@ -94,15 +99,28 @@ def mc_metrics(run, nits):
             'L_3500_10000': float('%.4e' % tot(3500, 10000)), 'lines': {}}
 
 
+def mc_lines(run, its, lineset):
+    """Line EWs of the Monte Carlo spectrum: mean L per bin of iterations its, the record's windows."""
+    hdr, body = open(os.path.join(run, 'output.flx_grid')).read().split('\n', 1)
+    ng = int(hdr.split()[1])
+    e = np.array(body.split()[:ng + 1], float) * 1e8
+    rows = [np.array(r.split(), float) for r in open(os.path.join(run, 'output.flx_luminos'))
+            if r.strip() and not r.lstrip().startswith('#')]
+    L = np.mean([rows[i - 1] for i in its], axis=0)
+    lo, hi = e[:len(L)], e[1:len(L) + 1]
+    l, f = 0.5 * (lo + hi), L / (hi - lo)
+    return {nm: meas(l, f, lc, w)[0] for nm, lc, w in LINESETS[lineset]}
+
+
 def rd():
     return json.load(open(REC)) if os.path.exists(REC) else {}
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('cmd', choices=['record', 'check', 'show'])
+    p.add_argument('cmd', choices=['record', 'check', 'show', 'floor'])
     p.add_argument('name', nargs='?')
-    p.add_argument('spec', nargs='?')
+    p.add_argument('spec', nargs='*')
     p.add_argument('--lines', default='iin', choices=sorted(LINESETS))
     p.add_argument('--note', default='')
     p.add_argument('--btol', type=float, default=0.03)
@@ -116,6 +134,24 @@ def main():
             if a.name in (None, k):
                 print(k, json.dumps(v, indent=1))
         return
+    if a.cmd == 'floor':
+        ref = db[a.name]
+        pairs = []
+        for x in a.spec:
+            run, its = x.rsplit(':', 1)
+            pairs.append((run, [int(i) for i in its.split(',')]))
+        ews = [mc_lines(r, its, ref['lineset']) for r, its in pairs]
+        for k in ref['lines']:
+            v = np.array([e[k] for e in ews])
+            sd = float(np.std(v, ddof=1))
+            ref['lines'][k]['ewfloor'] = round(2 * sd, 2)
+            print('%-10s MC EW %s  std %.2f  floor %.2f' % (k, ' '.join('%.1f' % x for x in v), sd, 2 * sd))
+        ref['ewfloor_from'] = ' '.join(a.spec)
+        json.dump(db, open(REC, 'w'), indent=1, sort_keys=True)
+        return
+    if len(a.spec) > 1:
+        sys.exit('one SPEC')
+    a.spec = a.spec[0] if a.spec else None
     if a.cmd == 'record':
         if a.mc:
             m = mc_metrics(a.spec, a.mcits)
@@ -147,7 +183,7 @@ def main():
     print('%-10s ref %.3e new %.3e %+6.1f%% %s' % ('L', ref['L_3500_10000'], m['L_3500_10000'], 100 * d, 'FAIL' if flag else ''))
     for k, v in ref['lines'].items():
         e0, e1 = v['ew'], m['lines'][k]['ew']
-        flag = abs(e1 - e0) > a.ewtol * abs(e0) + 1.0
+        flag = abs(e1 - e0) > max(a.ewtol * abs(e0) + 1.0, v.get('ewfloor', 0.0))
         bad += [k] if flag else []
         print('%-10s EW ref %7.2f new %7.2f  peak %.3f -> %.3f %s' % (k, e0, e1, v['peak'], m['lines'][k]['peak'], 'FAIL' if flag else ''))
     print('PASS' if not bad else 'FAIL: ' + ', '.join(bad))

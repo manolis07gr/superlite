@@ -42,29 +42,36 @@
    "7000-8000": 0.6884,
    "8000-9000": 0.5464
   },
+  "ewfloor_from": "/home/user/runs/re2_u12s_a:3,4 /home/user/runs/re2_u12s_b:1,2 /home/user/runs/re2_u12s_b:3,4",
   "lines": {
    "CII6580": {
     "ew": -6.86,
+    "ewfloor": 2.55,
     "peak": 0.996
    },
    "CIII4650": {
     "ew": 42.36,
+    "ewfloor": 5.88,
     "peak": 1.568
    },
    "CIII5696": {
     "ew": -20.05,
+    "ewfloor": 0.49,
     "peak": 0.945
    },
    "CIV5801": {
     "ew": -6.66,
+    "ewfloor": 1.0,
     "peak": 1.07
    },
    "OI7774": {
     "ew": 19.23,
+    "ewfloor": 3.46,
     "peak": 1.452
    },
    "OI8446": {
     "ew": 36.24,
+    "ewfloor": 3.47,
     "peak": 1.456
    }
   },
@@ -95,29 +102,36 @@
    "7000-8000": 0.5248,
    "8000-9000": 0.3538
   },
+  "ewfloor_from": "/home/user/runs/re2_e06f_b:1,2 /home/user/runs/re2_e06f_b:3,4 /home/user/runs/re2_e06f_c:1,2 /home/user/runs/re2_e06f_c:3,4",
   "lines": {
    "CII6580": {
     "ew": 18.02,
+    "ewfloor": 6.87,
     "peak": 1.278
    },
    "CIII4650": {
     "ew": 3.3,
+    "ewfloor": 9.43,
     "peak": 1.479
    },
    "CIII5696": {
     "ew": 13.09,
+    "ewfloor": 5.56,
     "peak": 1.248
    },
    "CIV5801": {
     "ew": -14.77,
+    "ewfloor": 4.82,
     "peak": 1.094
    },
    "OI7774": {
     "ew": -7.38,
+    "ewfloor": 6.3,
     "peak": 1.028
    },
    "OI8446": {
     "ew": 7.83,
+    "ewfloor": 6.0,
     "peak": 1.163
    }
   },
