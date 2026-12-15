@@ -2807,10 +2807,25 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     | O I 7774 | 83.3 | 80.0 (82.3) | 85.6 |
 
     The FI and the Monte Carlo agree within 2–7 %, so the gap is in the populations or the shell's
-    temperature, not in the spectrum calculation. O I 7774 matches; the C II lines are the furthest
-    off (7234 ×5, 6580 ×2). The missing low-T dielectronic recombination (`Runs/iin_day20/D22U12S/
-    README.md`) redistributes only a few per cent of the 3d feeding, so it does not explain this
-    gap; the cause is not yet traced.
+    temperature, not in the spectrum calculation. O I 7774 matches. The missing low-T dielectronic
+    recombination (`Runs/iin_day20/D22U12S/README.md`) redistributes only a few per cent of the 3d
+    feeding, so it does not explain this gap.
+  - What the windows hold in SuperLite (D22U12S `re2_u12s_b`, `Tools/nltex_line_cells.py`, escaping
+    Sobolev emission): the 7234 window is O I 7254 (9.6e39 erg/s) against C II 7231/7236/7237
+    (3.0e38); the 9234 window is O I 9263 (1.2e41) against C II 9234 (4e36); the 4650 window is Fe II
+    (3.7e38) and O II 4649/4651 (1.4e38), with C III 4647–4651 at 2e33 erg/s. Only CMFGEN's version
+    of these features can carry strong C II.
+  - C II 6580 forms in cells 30–37 (1940–2060 km/s, T_e 6.8–7.9 kK, n_e 0.8–1.1e10 cm⁻³) and is
+    optically thin (τ 0.07–0.6). Carbon there is 99.4–99.9 % C II (C III 3e-5–3e-4), and the
+    excited levels are far below Boltzmann relative to the C II ground (cell 33: b(3s)/b(gs) 0.12,
+    b(3p)/b(gs) 0.029, b(3d)/b(gs) 0.021), so the C II lines are set by collisional and
+    non-thermal excitation out of the ground at 7–8 kK. The Boltzmann factor of 3p doubles per
+    ~230 K there. A larger C II atom cannot raise this; a hotter C-rich layer (the power is
+    deposited at 1930–2020 km/s, where C is 0.06 by mass; the C-rich layer outside 2030 km/s is at
+    6.2–7.5 kK) or more excitation of C II could. The twin's structure matches Dessart+22 by
+    construction (M_ej 5.32 M_sun, Gaussian shell at 2000 km/s with σ 70 km/s, 3e15 cm, 2e42 erg/s
+    plus decay); CMFGEN's deposition width is not given in the paper (here 50 km/s). Open; the
+    next test is the deposition width.
 
 ## 5. Running
 
