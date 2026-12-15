@@ -2824,8 +2824,17 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     deposited at 1930–2020 km/s, where C is 0.06 by mass; the C-rich layer outside 2030 km/s is at
     6.2–7.5 kK) or more excitation of C II could. The twin's structure matches Dessart+22 by
     construction (M_ej 5.32 M_sun, Gaussian shell at 2000 km/s with σ 70 km/s, 3e15 cm, 2e42 erg/s
-    plus decay); CMFGEN's deposition width is not given in the paper (here 50 km/s). Open; the
-    next test is the deposition width.
+    plus decay); CMFGEN's deposition width is not given in the paper (here 50 km/s).
+  - Deposition width, negative (experiment `dvp100_u12s`: `--dvpow` 100 instead of 50 km/s, only the
+    power column of `input.str` changed, 4 iterations from `re2_u12s_b` with esrates, FI nes 0).
+    About 0.2–0.35e42 erg/s moves outwards into cells 35–45. T_e flattens: cells 33–36 cool by
+    70–420 K (7934 → 7516 K at 33), cells 37–40 warm by 200–1200 K (6813 → 7013, 6478 → 7011,
+    6178 → 7059, 5945 → 7141 K). The warmed outer cells have n_e 2.7–8e9 cm⁻³ and add little, the
+    peak cells lose: C II 6580's Sobolev emission goes 2.00e39 → 1.84e39 erg/s, and its EW
+    (`Tools/icn_lines.py`) stays 43.4 → 43.5 Å (FI) and 41.5 → 42.2 Å (Monte Carlo); the 7234
+    window 31.4 → 28.4, O I 8446 51.2 → 54.3 Å. The Monte Carlo bands move ≤ 1.9 %, L −2.2 %. So
+    within this structure the deposition width does not set the C II lines; closing the ×2 needs
+    the dense cells 31–36 themselves hotter (more heating or less cooling there). Open.
 
 ## 5. Running
 
