@@ -2823,8 +2823,27 @@ on from C, with the populations re-solved).
     the dumped terms does not represent the solver's rates, and the Monte Carlo's absorption is
     the one the thermal balance needs.
   - Neither local detailed balance (it acts on continuum groups only) nor line overlap (362
-    pairs within 150 km/s) accounts for the factor of 2. A check of the solver's own net
-    bound-bound rate is under way.
+    pairs within 150 km/s) accounts for the factor of 2.
+- **The solver's own bound-bound net agrees with the Monte Carlo (T12).** From T10's state,
+  2 iterations with the rate equations solved in the second. A diagnostic build sums, per
+  cell after the solve, hν n_el β [(A + B_ul J_eff) w_u − B_lu J_eff w_l]. It uses the
+  solver's solved populations, escape probability and effective J (with the e.s., continuum
+  destruction and overlap terms).
+  - Cells 33–39: 1.50e42 erg/s against the Monte Carlo's 1.54e42 (per cell 0.91–1.03). All
+    cells: 2.38e42 against 2.57e42.
+  - Collisional net cooling there is 0.99e42 and external heating 1.23e42.
+  - So the rate equations and the Monte Carlo agree on the lines. The 3–6 times larger net of
+    the escape-form rebuild (4.98e42 in the same run) is an error of the rebuild from the
+    dumped terms, not of the code.
+- **Static-line absorption against crowding (T11; H6, 1 iteration, J_b window 2–3 v_D
+  instead of 4–6, and a per-line tally of the static absorption).**
+  - The narrow window changes the incident intensity by +5 % (median per line; 16–84 %:
+    0.86–1.31).
+  - Against the escape-form rebuild, the tallied absorption is 1.28 times the rebuilt one for
+    lines with no τ > 1 neighbour within 4 v_D on the blue side, rising to 2.25 with 4–7
+    neighbours.
+  - With T12 this ratio measures the rebuild, not the transport. Overlapping static profiles
+    are not treated as a separate problem.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
