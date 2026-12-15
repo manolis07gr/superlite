@@ -34,13 +34,13 @@
   "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi H6 (CSM_PHYSICS 4.9: cell 33 held at 11700 K for one chunk from W10, then H2-H6 free, ldb 30, dopmc 2, lgrid), FI-only rerun of the H6 state, 12-pass recipe (stopped at pass 10 by in_fi_nestol), within 0.1% of the in-run FI. Replaces ibn_V3 (not converged). The FI carries the open FI-over-MC excess (FI/MC 1.10 at 1000-25000 A); the MC bands of H6 are in Tools/regress/README.md. CaII8500 is a blend metric set by its left continuum window, not a Ca II measure."
  },
  "ibn_H6_mc": {
-  "L_3500_10000": 1.5048e+42,
+  "L_3500_10000": 1.5026e+42,
   "bands": {
-   "3700-4500": 1.7677,
-   "4500-5300": 1.4645,
-   "6200-7000": 0.6802,
-   "7000-8000": 0.5582,
-   "8000-9000": 0.4033
+   "3700-4500": 1.7661,
+   "4500-5300": 1.4655,
+   "6200-7000": 0.6813,
+   "7000-8000": 0.5583,
+   "8000-9000": 0.4035
   },
   "lines": {},
   "lineset": "none",

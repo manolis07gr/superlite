@@ -98,10 +98,13 @@ Two caveats:
 
    | | 3700-4500 | 4500-5300 | 6200-7000 | 7000-8000 | 8000-9000 | L(3500-10000 A) |
    |---|---|---|---|---|---|---|
-   | V3_4 MC | 1.750 | 1.528 | 0.675 | 0.545 | 0.398 | 1.557e42 |
-   | H6 MC | 1.768 | 1.465 | 0.680 | 0.558 | 0.403 | 1.505e42 |
+   | V3_4 MC | 1.747 | 1.530 | 0.675 | 0.545 | 0.398 | 1.555e42 |
+   | H6 MC | 1.766 | 1.466 | 0.681 | 0.558 | 0.404 | 1.503e42 |
 
-   (bands over the 5300-5900 A mean; L in erg/s)
+   (bands over the 5300-5900 A mean; L in erg/s). First recorded with a parse of
+   `output.flx_grid` that took the header's last token as the first bin edge, which put every bin
+   one bin (0.33 % in wavelength) too blue; with the header parsed (as csm-icn bbb157f) the
+   values move by ≤ 0.2 % and every PASS/FAIL above stands.
 
 2. **CaII8500 is a blend metric, not a Ca II measure.** The 8400-8750 A region is a blend in both
    codes, with no isolated triplet. Its EW is set by the continuum windows: from V3_4 to H6 the mean

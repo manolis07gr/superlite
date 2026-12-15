@@ -78,7 +78,9 @@ def metrics(path, lineset):
 
 
 def mc_metrics(run, nits):
-    e = np.array(open(os.path.join(run, 'output.flx_grid')).read().split()[3:], float) * 1e8
+    hdr, body = open(os.path.join(run, 'output.flx_grid')).read().split('\n', 1)
+    ng = int(hdr.split()[1])  # header line: '#  ng nmu nom'; then the ng+1 bin edges [cm]
+    e = np.array(body.split()[:ng + 1], float) * 1e8
     rows = [np.array(r.split(), float) for r in open(os.path.join(run, 'output.flx_luminos'))
             if r.strip() and not r.lstrip().startswith('#')]
     if len(rows) < nits:
