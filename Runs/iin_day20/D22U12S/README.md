@@ -116,7 +116,11 @@ against the Badnell fits (Strathclyde tables, 2023; M = 1):
 
 ## Regression analog
 
-`icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`). Reference: the fi-only (StratA)
-spectrum from the atoms_co2 state of the rerun (`u12s2/output.nltex_state`, with its
-`output.nltex_jmc`), `in_nltex_dir` = atoms_co2. To check a change, rerun the fi-only spectrum
-from that state and run `Tools/regress_analogs.py check icn_D22U12S output.fi_spectrum`.
+`icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`), with its Monte Carlo bands in
+`icn_D22U12S_mc` (primary for the bands). Reference state: `tp_u12s2_on` (the atoms_co2 rerun with
+`in_nltex_tecdest`) plus 8 iterations with `in_nltex_esrates = t` (`re2_u12s_b`: its
+`output.nltex_state`, `output.nltex_jmc` and `output.nltex_jef`), `in_nltex_dir` = atoms_co2. To
+check a change, rerun the fi-only spectrum from that state with `in_nltex_esrates = t`,
+`in_fi_nes = 0` and no re-solve, and run `Tools/regress_analogs.py check icn_D22U12S
+output.fi_spectrum`; for the Monte Carlo, run a chunk from the same state and check `icn_D22U12S_mc`
+with `--mc`. The re-record's before/after is in `Tools/regress/README.md`.

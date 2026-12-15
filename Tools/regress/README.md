@@ -25,11 +25,56 @@ level, even though its bands relative to the data are stable to 0.07.
 
 | record | FI-only recipe | why |
 |---|---|---|
-| icn_E06f, icn_D22U12S | `in_fi_only`, `in_fi_nes = 12`, `in_fi_nesdv = 60`, 10 km/s, 1000-25000 A | E06f: matches the MC in 3700-5300 A within 0.02; red bands 0.05-0.07 low (CSM_PHYSICS 4.10) |
+| icn_E06f, icn_D22U12S | `in_fi_only`, `in_nltex_esrates = t` with the state's `output.nltex_jef`, `in_fi_nes = 0`, no re-solve, 10 km/s, 1000-25000 A | the paired recipe (CSM_PHYSICS 4.10): FI/MC L 1.107 (E06f), 1.022 (D22U12S); line EWs inside or near the MC's own. Bands: the `_mc` records are primary |
+| icn_E06f_mc, icn_D22U12S_mc | Monte Carlo, `--mc --mcits 2` on the run directory | check a new MC chunk from the same state |
 | slsn_X30 | `in_fi_nes = 0` by design | tkill hybrid: FI/MC L 1.014, all bands within 1 sigma of the MC; 12 passes put 3700-4500 A 0.11 low (L 1.072) |
 | iin_D16A20H | runH5 12-pass FI | |
 
 Use the same recipe for the check as for the record.
+
+## icn_E06f and icn_D22U12S re-recorded with in_nltex_esrates (paired recipe)
+
+Both Icn records now use `in_nltex_esrates = t`. Each state is the previous record's state plus
+4 + 4 Monte Carlo iterations with the option (`re2_e06f_a/b`, `re2_u12s_a/b`), on the build that
+saves the far-side core absorption tally (`output.nltex_jef`) for the warm start. The FI-only runs on
+the final states use the esrates tally, `in_fi_nes = 0` and no re-solve. The bands are taken from the
+Monte Carlo, `icn_E06f_mc` and `icn_D22U12S_mc` (mean of the last 2 iterations). The old records fail
+against the new ones by design.
+
+Bands, old FI record -> new FI, old MC -> new MC (3700-4500 / 4500-5300 / 6200-7000 / 7000-8000 / 8000-9000), L:
+
+| | old FI | new FI | old MC | new MC | FI/MC old -> new (L) |
+|---|---|---|---|---|---|
+| E06f | 1.594 1.321 0.626 0.476 0.279, 6.42e42 | 1.517 1.192 0.639 0.525 0.354, 5.34e42 | 1.564 1.283 0.665 0.516 0.342, 4.44e42 | 1.410 1.148 0.659 0.537 0.371, 4.82e42 | 1.447 -> 1.107 |
+| D22U12S | 1.429 1.316 0.795 0.642 0.516, 1.72e42 | 1.495 1.335 0.845 0.688 0.546, 1.73e42 | 1.488 1.342 0.830 0.672 0.525, 1.68e42 | 1.475 1.324 0.854 0.701 0.553, 1.69e42 | 1.023 -> 1.022 |
+
+Line EWs [A], measured with the record's windows on the FI and on the Monte Carlo spectrum (1.5-2.8 A
+bins, mean of 2 iterations; two pairs give the MC's spread):
+
+| line | E06f old FI | old MC | new FI | new MC | D22U12S old FI | old MC | new FI | new MC |
+|---|---|---|---|---|---|---|---|---|
+| C III 4650 | 14.7 | 10.1 / 20.2 | 3.3 | -2.5 / 3.6 | 41.2 | 41.8 / 39.2 | 42.4 | 43.0 / 41.8 |
+| C III 5696 | 16.7 | 11.6 / 8.9 | 13.1 | 18.7 / 12.5 | -20.4 | -20.3 / -21.9 | -20.1 | -18.9 / -19.2 |
+| C IV 5801 | -12.1 | -2.5 / -5.8 | -14.8 | -10.9 / -14.4 | -8.7 | -8.5 / -7.9 | -6.7 | -6.2 / -6.2 |
+| C II 6580 | 63.7 | 33.4 / 34.4 | 18.0 | 21.2 / 16.4 | -9.5 | -8.5 / -8.2 | -6.9 | -7.1 / -4.7 |
+| O I 7774 | -3.0 | -4.2 / 0.9 | -7.4 | -14.5 / -7.8 | 11.9 | 16.8 / 16.5 | 19.2 | 25.8 / 23.7 |
+| O I 8446 | 27.0 | 23.9 / 16.0 | 7.8 | 6.9 / 3.4 | 37.3 | 23.8 / 24.2 | 36.2 | 30.3 / 31.9 |
+
+- The lines move with the state: the Monte Carlo's own E06f C II 6580 falls x1.6-2, O I 8446 x3-5, and
+  C III 4650 to ~0. The new FI tracks its own Monte Carlo; the old one did not. **The old icn_E06f's
+  C II 6580 (63.7 A) was twice its own Monte Carlo's (34 A).** The D22U12S O I offsets (FI 7774 ~5 A
+  low, 8446 4-6 A high) are the same as or smaller than the old recipe's (5 A low, 13 A high).
+- Attribution: on the new states, the old pass count (`in_fi_nes = 12`) gives E06f L/MC 1.61, C II 6580
+  25.8, C III 4650 -9.1, O I 8446 8.2 A; D22U12S L/MC 1.048, O I 7774 10.6, O I 8446 29.0 A. Twelve
+  passes do not restore the old lines, so the EW change is the state's. Without a re-solve the FI does
+  not read the esrates flag: esrates f and t with 12 passes on the same state are byte-identical.
+- Convergence: D22U12S is flat (the two 4-iteration chunks agree within 0.8 %, PASS). E06f's second
+  chunk changes <= 1.6 % per iteration, its last two iterations agree within 2.3 % (3700-4500) and
+  <= 1.6 % elsewhere, but the first chunk's last two iterations fail its red bands by 3.4-4.3 %. E06f
+  was still relaxing in the red between the chunks, and its red bands may move again at the ~3 % level.
+- Against 2019hgp/2021csp (obs/model bands): E06f moves away from the data at +4/+5 d (red 0.97 0.78
+  0.68 against 1.11 0.94 0.92 before) and towards it at +22/+14 d (2019hgp +22 d red 1.41 1.51 2.11
+  against 1.59 1.87 2.76). D22U12S moves by 0.02-0.08.
 
 ## icn_E06f (replaces icn_E06u) and icn_D22U12S re-recorded with in_nltex_tecdest
 

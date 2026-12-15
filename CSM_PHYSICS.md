@@ -2784,6 +2784,34 @@ paragraphs above are superseded as follows.
     spectrum moves ≤ 3 %. This argues for saving the tally (`output.nltex_jef`) over the
     fallback alone.
 
+**Icn records with the paired recipe, and the line gap to CMFGEN that remains (open).** Both Icn
+records were re-taken with `in_nltex_esrates = t` (8 Monte Carlo iterations from the previous record
+states, warm-started with `output.nltex_jef`; FI-only `in_fi_nes = 0`, no re-solve; the bands from the
+Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
+`Tools/regress/README.md`.
+  - The line changes are the state's, not the FI's. In E06f the Monte Carlo's own C II 6580 falls from
+    34 to 16–21 Å, O I 8446 from 16–24 to 3–7 Å and C III 4650 to ~0; the new FI is inside the Monte
+    Carlo's spread for every line. The old E06f record (`in_fi_nes = 12`, esrates f) gave C II 6580
+    63.7 Å, twice its own Monte Carlo's. On the new states, 12 passes give E06f FI/MC L 1.61 and do not
+    restore the old lines (C II 25.8 Å).
+  - Open, now the main Icn item against CMFGEN: the he12p0 twin's red C II/O I lines are about half of
+    CMFGEN's (D22U12S, `Tools/icn_lines.py`, R = 300, EW in ±2150 km/s, emission positive; the Monte
+    Carlo spectrum is the mean of iterations 7–8, and 5–6 in brackets):
+
+    | line | FI | Monte Carlo | CMFGEN he12p0 |
+    |---|---|---|---|
+    | C II 6580 | 43.4 | 41.5 (40.3) | 82.4 |
+    | C II 7234 | 31.4 | 29.9 (29.1) | 166.4 |
+    | O I 8446 | 51.2 | 48.1 (46.4) | 87.4 |
+    | 9234 (components 9234.0, 9262.7 Å) | 131.1 | 123.8 (123.6) | 195.1 |
+    | O I 7774 | 83.3 | 80.0 (82.3) | 85.6 |
+
+    The FI and the Monte Carlo agree within 2–7 %, so the gap is in the populations or the shell's
+    temperature, not in the spectrum calculation. O I 7774 matches; the C II lines are the furthest
+    off (7234 ×5, 6580 ×2). The missing low-T dielectronic recombination (`Runs/iin_day20/D22U12S/
+    README.md`) redistributes only a few per cent of the 3d feeding, so it does not explain this
+    gap; the cause is not yet traced.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;

@@ -34,80 +34,110 @@
   "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi V3: F4Tb2 + 11 its with in_nltex_fij2 1500-4000 A at 60 km/s, 2 passes, 1 ray/cell (fij 5-912 A kept), FI L/injected 0.941. Replaces ibn_F4Tb2 (FI L/injected 0.815): L +16.5%, 4500-5300 -7.6%, 7000-8000 -6.6% (normalized at 5300-5900, which rose 18%), Ca II 8500 EW 81->42 A, He II 4686 EW 15.3->19.1 A"
  },
  "icn_D22U12S": {
-  "L_3500_10000": 1.72e+42,
+  "L_3500_10000": 1.725e+42,
   "bands": {
-   "3700-4500": 1.4292,
-   "4500-5300": 1.3157,
-   "6200-7000": 0.7949,
-   "7000-8000": 0.6421,
-   "8000-9000": 0.5164
+   "3700-4500": 1.4951,
+   "4500-5300": 1.3353,
+   "6200-7000": 0.8453,
+   "7000-8000": 0.6884,
+   "8000-9000": 0.5464
   },
   "lines": {
    "CII6580": {
-    "ew": -9.52,
-    "peak": 0.976
+    "ew": -6.86,
+    "peak": 0.996
    },
    "CIII4650": {
-    "ew": 41.21,
-    "peak": 1.557
+    "ew": 42.36,
+    "peak": 1.568
    },
    "CIII5696": {
-    "ew": -20.36,
-    "peak": 0.922
+    "ew": -20.05,
+    "peak": 0.945
    },
    "CIV5801": {
-    "ew": -8.73,
-    "peak": 1.042
+    "ew": -6.66,
+    "peak": 1.07
    },
    "OI7774": {
-    "ew": 11.9,
-    "peak": 1.329
+    "ew": 19.23,
+    "peak": 1.452
    },
    "OI8446": {
-    "ew": 37.26,
-    "peak": 1.42
+    "ew": 36.24,
+    "peak": 1.456
    }
   },
   "lineset": "icn",
-  "note": "D22U12S reference on atoms_co2, in_nltex_tecdest on: u12s2 (10 it. on atoms_co2) + 4 it. with tecdest (tp_u12s2_on), fi-only nes 12/nesdv 60; T_e within 0.7 % of tecdest off in cells 25-45; Runs/iin_day20/D22U12S/README.md"
+  "note": "D22U12S reference on atoms_co2, in_nltex_tecdest + in_nltex_esrates: tp_u12s2_on + 4 + 4 it. with esrates (re2_u12s_a/b, jef warm start); FI-only with esrates t, in_fi_nes = 0, no re-solve; FI/MC L 1.022, bands within 1.8 % of the MC. Bands: MC primary (icn_D22U12S_mc); Runs/iin_day20/D22U12S/README.md"
+ },
+ "icn_D22U12S_mc": {
+  "L_3500_10000": 1.6871e+42,
+  "bands": {
+   "3700-4500": 1.4751,
+   "4500-5300": 1.3244,
+   "6200-7000": 0.8537,
+   "7000-8000": 0.7008,
+   "8000-9000": 0.553
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_D22U12S: re2_u12s_b its 3-4 (8 it. with esrates from tp_u12s2_on)",
+  "source": "mc"
  },
  "icn_E06f": {
-  "L_3500_10000": 6.4246e+42,
+  "L_3500_10000": 5.3409e+42,
   "bands": {
-   "3700-4500": 1.5935,
-   "4500-5300": 1.3208,
-   "6200-7000": 0.6261,
-   "7000-8000": 0.4755,
-   "8000-9000": 0.2788
+   "3700-4500": 1.5167,
+   "4500-5300": 1.1924,
+   "6200-7000": 0.6389,
+   "7000-8000": 0.5248,
+   "8000-9000": 0.3538
   },
   "lines": {
    "CII6580": {
-    "ew": 63.73,
-    "peak": 1.758
+    "ew": 18.02,
+    "peak": 1.278
    },
    "CIII4650": {
-    "ew": 14.73,
-    "peak": 1.394
+    "ew": 3.3,
+    "peak": 1.479
    },
    "CIII5696": {
-    "ew": 16.7,
-    "peak": 1.325
+    "ew": 13.09,
+    "peak": 1.248
    },
    "CIV5801": {
-    "ew": -12.09,
-    "peak": 1.03
+    "ew": -14.77,
+    "peak": 1.094
    },
    "OI7774": {
-    "ew": -3.0,
-    "peak": 1.054
+    "ew": -7.38,
+    "peak": 1.028
    },
    "OI8446": {
-    "ew": 27.04,
-    "peak": 1.43
+    "ew": 7.83,
+    "peak": 1.163
    }
   },
   "lineset": "icn",
-  "note": "Icn +9/+14 d analog (2019hgp/2021csp); E06f re-converged on atoms_co2 with in_nltex_tecdest: E06f state_c2 + 4 + 6 it. (tp_e06f_on, tp_e06f_on2), step criterion met (max 0.25 %/it in cells 34-41); monotonic tail est. +1.4 % in cells 37-39; fi-only nes 12/nesdv 60, 10 km/s, 1000-25000 A. Replaces icn_E06u"
+  "note": "Icn +9/+14 d analog (2019hgp/2021csp); E06f on atoms_co2 with in_nltex_tecdest + in_nltex_esrates: tp_e06f_on2 + 4 + 4 it. with esrates (re2_e06f_a/b, jef warm start); FI-only on the final state with esrates t, in_fi_nes = 0, no re-solve, 10 km/s, 1000-25000 A; FI/MC L 1.107. Bands: MC primary (icn_E06f_mc). Replaces the nes 12 / esrates f record (its C II 6580 63.7 A was 2x its own MC's 34 A); README"
+ },
+ "icn_E06f_mc": {
+  "L_3500_10000": 4.8248e+42,
+  "bands": {
+   "3700-4500": 1.4099,
+   "4500-5300": 1.1479,
+   "6200-7000": 0.6587,
+   "7000-8000": 0.5366,
+   "8000-9000": 0.3705
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_E06f: re2_e06f_b its 3-4 (8 it. with esrates from tp_e06f_on2)",
+  "source": "mc"
  },
  "iin_D16A20H": {
   "L_3500_10000": 8.2886e+42,
