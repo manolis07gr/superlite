@@ -2744,14 +2744,42 @@ on from C, with the populations re-solved).
     (T6) and 1.095 (T7).
 - **Monte Carlo against CMFGEN without normalization.** Every band of H6 normalized at
   5500–5750 Å looked low (0.62–0.83). The normalization window itself is high: SuperLite has
-  no counterpart of CMFGEN's broad absorption at 5500–5800 and 5950–6050 Å, the blue wing of
-  He I 5876, where CMFGEN falls to 0.45–0.7 of SuperLite.
+  no counterpart of CMFGEN's broad absorption at 5500–5800 and 5950–6050 Å, where CMFGEN falls
+  to 0.45–0.7 of SuperLite. That absorption is Fe II, not He I. The published spectra with
+  only the He I lines and the continuum (`_he1.fl`) are flat there, while those with only the
+  Fe II lines (`_fe2.fl`) carry it. A trough at −4000 to −19000 km/s could not come from a
+  shell at 2000 km/s in any case. It is the Fe II state difference of the bullet on the red
+  excess above.
   - In absolute L_λ (Monte Carlo of the last iteration over CMFGEN's 4πd²F_λ), the bands
     are 0.97 (2000–3000 Å), 0.81 (3000–3800), 0.91 (3800–4500), 0.98 (4500–5200), 1.30
     (5500–5750), 1.17 (6000–6200), 1.08 (6300–6900), 0.89 (7000–8000), 1.01 (7300–7500) and
     1.03 (8000–9000).
   - At 1000–25000 Å the Monte Carlo has 0.953 of CMFGEN's 2.309e42 erg/s, and the formal
     integral 1.050.
+- **He I in line luminosity.** The equivalent widths compare a line with the continuum under
+  it, and CMFGEN's continuum under the red He I lines is lower. The line flux is integrated
+  over |v| < 4000 km/s above a linear continuum fitted at 5000–7000 km/s, in 1e39 erg/s. The
+  continuum under the line, in 1e38 erg/s/Å, is in brackets.
+
+  | line | CMFGEN | H6 | H6 / CMFGEN |
+  |---|---|---|---|
+  | He I 5876 | 33.4 [1.30] | 27.6 [2.05] | 0.82 |
+  | He I 6678 | 6.2 [1.38] | 5.0 [1.73] | 0.80 |
+  | He I 7065 | 16.5 [1.27] | 14.2 [1.42] | 0.86 |
+  | He I 3889 | 15.1 [5.02] | 32.2 [5.44] | 2.1 |
+  | He I 4471 | 7.9 [5.14] | 11.7 [4.47] | 1.5 |
+  | He II 4686 | 6.3 [3.80] | 11.0 [3.93] | 1.8 |
+
+  - The red He I lines are 14–20 % weak in flux. Their EW ratio, 0.54 for 5876, is mostly the
+    continuum: 0.82 × 1.30/2.05 = 0.52. SuperLite's pseudo-continuum there lacks CMFGEN's Fe II
+    absorption.
+  - The blue triplet line 3889 (2³S–3³P) and 4471 are 1.5–2 times CMFGEN's.
+  - SuperLite has ~25 % more He⁺ than CMFGEN (from the e.s. depth: He gives 0.76 of H6's 1.05,
+    the metals ~0.28, against CMFGEN's total of 0.85). The model contains no ⁵⁶Ni-driven He I
+    either: without ⁵⁶Ni CMFGEN's He I 5876 and 7065 get stronger (`_no_ni56.fl`).
+  - Departure coefficients of H6 against the He⁺ ground state, core cells 33–37 (T_e
+    9.3–11.8 kK): 2³S 23–53, 2¹S 34–68, 2³P 22–41, 2¹P 32–57.
+  - CMFGEN's populations of this model are not published.
 - **Other closures of the formal integral against the Monte Carlo (T1, T3, T4; 3 iterations
   each from H6).**
   - The far-side e.s. rates (`in_nltex_esrates = t`, T1) give FI/MC 1.094.
