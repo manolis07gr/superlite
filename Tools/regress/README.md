@@ -32,6 +32,15 @@ level, even though its bands relative to the data are stable to 0.07.
 
 Use the same recipe for the check as for the record.
 
+Monte Carlo records (`--mc`, no lines): `ibn_H6_mc`, the Monte Carlo of H6 beside `ibn_H6`.
+Check a run directory of at least two iterations from the record's state:
+
+    python3 Tools/regress_analogs.py check ibn_H6_mc RUNDIR
+
+The bands and L are exact bin-overlap integrals of `output.flx_luminos` (mean of the last two
+iterations, the `mcits` of the record) over the bins of `output.flx_grid`. Iteration-to-iteration
+noise is ≤ 0.6 % per band in H6, well inside the 3 % tolerance.
+
 ## icn_E06f (replaces icn_E06u) and icn_D22U12S re-recorded with in_nltex_tecdest
 
 `in_nltex_tecdest` is on by default: the thermal balance's solves of the rates use each cell's own
@@ -83,8 +92,9 @@ Two caveats:
    FI excess will fail it by design and must be checked against the Monte Carlo bands below,
    which are the primary comparison with CMFGEN for this model: a fix must not move them.
 
-   Monte Carlo of H6 (`output.flx_luminos`, the bins over each band, mean of the last two
-   iterations; the two agree to ≤ 0.6 % in every band):
+   Monte Carlo of H6 (record `ibn_H6_mc`, `--mc`: `output.flx_luminos`, the bins over each band,
+   mean of the last two iterations; the two agree to ≤ 0.6 % in every band; V3_4 fails it in
+   4500-5300 A, +4.4 %, and L, +3.5 %):
 
    | | 3700-4500 | 4500-5300 | 6200-7000 | 7000-8000 | 8000-9000 | L(3500-10000 A) |
    |---|---|---|---|---|---|---|
