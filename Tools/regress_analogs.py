@@ -15,6 +15,12 @@ file) is reduced to a few numbers:
   check  NAME SPEC [--btol 0.03] [--ewtol 0.15]  compare SPEC with the record
   show   [NAME]                                  print the record
 
+Monte Carlo records (--mc): SPEC is a run directory; its output.flx_grid and
+output.flx_luminos (one row per iteration, L per bin) give the bands and L as
+exact bin-overlap integrals, the mean of the last --mcits iterations (default
+2).  No lines (the bins are too wide).  A record taken with --mc is checked in
+the same mode (SPEC again a run directory).
+
 A code change goes in only if every analog's FI-only spectrum on its saved
 state passes check.  The tolerances cover Monte Carlo noise: two runs from the
 same state agree to <= 2 % in the bands (D16A20H runH4/runH5).
@@ -32,6 +38,7 @@ LINESETS = {
             ('CII6580', 6580, 60), ('OI7774', 7774, 60), ('OI8446', 8446, 60)],
     'ibn': [('HeI5876', 5876, 60), ('HeI6678', 6678, 60), ('HeI7065', 7065, 60),
             ('HeII4686', 4686, 40), ('CaII8500', 8580, 120)],
+    'none': [],
 }
 
 
@@ -70,6 +77,23 @@ def metrics(path, lineset):
     return out
 
 
+def mc_metrics(run, nits):
+    hdr, body = open(os.path.join(run, 'output.flx_grid')).read().split('\n', 1)
+    ng = int(hdr.split()[1])  # header line: '#  ng nmu nom'; then the ng+1 bin edges [cm]
+    e = np.array(body.split()[:ng + 1], float) * 1e8
+    rows = [np.array(r.split(), float) for r in open(os.path.join(run, 'output.flx_luminos'))
+            if r.strip() and not r.lstrip().startswith('#')]
+    if len(rows) < nits:
+        sys.exit('%s: %d iterations in output.flx_luminos, --mcits %d' % (run, len(rows), nits))
+    L = np.mean(rows[-nits:], axis=0)
+    lo, hi = e[:len(L)], e[1:len(L) + 1]
+    def tot(a, b):
+        return float((L * np.clip(np.minimum(hi, b) - np.maximum(lo, a), 0, None) / (hi - lo)).sum())
+    n = tot(*NORM) / (NORM[1] - NORM[0])
+    return {'bands': {'%d-%d' % b: round(tot(*b) / (b[1] - b[0]) / n, 4) for b in BANDS},
+            'L_3500_10000': float('%.4e' % tot(3500, 10000)), 'lines': {}}
+
+
 def rd():
     return json.load(open(REC)) if os.path.exists(REC) else {}
 
@@ -83,6 +107,8 @@ def main():
     p.add_argument('--note', default='')
     p.add_argument('--btol', type=float, default=0.03)
     p.add_argument('--ewtol', type=float, default=0.15)
+    p.add_argument('--mc', action='store_true', help='SPEC is a run directory: Monte Carlo bands and L')
+    p.add_argument('--mcits', type=int, default=2, help='--mc: mean of the last N iterations')
     a = p.parse_args()
     db = rd()
     if a.cmd == 'show':
@@ -91,15 +117,24 @@ def main():
                 print(k, json.dumps(v, indent=1))
         return
     if a.cmd == 'record':
-        m = metrics(a.spec, a.lines)
-        m.update(lineset=a.lines, note=a.note)
+        if a.mc:
+            m = mc_metrics(a.spec, a.mcits)
+            m.update(lineset='none', source='mc', mcits=a.mcits, note=a.note)
+        else:
+            m = metrics(a.spec, a.lines)
+            m.update(lineset=a.lines, note=a.note)
         db[a.name] = m
         os.makedirs(os.path.dirname(REC), exist_ok=True)
         json.dump(db, open(REC, 'w'), indent=1, sort_keys=True)
         print('recorded', a.name, json.dumps(m['bands']))
         return
     ref = db[a.name]
-    m = metrics(a.spec, ref['lineset'])
+    if ref.get('source') == 'mc':
+        m = mc_metrics(a.spec, ref.get('mcits', 2))
+    elif a.mc:
+        sys.exit('%s is not a Monte Carlo record' % a.name)
+    else:
+        m = metrics(a.spec, ref['lineset'])
     bad = []
     for k, v in ref['bands'].items():
         d = m['bands'][k] / v - 1
