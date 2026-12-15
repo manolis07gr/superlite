@@ -378,6 +378,7 @@ module nltextrmod
 !-- into the beta-weighted incident intensity E c/(4 pi V nu K) with the K
 !-- of the transport: in the rates it absorbs E K/K_transport)
   real*8,allocatable,public :: nxt_efsum(:,:) !(nlin,ncell)
+  character(512) :: nxt_jeffile = ' ' ! warm start: output.nltex_jef
 !-- (and its number of events: below nxt_njbmin the rates and the macro-atom
 !-- take the expectation of the tally from the J about the line, nx_bew;
 !-- nxt_tally_finish flags those lines with -2)
@@ -461,8 +462,44 @@ subroutine nxt_alloc_opt
      allocate(nxt_efsum(nxa_nlin,nxt_ncell),nxt_efcnt(nxa_nlin,nxt_ncell))
      nxt_efsum = 0d0
      nxt_efcnt = 0d0
+!-- a warm start: the far-side core absorption of the saved state
+!-- (output.nltex_jef next to output.nltex_jmc); without it the
+!-- expectation (-2, nx_bew) instead of none
+     if(nxt_have_mc) call nxt_read_jef
   endif
 end subroutine nxt_alloc_opt
+!
+!
+subroutine nxt_read_jef
+!-----------------------------------------------------------------------
+! Warm start with nxt_esrates: the far-side core absorption tally of the
+! saved state (output.nltex_jef, nxt_write_jmc), which the first
+! iteration's tables and rates take.  Without the file, or for another
+! grid or model atoms, every line takes its expectation (-2: nx_bew); a
+! tally of 0 would remove the core absorption of all Sobolev lines.
+!-----------------------------------------------------------------------
+  integer :: iu,ios,nl,nc,ic
+  nxt_efsum = -2d0
+  if(len_trim(nxt_jeffile)==0) return
+  open(newunit=iu,file=trim(nxt_jeffile),status='old',action='read',iostat=ios)
+  if(ios/=0) then
+     write(6,'(1x,a,1x,a,a)') 'NLTE warm start: no',trim(nxt_jeffile), &
+          '; the far-side core absorption takes its expectation'
+     return
+  endif
+  read(iu,*) nl,nc
+  if(nl/=nxa_nlin .or. nc/=nxt_ncell) then
+     close(iu)
+     write(6,'(1x,a,1x,a,a)') 'NLTE warm start:',trim(nxt_jeffile), &
+          ' is of another grid or model atoms; the far-side core absorption takes its expectation'
+     return
+  endif
+  do ic=1,nc
+     read(iu,*) nxt_efsum(:,ic)
+  enddo
+  close(iu)
+  write(6,'(1x,a,1x,a)') 'NLTE warm start: far-side core absorption from',trim(nxt_jeffile)
+end subroutine nxt_read_jef
 !
 !
 subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
@@ -4032,6 +4069,15 @@ subroutine nxt_write_jmc(ncell,mext)
      write(4,'(1p,10es13.4e3)') merge(max(nxt_jb(:,ic),0d0),-1d0,nxt_ljb(:,ic))
   enddo
   close(4)
+!-- (nxt_esrates) the far-side core absorption tally, output.nltex_jef
+  if(nxt_esrates .and. size(nxt_efsum,1)==nxa_nlin) then
+     open(4,file='output.nltex_jef',status='replace')
+     write(4,'(2i9)') nxa_nlin,ncell
+     do ic=1,ncell
+        write(4,'(1p,10es13.4e3)') nxt_efsum(:,ic)
+     enddo
+     close(4)
+  endif
 end subroutine nxt_write_jmc
 !
 !
@@ -4083,6 +4129,7 @@ subroutine nxt_read_init(fname,ncell,mass,lprint)
      ' (the transport restarts from J = B(T_R)); keep the output.nltex_state name next to them'
   if(k>0) call nxt_read_jmc(fname(:k-1)//'nltex_jmc'//fname(k+11:),ncell,mass,lprint)
 !-- and the history of the adaptive damping (output.nltex_dmp_<rank>)
+  if(k>0) nxt_jeffile = fname(:k-1)//'nltex_jef'//fname(k+11:)
   if(k>0) nxt_dmpfile = fname(:k-1)//'nltex_dmp_'
   nxt_dmpprint = lprint
 end subroutine nxt_read_init
