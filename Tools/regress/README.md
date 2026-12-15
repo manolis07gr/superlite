@@ -72,6 +72,11 @@ bins, mean of 2 iterations; two pairs give the MC's spread):
   chunk changes <= 1.6 % per iteration, its last two iterations agree within 2.3 % (3700-4500) and
   <= 1.6 % elsewhere, but the first chunk's last two iterations fail its red bands by 3.4-4.3 %. E06f
   was still relaxing in the red between the chunks, and its red bands may move again at the ~3 % level.
+  A third chunk (`re2_e06f_c`, 4 more iterations) settles this: its last two iterations pass
+  `icn_E06f_mc` within 1.1 % in every band (L +0.5 %), so the records stand. Its FI passes the bands
+  (<= 2.0 %) but fails C III 4650 (3.3 -> -1.7 A), O I 7774 (-7.4 -> -10.1) and O I 8446 (7.8 -> 13.6).
+  The Monte Carlo's own EWs scatter as much between iteration pairs (O I 8446 6.9, 3.4, 3.6, 9.7 A over
+  its 5-6 ... 11-12), so E06f's weak lines are noise-limited at +-3-6 A, above the 15 % + 1 A tolerance.
 - Against 2019hgp/2021csp (obs/model bands): E06f moves away from the data at +4/+5 d (red 0.97 0.78
   0.68 against 1.11 0.94 0.92 before) and towards it at +22/+14 d (2019hgp +22 d red 1.41 1.51 2.11
   against 1.59 1.87 2.76). D22U12S moves by 0.02-0.08.
