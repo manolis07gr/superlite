@@ -2844,6 +2844,75 @@ on from C, with the populations re-solved).
     neighbours.
   - With T12 this ratio measures the rebuild, not the transport. Overlapping static profiles
     are not treated as a separate problem.
+- **The formal integral's own line net (T13, T14; H6, 1 iteration, diagnostic builds).**
+  - In the slow cells the formal integral does not use each line's profile. It uses the
+    comoving line grid (`in_fi_lgrid`, `substep_grid`), so a tally in `substep_dop` stays
+    empty (T13).
+  - The tally in `substep_grid` (T14), per merged step of the last e.s. pass: line emission
+    minus line absorption with the step's mean intensity, per cell and per grid node. The node
+    sums reproduce the per-cell totals exactly.
+  - Cells 33–39: formal integral 2.67e42 erg/s against the Monte Carlo's 1.37e42 (×1.95).
+    Per cell: 3.0, 2.3, 1.8 and 1.15 in cells 33–36. Cells 37–39 absorb more in the formal
+    integral.
+  - Gross line emission and absorption are each ~1e48 erg/s in the core, so a net rebuilt
+    from J̄ outside the integrator is ill-conditioned.
+  - In the same run the formal integral's continuum absorbs 2.01e42, against 1.36e42 in the
+    Monte Carlo (1.34–1.86 per cell).
+  - The net is mostly ultraviolet: 1.08e42 at 2000–3000 Å, 0.68e42 below 2000 Å.
+  - Attributed by emissivity share, the lines involved are Mg II 2796/2803, C II] 2326,
+    C II 1036, C III] 1909, He I 3889, Si III] 1892; by element Fe, C, He, Co, Mg.
+- **Profile extent (T15).** Cutting the formal integral's profiles at 4 Doppler widths, as the
+  Monte Carlo's static profiles, instead of 4.5 changes the core line net by < 0.2 % and L not
+  at all.
+- **Profile-weighted J̄ per static line (T17).** A Monte Carlo tally of the path-length
+  estimator weighted by each static line's profile, the line's own photons apart, against the
+  formal integral's J on the line grid. Medians in cells 33–39, J̄/S (Monte Carlo; formal
+  integral):
+
+  | τ_Sob | Monte Carlo | formal integral | own-line share of the Monte Carlo J̄ |
+  |---|---|---|---|
+  | 1–3 | 0.63 | 1.016 | 0.27 |
+  | 10–30 | 0.44 | 1.005 | 0.59 |
+  | 100–1000 | 0.33 | 1.001 | 0.92 |
+  | > 1000 | 0.20 | 1.000 | 0.99 |
+
+  - The formal integral's J̄ sits on the source function, as complete redistribution through
+    a thick profile requires.
+  - The Monte Carlo's is far below it, and mostly the line's own photons streaming through its
+    profile unabsorbed. That is by construction (`in_nltex_dopmc`): a packet does not see its
+    own line's static profile, and the line's trapping is the macro-atom's Sobolev escape. The
+    rate equations use the same escape, so the Monte Carlo and the rate solver agree (T12).
+  - Photons from other lines and the continuum give J̄/S ≈ 0.001–0.04 in the thick lines,
+    near the rates' J_b/S.
+  - So the line-net difference is the formal integral's own-line escape (complete
+    redistribution over Doppler profiles) against the Sobolev escape of the rate equations and
+    the Monte Carlo.
+- **The emergent excess does not depend on the line mode (T18, T19).** Formal integral L over
+  Monte Carlo L (2.203e42) from H6:
+
+  | formal integral | FI/MC |
+  |---|---|
+  | Doppler profiles, iterated e.s. (`in_fi_nes` 12; T14) | 1.100 |
+  | Doppler profiles, trapped-photon e.s. (`in_fi_nes` 0; T19) | 1.132 |
+  | Sobolev resonances, trapped-photon e.s. (`in_fi_doppler = f`; T18) | 1.142 |
+
+  - The Sobolev formal integral uses the same own-line escape as the rate equations and the
+    Monte Carlo and is still 14 % brighter.
+  - He I line luminosity over CMFGEN's (T14, T19, T18): 5876 0.82, 0.82, 0.82; 7065 0.86,
+    0.85, 0.85; 6678 0.80, 0.57, 0.46; 3889 2.14, 2.54, 2.33; 4471 1.49, 1.58, 1.55;
+    He II 4686 1.76, 1.56, 1.49.
+  - Formal integral over CMFGEN at 2000–3000 Å: 1.07, 1.19, 1.31; the optical bands differ by
+    ±0.02.
+- **Status of the formal integral against the Monte Carlo in the Ibn twin.**
+  - The formal integral exceeds the Monte Carlo by 10–14 % in L in every mode.
+  - The line-net difference is real and comes from the transport's construction: Sobolev
+    against complete-redistribution own-line escape.
+  - The emergent excess is common to all modes. The leading suspect is the formal integral's
+    continuum absorption, 1.5 times the Monte Carlo's in cells 33–39.
+  - The Monte Carlo bands stay the primary comparison with CMFGEN for this model.
+  - A non-Sobolev own-line escape for the slow cells, from the formal integral's per-line net
+    or an analytic Sobolev-to-static table, would change the line nets. It would not by itself
+    close the emergent excess. It is not implemented.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
