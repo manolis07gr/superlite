@@ -80,10 +80,11 @@ bins, mean of 2 iterations; two pairs give the MC's spread):
 
 ### Measured EW floors of the Icn records (`regress_analogs.py floor`)
 
-A line fails only if |dEW| > max(15 % |EW| + 1 A, ewfloor). The floor is twice the sample standard
-deviation of the Monte Carlo spectrum's EW (record windows, 1.5-2.8 A bins) over consecutive
-iteration pairs of the converged runs, the pairs given in the record's `ewfloor_from`. With 3-4 pairs
-the standard deviation itself is uncertain by ~40 %.
+A line fails only if |dEW| > max(15 % |EW| + 1 A, ewfloor). The floor is twice the larger of two
+sample standard deviations: that of the Monte Carlo spectrum's EW (record windows, 1.5-2.8 A bins)
+over consecutive iteration pairs of the converged runs, and that of the FI-only EW (the record's
+recipe) on consecutive saved states. The samples are in the record's `ewfloor_from`. With 3-4
+samples each standard deviation is itself uncertain by ~40 %.
 
 | line | icn_E06f MC EW, its 5-6 / 7-8 / 9-10 / 11-12 | std | floor | icn_D22U12S MC EW, its 3-4 / 5-6 / 7-8 | std | floor |
 |---|---|---|---|---|---|---|
@@ -93,6 +94,24 @@ the standard deviation itself is uncertain by ~40 %.
 | C II 6580 | 21.2 / 16.4 / 16.5 / 23.3 | 3.44 | 6.87 | -6.4 / -7.1 / -4.7 | 1.27 | 2.55 |
 | O I 7774 | -14.5 / -7.8 / -8.2 / -11.8 | 3.15 | 6.30 | 22.4 / 25.8 / 23.7 | 1.73 | 3.46 |
 | O I 8446 | 6.9 / 3.4 / 3.6 / 9.7 | 3.00 | 6.00 | 28.4 / 30.3 / 31.9 | 1.73 | 3.47 |
+
+FI-only EWs (nes 0, esrates t, no re-solve) on consecutive states. E06f: the ends of `re2_e06f_a`, `_b`,
+`_c` (its 4, 8, 12; `_a` was still relaxing in the red). D22U12S: the ends of `re2_u12s_a`, `_b` and
+`tescan2_u12s` (its 4, 8, 10):
+
+| line | E06f FI EW | 2 std | D22U12S FI EW | 2 std |
+|---|---|---|---|---|
+| C III 4650 | 5.89 / 3.30 / -1.66 | 7.67 | 41.18 / 42.36 / 42.20 | 1.28 |
+| C III 5696 | 13.30 / 13.09 / 12.87 | 0.43 | -19.35 / -20.05 / -18.77 | 1.28 |
+| C IV 5801 | -11.20 / -14.77 / -13.63 | 3.65 | -7.16 / -6.66 / -7.43 | 0.78 |
+| C II 6580 | 22.48 / 18.02 / 21.36 | 4.64 | -6.85 / -6.86 / -6.77 | 0.10 |
+| O I 7774 | -11.83 / -7.38 / -10.12 | 4.49 | 18.05 / 19.23 / 19.16 | 1.32 |
+| O I 8446 | 6.62 / 7.83 / 13.59 | 7.45 | 36.31 / 36.24 / 36.92 | 0.75 |
+
+The FI scatter sets the floor only for E06f O I 8446 (6.00 -> 7.45) and D22U12S C III 5696
+(0.49 -> 1.28); elsewhere the Monte Carlo's is larger. D22U12S's FI O I 7774 is steady (18.1-19.2 A),
+so its 19.2 -> 24.4 A in the deposition-width experiment (`dvp100_u12s`, a different structure, not a
+sample) is a real response, not FI noise.
 
 E06f pairs: `re2_e06f_b` and `re2_e06f_c`; D22U12S: `re2_u12s_a` its 3-4 and `re2_u12s_b`. **E06f's
 C III 4650 may still be drifting** (3.5 -> -6.3 A, monotonic over the first three pairs), so part of

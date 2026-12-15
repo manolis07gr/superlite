@@ -14,10 +14,11 @@ file) is reduced to a few numbers:
   record NAME SPEC [--lines SET] [--note TEXT]   store NAME's metrics (overwrites)
   check  NAME SPEC [--btol 0.03] [--ewtol 0.15]  compare SPEC with the record
   show   [NAME]                                  print the record
-  floor  NAME RUN:i,j [RUN:i,j ...]              per-line EW floor of NAME: twice the
-         scatter (sample std) of the Monte Carlo spectrum's EWs over the given
-         iteration pairs (each the mean of iterations i and j of RUN's
-         output.flx_luminos, 1-based); check then fails a line only if
+  floor  NAME RUN:i,j [RUN:i,j ...] [SPEC ...]    per-line EW floor of NAME: the larger of
+         twice the scatter (sample std) of the Monte Carlo spectrum's EWs over the
+         given iteration pairs (each the mean of iterations i and j of RUN's
+         output.flx_luminos, 1-based) and twice that of the given FI spectra
+         (arguments without ':', at least two); check then fails a line only if
          |dEW| > max(EWTOL*|EW| + 1 A, floor)
 
 Monte Carlo records (--mc): SPEC is a run directory; its output.flx_grid and
@@ -136,16 +137,25 @@ def main():
         return
     if a.cmd == 'floor':
         ref = db[a.name]
-        pairs = []
+        pairs, fis = [], []
         for x in a.spec:
-            run, its = x.rsplit(':', 1)
-            pairs.append((run, [int(i) for i in its.split(',')]))
+            if ':' in x:
+                run, its = x.rsplit(':', 1)
+                pairs.append((run, [int(i) for i in its.split(',')]))
+            else:
+                fis.append(x)
+        if len(fis) == 1:
+            sys.exit('floor: at least two FI spectra')
         ews = [mc_lines(r, its, ref['lineset']) for r, its in pairs]
+        few = [metrics(f, ref['lineset'])['lines'] for f in fis]
         for k in ref['lines']:
             v = np.array([e[k] for e in ews])
-            sd = float(np.std(v, ddof=1))
-            ref['lines'][k]['ewfloor'] = round(2 * sd, 2)
-            print('%-10s MC EW %s  std %.2f  floor %.2f' % (k, ' '.join('%.1f' % x for x in v), sd, 2 * sd))
+            sd = float(np.std(v, ddof=1)) if len(v) > 1 else 0.0
+            w = np.array([e[k]['ew'] for e in few])
+            sf = float(np.std(w, ddof=1)) if len(w) > 1 else 0.0
+            ref['lines'][k]['ewfloor'] = round(2 * max(sd, sf), 2)
+            print('%-10s MC EW %s  std %.2f | FI EW %s  std %.2f | floor %.2f' % (
+                k, ' '.join('%.1f' % x for x in v), sd, ' '.join('%.2f' % x for x in w), sf, 2 * max(sd, sf)))
         ref['ewfloor_from'] = ' '.join(a.spec)
         json.dump(db, open(REC, 'w'), indent=1, sort_keys=True)
         return
