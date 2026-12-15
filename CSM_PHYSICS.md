@@ -2834,7 +2834,24 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     (`Tools/icn_lines.py`) stays 43.4 → 43.5 Å (FI) and 41.5 → 42.2 Å (Monte Carlo); the 7234
     window 31.4 → 28.4, O I 8446 51.2 → 54.3 Å. The Monte Carlo bands move ≤ 1.9 %, L −2.2 %. So
     within this structure the deposition width does not set the C II lines; closing the ×2 needs
-    the dense cells 31–36 themselves hotter (more heating or less cooling there). Open.
+    the dense cells 31–36 themselves hotter (more heating or less cooling there).
+  - Thermal budget of cells 33–36 (`SL_TESCAN`, 2 iterations from `re2_u12s_b`): the heating is
+    the deposited power (1.2e-4 erg/s/cm³ at cell 33, 49–69 % of the heating); photoionization
+    heating and recombination cooling cancel. It is carried off by bound-bound collisional cooling
+    (~88 %) and LTE opacity (~12 %). Of the collisional cooling Fe gives 47–61 %, Co 7–15 %, Ni
+    4–13 %, O 9–12 %, Mg 4–8 %, C 3–9 %: even the stratified shell is cooled 70–75 % by the Fe
+    group. At matched populations the Fe-group cooling agreed with CMFGEN's GENCOOL to 0–20 %
+    (U12g, `Runs/iin_day20/D22U12N/README.md`), where CMFGEN's heating exceeded its cooling by
+    9–32 % at SuperLite's T, i.e. its root would lie a few hundred K higher; that check is on the
+    uniform, pre-fix state and has not been repeated on D22U12S.
+  - Fast-electron share, negative (experiment `nt042_u12s`: `in_nt_lumg` 0.2081 → 0.42, 4
+    iterations from `re2_u12s_b`). The deposited heat in cells 33–35 falls only 4 %
+    (1.22e-4 → 1.17e-4 erg/s/cm³ at cell 33): the fast electrons return most of their energy as
+    heat. T_e moves −15 to −17 K in cells 31–37 and C III/C II doubles (2.8e-4 → 5.7e-4 at cell 33),
+    C II 6580's Sobolev emission rises 15 % (2.00e39 → 2.31e39 erg/s), and its EW does not move
+    (FI 43.4 → 41.5, Monte Carlo 41.5 → 38.7 Å); the Monte Carlo bands move ≤ 0.4 %. The share of
+    the power given to fast electrons is no lever on the Icn C II lines. Open; the remaining
+    candidate is the cooling of the dense cells (a GENCOOL check on D22U12S's state).
 
 ## 5. Running
 
