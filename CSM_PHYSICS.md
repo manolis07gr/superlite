@@ -2791,6 +2791,40 @@ on from C, with the populations re-solved).
     1.5–1.8 in H6, and the Monte Carlo at 2000–3000 Å falls to 0.84 of CMFGEN in absolute
     terms.
   - None closes the 10 % excess. The H6 settings stay.
+- **Rate-equation line net against the Monte Carlo (T9; interpretation withdrawn).** One Monte
+  Carlo iteration and the formal integral from H6, with a per-line dump of the rate terms
+  (K = τ_Sob/t, β, β_es, S, J_line, J_es, P_cdest, J_c) in cells 33–39.
+  - Rebuilt in escape form, 4πV κ [β(S − J_line) + β_es(S − J_es) + P(S − J_c)], the rate
+    equations' net line emission summed over cells 33–39 is 7.9e42 erg/s, against the Monte
+    Carlo's 1.37e42 (line emission minus Sobolev and static line absorption).
+  - Gross emission agrees (cell 33: 4.46e42 against 4.29e42). The difference is in the
+    absorption, 1.75e42 against 3.94e42.
+  - This was first read as the Monte Carlo absorbing about 2.5 times too much in the static
+    profiles. It is withdrawn: T10 shows the same gap without static profiles, and the
+    rebuilt net exceeds what the cells' own thermal balance allows (next item).
+  - The drift of a static-line packet is continuous and its own line is excluded from its
+    static opacity (`nxt_static_line`), so there is no own-line reabsorption either.
+- **Sobolev for every line (T10, `in_nltex_dopmc = 0`, 4 iterations from H6).**
+  - Not converged after 4 iterations: emission-weighted median change 0.29, 0.15, 0.12
+    (H6: 0.05).
+  - FI/MC 1.127 (H6 1.10).
+  - Monte Carlo / CMFGEN, absolute (H6): 2000–3000 Å 1.27 (0.97), 3000–3800 0.83 (0.81),
+    3800–4500 0.86 (0.91), 4500–5200 0.91 (0.98), 5500–5750 1.17 (1.30), 6000–6200 1.07
+    (1.17), 7000–8000 0.87 (0.89), 8000–9000 0.92 (1.03).
+  - He I line luminosity / CMFGEN (H6): 5876 0.86 (0.82), 6678 0.80 (0.80), 7065 0.85 (0.86),
+    3889 2.42 (2.14), 4471 1.69 (1.49), He II 4686 1.93 (1.76).
+  - Cells 33–37 keep their T_e (10.5–11.7 kK, within 1 %) and their Fe⁺ fraction
+    (0.005–0.06 against 0.007–0.07). Static profiles are not what keeps the core's iron doubly
+    ionized.
+  - The escape-form rebuild still gives 4.9e42 in cells 33–39, against 1.57e42 in the Monte
+    Carlo. The rate solver's own thermal balance (`output.tebal`) has a collisional net
+    cooling of 1.02e42 and external heating of 1.23e42 there. With the continuum the Monte
+    Carlo absorbs (~1.4e42), the bound-bound net cannot exceed ~2.5e42. So the rebuild from
+    the dumped terms does not represent the solver's rates, and the Monte Carlo's absorption is
+    the one the thermal balance needs.
+  - Neither local detailed balance (it acts on continuum groups only) nor line overlap (362
+    pairs within 150 km/s) accounts for the factor of 2. A check of the solver's own net
+    bound-bound rate is under way.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
