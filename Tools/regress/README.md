@@ -28,6 +28,7 @@ level, even though its bands relative to the data are stable to 0.07.
 | icn_E06f, icn_D22U12S | `in_fi_only`, `in_fi_nes = 12`, `in_fi_nesdv = 60`, 10 km/s, 1000-25000 A | E06f: matches the MC in 3700-5300 A within 0.02; red bands 0.05-0.07 low (CSM_PHYSICS 4.10) |
 | slsn_X30 | `in_fi_nes = 0` by design | tkill hybrid: FI/MC L 1.014, all bands within 1 sigma of the MC; 12 passes put 3700-4500 A 0.11 low (L 1.072) |
 | iin_D16A20H | runH5 12-pass FI | |
+| ibn_H6 | `in_fi_only` on the H6 state, H6's own FI settings (`in_fi_nes = 12`, `in_fi_nesdv = 60`, `in_fi_nestol = 1e-3`, Doppler profiles on the comoving line grid) | the in-run FI of H6 and the FI-only rerun agree within 0.1 % (bands 0.005 %, EWs 0.1 %) |
 
 Use the same recipe for the check as for the record.
 
@@ -54,7 +55,53 @@ with C II 64.7 and O I 8446 33.1 A.  icn_D22U12S (4 iterations with the option f
 against its old record (bands <= 0.003, EWs <= 0.6 A) and is re-recorded from that run.  slsn_X30 and
 iin_D16A20H have `in_tesolve = f`, never reach the option, and keep their records.
 
-## ibn_V3 (replaces ibn_F4Tb2)
+## ibn_H6 (replaces ibn_V3)
+
+V3 was not converged: 3 more iterations raise its UV by 4-8 % and L by 1.7 % (CSM_PHYSICS 4.9).
+ibn_H6 is the converged D22SCoNi state H6 (cell 33 held at 11700 K for one chunk from W10, then
+the free chunks H2-H6, ≲ 1 % per chunk; CSM_PHYSICS 4.9). The record is the FI-only rerun of
+the H6 state with the build of 9459175 and H6's own FI settings. It reproduces the in-run FI of
+H6 within 0.1 %: bands within 0.005 %, L identical, EWs within 0.1 %. (The rerun's coarse passes
+stopped at pass 10 by `in_fi_nestol`; the in-run FI ran 12.) ibn_V3 fails against it by design:
+
+| | ibn_V3 | ibn_H6 | |
+|---|---|---|---|
+| 3700-4500 / 5300-5900 | 1.775 | 1.852 | +4.3 % |
+| 4500-5300 / 5300-5900 | 1.495 | 1.450 | -3.0 % |
+| 6200-7000, 7000-8000, 8000-9000 | 0.673, 0.558, 0.386 | 0.677, 0.572, 0.385 | ≤ 2.5 % |
+| L(3500-10000 A) | 1.537e42 | 1.641e42 | +6.8 % |
+| He I 5876 / 6678 / 7065 EW | 105 / 54 / 124 A | 111 / 51 / 132 A | |
+| He II 4686 EW | 19.1 A | 21.0 A | CMFGEN 12.5 A |
+| CaII8500 EW | 42.0 A | 27.9 A | CMFGEN 4.2 A (same metric) |
+
+Two caveats:
+
+1. **The formal integral of this state carries an open excess over the Monte Carlo.** FI/MC is
+   1.10 in L at 1000-25000 A (largest at 1000-4000 A; CSM_PHYSICS 4.9,
+   T13-T19). From V3_4 to H6 the FI L(3500-10000 A) rises 6.8 % while the Monte Carlo's falls
+   3.4 %. So this record is a regression anchor for the FI, not a validation. A later fix of the
+   FI excess will fail it by design and must be checked against the Monte Carlo bands below,
+   which are the primary comparison with CMFGEN for this model: a fix must not move them.
+
+   Monte Carlo of H6 (`output.flx_luminos`, the bins over each band, mean of the last two
+   iterations; the two agree to ≤ 0.6 % in every band):
+
+   | | 3700-4500 | 4500-5300 | 6200-7000 | 7000-8000 | 8000-9000 | L(3500-10000 A) |
+   |---|---|---|---|---|---|---|
+   | V3_4 MC | 1.750 | 1.528 | 0.675 | 0.545 | 0.398 | 1.557e42 |
+   | H6 MC | 1.768 | 1.465 | 0.680 | 0.558 | 0.403 | 1.505e42 |
+
+   (bands over the 5300-5900 A mean; L in erg/s)
+
+2. **CaII8500 is a blend metric, not a Ca II measure.** The 8400-8750 A region is a blend in both
+   codes, with no isolated triplet. Its EW is set by the continuum windows: from V3_4 to H6 the mean
+   FI flux in the line window (8460-8700 A) changes by -1.5 % and the right window (8720-8760 A)
+   by +0.1 %, while the left window (8400-8440 A) rises by 6.8 %, part of a 7-13 % rise over
+   8000-8450 A from the FI excess above. CMFGEN's EW in this region is 4 to 78 A depending on the
+   continuum windows (4.2 A with this metric). In absolute flux H6/CMFGEN is 0.93 in the left
+   window (V3 0.87), 1.14 in the line window (1.15) and 1.23 in the right window (1.23).
+
+## ibn_V3 (replaced by ibn_H6; replaced ibn_F4Tb2)
 
 The Ibn analog is re-recorded with the second NLTE J band, `in_nltex_fij2`, at
 1500-4000 A, 60 km/s, 2 passes and 1 ray per cell. The run is D22SCoNi V3: F4Tb2
@@ -90,5 +137,5 @@ terms every band moves toward CMFGEN (FI/CMFGEN):
   radiation-driven heating of cells 34-35, where T_e rises by about 500 K.
 - The 5300-7000 A bands now overshoot CMFGEN by 4-11 %, as Fe II pseudo-continuum.
 
-The FI-only rerun of the V3 state (`in_fi_only`, 1 iteration) PASSES against this
+The FI-only rerun of the V3 state (`in_fi_only`, 1 iteration) PASSED against the ibn_V3
 record: bands and L within 0.1 %, EWs within 0.6 %.

@@ -2913,6 +2913,13 @@ on from C, with the populations re-solved).
   - A non-Sobolev own-line escape for the slow cells, from the formal integral's per-line net
     or an analytic Sobolev-to-static table, would change the line nets. It would not by itself
     close the emergent excess. It is not implemented.
+- **The Ibn regression record is H6 (`ibn_H6`, replaces `ibn_V3`).** V3 was not converged; the
+  record is the FI-only rerun of the H6 state, within 0.1 % of H6's in-run formal integral. Against
+  `ibn_V3`: 3700–4500 Å +4.3 %, L(3500–10000 Å) +6.8 %, Ca II 8500 EW 42 → 28 Å. The L and blue
+  rise are the open formal-integral excess (the Monte Carlo L(3500–10000 Å) falls 3.4 % from V3_4
+  to H6). The Ca II change is the metric's left continuum window, inside a blend; the line window's
+  flux changes by −1.5 %. `Tools/regress/README.md` keeps H6's Monte Carlo bands beside the record,
+  so that a fix of the formal-integral excess is checked against them.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
