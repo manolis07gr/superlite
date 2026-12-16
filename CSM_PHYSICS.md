@@ -2907,7 +2907,27 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
       add the far-side term besp instead (here its expectation, since efsum has fewer than 30
       events). That would not explain why the C II median of jb over the group J is 0.99.
     - **C III/C II.** SuperLite's ratio is 1.6–2 times CMFGEN's post-solve ratio in the shell.
-    - **O I 8446.** CMFGEN's formal solution gives 1.8 times SuperLite's line flux at equal S/B.
+    - **Ca II IR triplet absorption.** In CMFGEN's `cmf_u12s` spectrum the blueshifted absorption
+      (8498/8542/8662 Å at −2000 km/s, 8360–8604 Å) is deeper than SuperLite's (F at 8600 Å
+      8.6e37 against 1.54e38). Not checked: Ca II ionization or its optical depth.
+  - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
+    quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
+    (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's
+    window (±2150 km/s, R = 300) agrees: SuperLite / CMFGEN 1.04 (2.76e40 against 2.65e40); so do
+    8150–8300 Å (1.07) and 6300–6450 Å (1.02). The difference is in C only. CMFGEN's quantile lies in
+    the deeper Ca II IR absorption above (0.97e38 against 1.60e38). The line itself:
+    - All three components are very thick in both codes. At cell 33 SuperLite has
+      τ_Sob 517 / 2580 / 1550 (8446.25 / .36 / .76 Å). CMFGEN, from its full-level populations
+      over 1924–2130 km/s, has medians 394 / 1970 / 1180.
+    - The line forms over the whole shell: cells 23–44 give 98 % of the escaping emission, peaking
+      at cells 33–34.
+    - CMFGEN has no other line with τ > 0.1 in 8385–8480 Å.
+    - Collapsing the triplet into one resonance (the three upper levels at their f-weighted mean
+      energy, in a scratch copy of the atom set; FI-only) changes the line flux by +0.5 %.
+
+    So EW and ∫(F − C) comparisons with `cmf_u12s` must use ∫F or a matched continuum. Its
+    shell-only grid with zero inner-boundary flux, and its deeper absorption troughs, set a
+    different local continuum. That holds for the C II 6580 EW (56.6 Å) above too.
 
 - **First-iteration static lines (fixed).** `nxt_init` builds the list of lines with static
   profiles in slow cells (`nxt_lstat`, `nxt_act_lookup`) as Z ≥ `nxt_dopz` while `nxt_dopz` still
