@@ -67,6 +67,17 @@ option, 2 iterations from c6 (`ctl_x30f_fi`) give Ha 177.7, Hb 67.5, He II 9.0 A
 195.1 / 195.3, Hb 48.4 / 45.1, He II 10.7 / 7.2 A.  So the option's effect on the lines is not
 separated from the state noise; Ha may rise by ~20-35 A with it.
 
+**Noise and floors.**  Three more iterations with the option from `re2_x30` (`ext3_x30t`: its 1-3
+3700-4500 A 1.956, 1.851, 1.859, again the first-iteration offset) give a clean second state.
+Its MC (its 2-3) against slsn_X30_mc: bands +3.1, +0.7, +1.7, +2.1, +4.5 %, L +0.9 %; so a new X30
+chunk needs `--btol 0.05` (it passes with that).  Its FI (`ext3_x30t_fi`) against slsn_X30: bands
++2.0, -0.3, 0.0, -0.9, +5.3 %, L -0.1 %; Ha 178.5, Hb 48.8, He I 6.7, He II 7.3, 4650 6.2 A.  The
+line floors come from these two FIs (`floor slsn_X30 re2_x30_fi ext3_x30t_fi`; the MC EWs are too
+noisy to use): 4650 13.79, Ha 23.56, Hb 0.62, He I 5876 8.06, He II 4686 4.77 A.  Two samples
+make a rough floor.  With it, ext3_x30t_fi still fails 8000-9000 A by 5.3 %: X30's state noise is
+larger than the 3 % band tolerance.  The intended check (a code change, FI-only on the saved
+`re2_x30` state) is deterministic and keeps 3 %.
+
 **Open: static-cell J.**  The MC-vs-FI J of static cells is an open question (Ibn: in static cells
 the MC UV J is 0.2-0.6 of the FI's at the same chi/eta, with no leak; the cause is not yet
 separated, q87 running).  X30 has 70 static cells (`in_nltex_dopmc = 2`, H and He static with

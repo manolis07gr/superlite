@@ -196,25 +196,31 @@
    "7000-8000": 0.4597,
    "8000-9000": 0.2856
   },
+  "ewfloor_from": "/home/user/runs/re2_x30_fi/output.fi_spectrum /home/user/runs/ext3_x30t_fi/output.fi_spectrum",
   "lines": {
    "CIII4650": {
     "ew": 15.94,
+    "ewfloor": 13.79,
     "peak": 1.534
    },
    "Ha": {
     "ew": 195.11,
+    "ewfloor": 23.56,
     "peak": 8.837
    },
    "Hb": {
     "ew": 48.36,
+    "ewfloor": 0.62,
     "peak": 3.528
    },
    "HeI5876": {
     "ew": 12.4,
+    "ewfloor": 8.06,
     "peak": 1.458
    },
    "HeII4686": {
     "ew": 10.7,
+    "ewfloor": 4.77,
     "peak": 1.444
    }
   },
