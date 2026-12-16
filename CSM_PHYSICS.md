@@ -2920,6 +2920,81 @@ on from C, with the populations re-solved).
   to H6). The Ca II change is the metric's left continuum window, inside a blend; the line window's
   flux changes by −1.5 %. `Tools/regress/README.md` keeps H6's Monte Carlo bands beside the record,
   so that a fix of the formal-integral excess is checked against them.
+- **The slow-cell test on the flow's velocity scale does not help (DH1, negative).**
+  - DH1: H6 with `in_nltex_dophom = t`, 8 iterations from the H6 state.
+  - Band ratios to CMFGEN (absolute), H6 → DH1:
+    - Monte Carlo: 2000–3000 Å 0.95 → 1.34, 5500–5750 Å 1.30 → 1.15, 6000–6200 Å 1.17 → 1.03.
+    - Formal integral: 2000–3000 Å 1.07 → 1.34, 5500–5750 Å 1.31 → 1.29, 6000–6200 Å 1.17 → 1.15.
+  - The Fe II troughs at 5520–5800 and 5920–6040 Å are unchanged: formal integral over CMFGEN
+    1.27–1.60 in 40 Å bins.
+  - He I 3889 2.14 → 2.73 and He II 4686 1.76 → 2.11 of CMFGEN's luminosity.
+  - The shell ionizes further: Fe II 0.71 → 0.66, Ca II 0.037 → 0.005, T up by 150–250 K in cells
+    33–39. Ca II 8500's emission is lost (EW 27.9 → −6.2 Å).
+  - The populations do not converge: the NLTE median change per solve plateaus at 0.11–0.16
+    (tolerance 0.02).
+  - Both Ibn checks fail. H6 stays the recipe.
+- **The Lyman-continuum population loop is excluded (N2).** The formal-integral J replacement
+  extended to 912 Å changes Fe II 0.712 → 0.707 and the bands by ≤ 3 %.
+- **The formal integral's Sobolev transport is correct.**
+  - Test: a separate fixed-emissivity Monte Carlo (not in the repository) on the formal
+    integral's own input: the opacities, emissivities, line K and source functions and the inner
+    boundary, dumped per cell. It uses Sobolev resonances and Thomson scattering with
+    first-order Doppler shifts. It agrees with analytic slabs to 0.3–0.9 %.
+  - On the H6 state (T20, `in_fi_doppler = f`), the code's J over the test's, cells 17–60:
+    1500–2000 Å 0.99–1.01, 2000–3000 Å 0.98–1.01, 3000–10000 Å 0.98–0.99, 10000–25000 Å
+    0.96–0.98.
+  - Escaping L agrees within 0.4 %.
+- **The static-profile Monte Carlo is low in the UV inside the shell.**
+  - Setup: one Monte Carlo iteration on the H6 populations without the formal-integral J
+    replacement (`in_nltex_fij = 0`, fij2 off). T21 uses Sobolev resonances everywhere
+    (`in_nltex_dopmc = 0`), T22 static profiles in the slow cells (`in_nltex_dopmc = 2`, as H6).
+  - Band J over the Sobolev formal integral's (T20), same populations:
+
+    | cell | Doppler FI (H6) 1500–2000 / 2000–3000 Å | static MC (T22) | Sobolev MC (T21) |
+    |---|---|---|---|
+    | 23 | 1.07 / 1.03 | 0.52 / 0.51 | 1.14 / 1.13 |
+    | 27 | 0.94 / 0.98 | 0.38 / 0.31 | 1.13 / 1.09 |
+    | 29 | 0.85 / 0.95 | 0.34 / 0.25 | 1.09 / 1.04 |
+    | 31 | 0.82 / 0.97 | 0.31 / 0.23 | 0.90 / 0.87 |
+
+  - Above 5000 Å all four agree within about 5 %.
+  - The formal integral with Doppler profiles is an exact formal solution with Gaussian static
+    profiles. The static Monte Carlo sits at 0.24–0.70 of it in cells 21–35, with the deficit
+    deepest in cells 27–31.
+  - The Monte Carlo's line emission (macro-atom) and the formal integral's (fixed S) differ by
+    only ±15 % at 1500–3000 Å in the Sobolev pair. They cannot explain a factor of 2–4.
+- **The profile cut is excluded (T24).**
+  - T24 is T22 with the static profiles extended from 4 to 6 Doppler widths (`nxt_dopx`), as a
+    diagnostic build.
+  - J changes by ≤ 4 % at 1500–3000 Å in cells 21–39.
+  - The cut is thin in the formal integral too: 4.5 widths, τ(4.5) ≈ 0.8 for τ₀ ≈ 5e8.
+- **A fixed-emissivity static reference does not work here.**
+  - Gross static-line emission in the shell is about 7e48 erg s⁻¹ against a net escape of a few
+    1e42. A Monte Carlo that absorbs explicitly needs importance weights up to about τ₀.
+  - It passes static slabs to τ₀ = 1e9 (within 1 %, once its profiles extend to
+    τ₀ e^(−x²) = 1e-3). With the H6 velocities scaled ×20, where static profiles must reproduce
+    Sobolev, it is wrong by orders of magnitude.
+  - A static reference needs a net-emission or exact comoving-frame solution.
+- **Suspected cause: each static-profile absorption is a whole Sobolev trapping episode.**
+  - Found by reading the code; not yet tested.
+  - A packet absorbed in a static profile activates the macro-atom in the line's upper level
+    (`transport11.f90`, `d == dlin`). Its branching uses the Sobolev escape β of the rates, plus
+    the electron-scattering escape with `nxt_dopes`.
+  - In the shell, β is set by v/r: τ_Sob ≈ K r/v ≈ 7e8 and β ≈ 1e-9 for Mg II 2796 in cell 31.
+    So the line's own emission (A β) loses to collisional de-excitation and the other channels,
+    and the absorbed UV energy goes redward or to the thermal pool.
+  - The explicit static transport absorbs a UV photon again at every core it meets, including
+    after each electron scattering. Each of these absorptions is treated as a full trapping
+    episode, so UV photons are destroyed far more often than with Sobolev resonances.
+  - The design comment in `nltextrmod.f90` at `nxt_dopmc` names this. `nxt_dopes` adds only
+    the electron-scattering escape.
+  - The signature fits: a UV deficit growing with depth into the shell, the optical and IR
+    unchanged, and dopx-insensitive.
+  - The same applies to slsn_X30's slow cells.
+  - H6's populations, and the Monte Carlo bands used as the primary CMFGEN comparison, carry
+    this deficit in the slow cells' UV J.
+  - Not fixed. A consistent treatment needs an escape per static absorption that matches the
+    explicit transport, rather than the Sobolev β.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
