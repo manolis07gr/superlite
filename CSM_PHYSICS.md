@@ -2866,6 +2866,48 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     and the T lever is weak anyway (`dvp100_u12s`: −420 K in cell 33 left the EW at 43.5 Å): the
     cooling of the dense shell is not the cause of the C II and O I gap. Open; no candidate left in
     the thermal budget.
+  - Line physics of C II and O I 7774/9234 at matched structure (closed: agrees with CMFGEN).
+    CMFGEN's own formal solution of `cmf_u12s`, which holds SuperLite's populations, gives these
+    line luminosities relative to SuperLite's:
+
+    | line | CMFGEN / SuperLite |
+    |---|---|
+    | C II 6580 | 0.94 (7.0e39 against 7.4e39 erg/s) |
+    | C II 7234 window | 1.18 |
+    | O I 7774 | within 10 % |
+    | 9234 window | within 10 % |
+
+    The EW gap to `cmf_u12s` (56.6 against 43.4 Å for C II 6580) is in the continuum: CMFGEN's grid
+    covers only the shell (1900–2250 km/s) and has no inner-boundary flux. The gap to he12p0
+    (82.4 Å) is therefore structure and T_e: D22U12S does not have he12p0's structure. The chain of
+    tests:
+    - **Thermal budget.** Heating, cooling and the GENCOOL comparison (the two items above) move
+      the T_e root by only 105–125 K.
+    - **Atomic data.** These are CMFGEN's own:
+      - C II collision strengths (664 transitions) are identical.
+      - The photoionization cross sections of route A agree point for point, resonances included.
+      - Route B is zero for 3s/3p/3d.
+      - There is no DR file.
+    - **J by band.** `cell_jtest` re-solves cells 31–37 with CMFGEN's J. This raises
+      b(3p)/b(3s) by ×1.40–1.47. At cell 33 all of that comes from the incident intensities of
+      the lines above 2000 Å: the continuum alone and the J below 2000 Å give ×1.00.
+    - **Incident J of C II 6578.** A scratch dump in cells 31–37 shows that the line uses the
+      resonance tally (160–290 crossings against the threshold of 30). The tally is 0.5 times the
+      group J (4.7–9.6e-6 against 6.8–15e-6); the line's own emission (`jlown`) is ~10 % of it.
+      Setting its jb to the group J two groups to the blue (4 iterations, against a 4-iteration
+      control) raises b(3p)/b(3s) there by 13–16 % (cell 33: 0.248 → 0.281). C II 6580 does not
+      move (EW 43.4 → 43.5 Å, peak 1.72 in both), and the other lines and bands move < 1 %. The
+      window of that test missed 6583 (6584.7 Å vacuum).
+    - **Line luminosity.** CMFGEN's formal solution matches SuperLite's (the table above).
+
+    Open sub-items:
+    - **The 6578 tally at 0.5 times the group J.** The mechanism is unconfirmed. One candidate is
+      `in_nltex_esrates`: crossings of lines that were already tested at the packet's last electron
+      scattering (`ptcl2%kskip`, `TRANSPORT1/transport11.f90`) are left out of jb, and the rates
+      add the far-side term besp instead (here its expectation, since efsum has fewer than 30
+      events). That would not explain why the C II median of jb over the group J is 0.99.
+    - **C III/C II.** SuperLite's ratio is 1.6–2 times CMFGEN's post-solve ratio in the shell.
+    - **O I 8446.** CMFGEN's formal solution gives 1.8 times SuperLite's line flux at equal S/B.
 
 - **First-iteration static lines (fixed).** `nxt_init` builds the list of lines with static
   profiles in slow cells (`nxt_lstat`, `nxt_act_lookup`) as Z ≥ `nxt_dopz` while `nxt_dopz` still
