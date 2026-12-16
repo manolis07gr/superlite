@@ -2875,6 +2875,23 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
   0.801, 0.800) and its iterations 2–3 pass `slsn_X30_mc` at 3 %. Byte-identical for
   `in_nltex_dopz` ≥ 3 (E06f: FI-only spectrum, and one Monte Carlo iteration's `flx_luminos` and
   state); the FI-only records do not use the list (slsn_X30: bands +0.0 %, EWs within 0.01 Å).
+- **Warm start of the lines' group J (fixed).** `nxt_jgc`, the group J that the lines see (the
+  continuum-destruction pump P_c J_c of `nxt_tables` and `nx_jcg` of the solve), was not saved: a
+  warm start set it equal to `nxt_jg`. In a run they differ wherever DDMC is on: `nxt_store_jg`
+  copies J_c = J, then `nxt_ldb` adds the DDMC-lump share to J and puts the groups in local
+  detailed balance at Λ* S + J_ext (J_c only with `nxt_ldbone`), and `in_nltex_fij` replaces J in
+  its band. The first iteration of every warm start therefore pumped the lines of those groups
+  with the wrong J: in X30 the k-packet emissivity of the dense inner ejecta (cells 1–10) was
+  5.5–8 % high (replica test with `in_nltex_cdest` off: 1.0000), every model with DDMC and the
+  default continuum destruction is affected. `nxt_write_jmc` now also writes `output.nltex_jgc`
+  (the group J of the lines, 'ng ncell' and ng values per cell, ~9 MB for X30), and `nxt_read_jmc`
+  reads it next to `output.nltex_jmc` with the same group averaging and mass interpolation; without
+  it (older states, other grids) J_c = J as before, so the records' saved states give the same
+  results (E06f FI-only and one Monte Carlo iteration, slsn_X30 FI-only: byte-identical). X30
+  replica restart with the continuous run's `output.nltex_jgc` (cdest on): k-packet emissivity
+  equal to 1.0000 in all 120 cells, static CSM Hα 0.88–1.08 of the continuous run's, bands within
+  its iteration scatter. It may also be the first-iteration population jump of the Ibn chunks
+  (§4.9 open item); not yet checked there.
 
 ## 5. Running
 

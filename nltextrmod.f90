@@ -4051,7 +4051,9 @@ subroutine nxt_write_jmc(ncell,mext)
 ! the incident J of the lines (-1: none), per cell with the exterior mass
 ! of the cell centre.  A warm start from output.nltex_state reads them
 ! from this file next to it (nxt_read_init), so that its first iteration
-! has the macro-atom of the saved state instead of J = B(T_R).
+! has the macro-atom of the saved state instead of J = B(T_R).  Next to it
+! output.nltex_jgc, the group J that the lines see (nxt_jgc), which differs
+! from nxt_jg wherever DDMC, local detailed balance or in_nltex_fij change it.
 !-----------------------------------------------------------------------
   integer,intent(in) :: ncell
   real*8,intent(in) :: mext(ncell)
@@ -4067,6 +4069,14 @@ subroutine nxt_write_jmc(ncell,mext)
      write(4,'(1p,es16.7e3)') mext(ic)
      write(4,'(1p,10es13.4e3)') max(nxt_jg(:,ic),0d0)
      write(4,'(1p,10es13.4e3)') merge(max(nxt_jb(:,ic),0d0),-1d0,nxt_ljb(:,ic))
+  enddo
+  close(4)
+!-- the J of the groups that the lines see (nxt_jgc: without the DDMC lump,
+!-- local detailed balance and in_nltex_fij changes of nxt_jg), output.nltex_jgc
+  open(4,file='output.nltex_jgc',status='replace')
+  write(4,'(2i9)') nxt_ng,ncell
+  do ic=1,ncell
+     write(4,'(1p,10es13.4e3)') max(nxt_jgc(:,ic),0d0)
   enddo
   close(4)
 !-- (nxt_esrates) the far-side core absorption tally, output.nltex_jef
@@ -4227,8 +4237,11 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
   logical,intent(in) :: lprint
   integer :: iu,ios,ngp,nl,npc,ic,ig,k,kk,a,b,m
   character(256) :: line
-  real*8,allocatable :: nub(:),mp(:),jgp(:,:),jbp(:,:),jgn(:,:)
-  real*8 :: mext(ncell),w,nlo,nhi,s,o
+  real*8,allocatable :: nub(:),mp(:),jgp(:,:),jbp(:,:),jgn(:,:),jcp(:,:),jcn(:,:)
+  real*8 :: mext(ncell),w
+  logical :: lc
+  integer :: kf,nga,nca
+  character(512) :: cfile
 !
   open(newunit=iu,file=fname,status='old',action='read',iostat=ios)
   if(ios/=0) then
@@ -4258,32 +4271,30 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
      read(iu,*) jbp(:,ic)
   enddo
   close(iu)
-!-- this model's groups (decreasing frequency, as that model's)
-  k = 1
-  do ig=1,nxt_ng
-     nhi = nxt_nug(ig) + 0.5d0*nxt_dnug(ig)
-     nlo = nxt_nug(ig) - 0.5d0*nxt_dnug(ig)
-     do while(k<ngp)
-        if(nub(k+1) < nhi) exit
-        k = k + 1
-     enddo
-     jgn(ig,:) = 0d0
-     s = 0d0
-     do kk=k,ngp
-        if(nub(kk) <= nlo) exit
-        o = min(nhi,nub(kk)) - max(nlo,nub(kk+1))
-        if(o <= 0d0) cycle
-        jgn(ig,:) = jgn(ig,:) + o*jgp(kk,:)
-        s = s + o
-     enddo
-     if(s > 0d0) then
-        jgn(ig,:) = jgn(ig,:)/s
-     elseif(nlo >= nub(1)) then
-        jgn(ig,:) = jgp(1,:)
-     else
-        jgn(ig,:) = jgp(ngp,:)
+!-- the group J of the lines (output.nltex_jgc next to it, same groups and
+!-- cells); without it, as before, the J of the groups
+  lc = .false.
+  kf = index(fname,'nltex_jmc',back=.true.)
+  if(kf>0) then
+     cfile = fname(:kf-1)//'nltex_jgc'//fname(kf+9:)
+     open(newunit=iu,file=trim(cfile),status='old',action='read',iostat=ios)
+     if(ios==0) then
+        read(iu,*,iostat=ios) nga,nca
+        if(ios==0 .and. nga==ngp .and. nca==npc) then
+           allocate(jcp(ngp,npc),jcn(nxt_ng,npc))
+           read(iu,*,iostat=ios) jcp
+           lc = ios==0
+           if(.not.lc) deallocate(jcp,jcn)
+        endif
+        close(iu)
      endif
-  enddo
+     if(lprint .and. lc) write(6,'(1x,a,1x,a)') 'NLTE warm start: the group J of the lines from',trim(cfile)
+     if(lprint .and. .not.lc) write(6,'(1x,a,1x,a,a)') 'NLTE warm start: no usable',trim(cfile), &
+          '; the lines see the J of the groups in the first iteration'
+  endif
+!-- this model's groups (decreasing frequency, as that model's)
+  call regroup(jgp,jgn)
+  if(lc) call regroup(jcp,jcn)
 !-- exterior mass of the cell centres of this model (mp decreases outward)
   mext(ncell) = 0.5d0*mass(ncell)
   do ic=ncell-1,1,-1
@@ -4308,7 +4319,11 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
         w = (mp(a) - mext(ic))/(mp(a) - mp(b))
      endif
      nxt_jg(:,ic) = (1d0-w)*jgn(:,a) + w*jgn(:,b)
-     nxt_jgc(:,ic) = nxt_jg(:,ic)
+     if(lc) then
+        nxt_jgc(:,ic) = (1d0-w)*jcn(:,a) + w*jcn(:,b)
+     else
+        nxt_jgc(:,ic) = nxt_jg(:,ic)
+     endif
      do k=1,nxa_nlin
         if(jbp(k,a)>=0d0 .and. jbp(k,b)>=0d0) then
            nxt_jb(k,ic) = (1d0-w)*jbp(k,a) + w*jbp(k,b)
@@ -4323,7 +4338,41 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
   if(lprint) write(6,'(1x,a,1x,a,a,i5,a,i6,a)') 'NLTE warm start: Monte Carlo radiation field from', &
        trim(fname),':',npc,' cells,',ngp,' groups'
   deallocate(nub,mp,jgp,jbp,jgn)
+  if(lc) deallocate(jcp,jcn)
 contains
+  subroutine regroup(src,dst)
+!-- J of this model's groups from that model's (src(ngp,npc)), averaged over
+!-- their overlap in frequency
+    real*8,intent(in) :: src(:,:)
+    real*8,intent(out) :: dst(:,:)
+    integer :: ig,k,kk
+    real*8 :: nlo,nhi,s,o
+    k = 1
+    do ig=1,nxt_ng
+       nhi = nxt_nug(ig) + 0.5d0*nxt_dnug(ig)
+       nlo = nxt_nug(ig) - 0.5d0*nxt_dnug(ig)
+       do while(k<ngp)
+          if(nub(k+1) < nhi) exit
+          k = k + 1
+       enddo
+       dst(ig,:) = 0d0
+       s = 0d0
+       do kk=k,ngp
+          if(nub(kk) <= nlo) exit
+          o = min(nhi,nub(kk)) - max(nlo,nub(kk+1))
+          if(o <= 0d0) cycle
+          dst(ig,:) = dst(ig,:) + o*src(kk,:)
+          s = s + o
+       enddo
+       if(s > 0d0) then
+          dst(ig,:) = dst(ig,:)/s
+       elseif(nlo >= nub(1)) then
+          dst(ig,:) = src(1,:)
+       else
+          dst(ig,:) = src(ngp,:)
+       endif
+    enddo
+  end subroutine regroup
   subroutine skipc
 !-- to the next record that is not a comment
     do

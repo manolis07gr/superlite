@@ -62,9 +62,10 @@ the static H and He lines of the slow cells without their trapped-photon electro
 (`nxt_lstat` made with the default `nxt_dopz`; CSM_PHYSICS 4.10).  With the fix a new chunk of 3
 iterations from `re2_x30` (scratch `fbm_x30`) has 3700-4500 / 6200-7000 A 1.846 / 0.792 in its first
 iteration (1.789-1.838 / 0.800-0.801 in its others) and passes slsn_X30_mc at the default 3 % on
-its iterations 2-3 (+0.8, +0.5, -1.4, -2.4, +2.0 %, L +0.7 %).  Dropping the first iteration stays
-good practice: a warm start still restores nxt_jgc as nxt_jg (the dense inner ejecta's k-packet
-emissivity +6 % in the first iteration).
+its iterations 2-3 (+0.8, +0.5, -1.4, -2.4, +2.0 %, L +0.7 %).  A warm start also restored the
+lines' group J (nxt_jgc) as nxt_jg (the dense inner ejecta's k-packet emissivity +6 % in the first
+iteration); fixed, states now carry output.nltex_jgc.  The records' saved states predate the file
+and fall back to the old behaviour, so their checks are unchanged.
 
 **Lines.**  X30's per-iteration Monte Carlo line EWs are noise (Ha 142-255 A over the old chain),
 so only the FI judges the lines.  FIs on consecutive states move by tens of percent: without the
