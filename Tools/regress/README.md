@@ -27,10 +27,52 @@ level, even though its bands relative to the data are stable to 0.07.
 |---|---|---|
 | icn_E06f, icn_D22U12S | `in_fi_only`, `in_nltex_esrates = t` with the state's `output.nltex_jef`, `in_fi_nes = 0`, no re-solve, 10 km/s, 1000-25000 A | the paired recipe (CSM_PHYSICS 4.10): FI/MC L 1.107 (E06f), 1.022 (D22U12S); line EWs inside or near the MC's own. Bands: the `_mc` records are primary |
 | icn_E06f_mc, icn_D22U12S_mc | Monte Carlo, `--mc --mcits 2` on the run directory | check a new MC chunk from the same state |
-| slsn_X30 | `in_fi_nes = 0` by design | tkill hybrid: FI/MC L 1.014, all bands within 1 sigma of the MC; 12 passes put 3700-4500 A 0.11 low (L 1.072) |
+| slsn_X30 | `in_fi_only`, `in_nltex_esrates = t` (state from 6 MC iterations with it), `in_fi_nes = 0` by design | FI/MC L 1.005, bands within 1.5 % of the MC. Earlier tkill hybrid: 12 passes put 3700-4500 A 0.11 low (L 1.072) |
+| slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | X30 has a warm-start offset in its first iteration (below) |
 | iin_D16A20H | runH5 12-pass FI | |
 
 Use the same recipe for the check as for the record.
+
+## slsn_X30 and slsn_X30_mc re-recorded with in_nltex_esrates
+
+The state is x30/c6 (the old record's) plus 6 Monte Carlo iterations with `in_nltex_esrates = t`
+(`re2_x30`); slsn_X30 is the FI-only spectrum on its final state (`re2_x30_fi`, `in_fi_nes = 0`),
+slsn_X30_mc the mean of its iterations 5-6.
+
+| | old slsn_X30 (c6) | new FI | new MC (its 5-6) | new FI/MC |
+|---|---|---|---|---|
+| 3700-4500 | 1.800 | 1.826 | 1.800 | 1.015 |
+| 4500-5300 | 1.444 | 1.467 | 1.461 | 1.005 |
+| 6200-7000 | 0.790 | 0.800 | 0.812 | 0.985 |
+| 7000-8000 | 0.466 | 0.460 | 0.453 | 1.014 |
+| 8000-9000 | 0.304 | 0.286 | 0.288 | 0.991 |
+| L(3500-10000) | 7.075e42 | 6.767e42 | 6.732e42 | 1.005 |
+| Ha / Hb EW [A] | 158.5 / 48.5 | 195.1 / 48.4 | | |
+| He I 5876 / He II 4686 / 4650 EW [A] | 9.5 / 4.3 / 10.9 | 12.4 / 10.7 / 15.9 | | |
+
+The new FI fails the old record (8000-9000 -6.1 %, L -4.4 %, Ha, He I, He II, 4650).
+
+**Warm-start offset.**  The first Monte Carlo iteration after every restart of X30 is off, with
+or without the option: without it (restarts c4, c5, c6, `ctl_x30f`) 6200-7000 A comes out
+0.763-0.773 against 0.83-0.85 in later iterations; with it (`re2_x30`, `ext_x30t`) 3700-4500 A is
+9-20 % high as well (2.18 and 1.96 against 1.78-1.81).  From the second or third iteration on the
+bands scatter by about 2 % per iteration.  The old record's state c6 was a single post-restart
+iteration and so carried the offset.  A check chunk of slsn_X30_mc must drop its first iteration.
+The cause (which part of the slow-cell state a warm start does not restore) is not yet found.
+
+**Lines.**  X30's per-iteration Monte Carlo line EWs are noise (Ha 142-255 A over the old chain),
+so only the FI judges the lines.  FIs on consecutive states move by tens of percent: without the
+option, 2 iterations from c6 (`ctl_x30f_fi`) give Ha 177.7, Hb 67.5, He II 9.0 A (c6: 158.5,
+48.5, 4.3); with it, `re2_x30_fi` and `ext_x30t_fi` (one more iteration, post-restart) give Ha
+195.1 / 195.3, Hb 48.4 / 45.1, He II 10.7 / 7.2 A.  So the option's effect on the lines is not
+separated from the state noise; Ha may rise by ~20-35 A with it.
+
+**Open: static-cell J.**  The MC-vs-FI J of static cells is an open question (Ibn: in static cells
+the MC UV J is 0.2-0.6 of the FI's at the same chi/eta, with no leak; the cause is not yet
+separated, q87 running).  X30 has 70 static cells (`in_nltex_dopmc = 2`, H and He static with
+`in_nltex_dopz = 1`), and the lines that form there may move when that is resolved.  A split of
+FI/MC into static- and Sobolev-cell contributions needs an instrumented FI (emergent flux by
+emitting cell); the committed code has none.
 
 ## icn_E06f and icn_D22U12S re-recorded with in_nltex_esrates (paired recipe)
 

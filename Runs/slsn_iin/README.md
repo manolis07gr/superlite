@@ -284,5 +284,7 @@ The next test is a bracket that holds the shell and inner CSM (cells 46–48 and
 ## Regression analog
 
 `slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
-`x30/c6/output.nltex_state` (with its `output.nltex_jmc`, `output.lumg_power`), inputs of X30/ with
-`in_fi_only = t`; atoms_co2.
+`re2_x30/output.nltex_state` (x30/c6 plus 6 iterations with `in_nltex_esrates = t`; with its
+`output.nltex_jmc`, `output.nltex_jef`, `output.lumg_power`), inputs of X30/ with `in_fi_only = t` and
+`in_nltex_esrates = t`; atoms_co2.  `slsn_X30_mc`: Monte Carlo bands of `re2_x30`, its 5-6.  Before/after,
+the warm-start offset and the open static-cell J question: Tools/regress/README.md.

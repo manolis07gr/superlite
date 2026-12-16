@@ -188,37 +188,52 @@
   "note": "IIn 20 d analog (1998S); runH5 12-pass FI"
  },
  "slsn_X30": {
-  "L_3500_10000": 7.0754e+42,
+  "L_3500_10000": 6.7668e+42,
   "bands": {
-   "3700-4500": 1.7997,
-   "4500-5300": 1.4436,
-   "6200-7000": 0.7895,
-   "7000-8000": 0.4657,
-   "8000-9000": 0.3043
+   "3700-4500": 1.8264,
+   "4500-5300": 1.4673,
+   "6200-7000": 0.7999,
+   "7000-8000": 0.4597,
+   "8000-9000": 0.2856
   },
   "lines": {
    "CIII4650": {
-    "ew": 10.89,
-    "peak": 1.414
+    "ew": 15.94,
+    "peak": 1.534
    },
    "Ha": {
-    "ew": 158.47,
-    "peak": 8.204
+    "ew": 195.11,
+    "peak": 8.837
    },
    "Hb": {
-    "ew": 48.46,
-    "peak": 3.597
+    "ew": 48.36,
+    "peak": 3.528
    },
    "HeI5876": {
-    "ew": 9.52,
-    "peak": 1.437
+    "ew": 12.4,
+    "peak": 1.458
    },
    "HeII4686": {
-    "ew": 4.33,
-    "peak": 1.297
+    "ew": 10.7,
+    "peak": 1.444
    }
   },
   "lineset": "iin",
-  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings): fi-only from /home/user/runs/x30/c6/output.nltex_state; Runs/slsn_iin/README.md"
+  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings, dopmc 2): fi-only (in_fi_nes 0, in_nltex_esrates t) from re2_x30/output.nltex_state = x30/c6 + 6 MC its with in_nltex_esrates t; Tools/regress/README.md"
+ },
+ "slsn_X30_mc": {
+  "L_3500_10000": 6.7316e+42,
+  "bands": {
+   "3700-4500": 1.7997,
+   "4500-5300": 1.4605,
+   "6200-7000": 0.8117,
+   "7000-8000": 0.4532,
+   "8000-9000": 0.2882
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of re2_x30 (its 5-6 of 6, in_nltex_esrates t, from x30/c6); a check chunk must drop its first iteration (warm-start offset, Tools/regress/README.md)",
+  "source": "mc"
  }
 }
