@@ -2850,8 +2850,22 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     heat. T_e moves −15 to −17 K in cells 31–37 and C III/C II doubles (2.8e-4 → 5.7e-4 at cell 33),
     C II 6580's Sobolev emission rises 15 % (2.00e39 → 2.31e39 erg/s), and its EW does not move
     (FI 43.4 → 41.5, Monte Carlo 41.5 → 38.7 Å); the Monte Carlo bands move ≤ 0.4 %. The share of
-    the power given to fast electrons is no lever on the Icn C II lines. Open; the remaining
-    candidate is the cooling of the dense cells (a GENCOOL check on D22U12S's state).
+    the power given to fast electrons is no lever on the Icn C II lines.
+  - Cooling of the dense cells against CMFGEN, negative (`cmf_u12s`: one fixed-T CMFGEN lambda
+    iteration on `re2_u12s_b`'s departure coefficients, every stage matched within 7 % by four
+    `dc_fix_ionization.py` passes; atom densities within 1.4 % at the matched depths). Heating agrees
+    (SuperLite / CMFGEN shock + decay 0.94–1.09). SuperLite's collisional cooling is 1.17 times
+    CMFGEN's in cells 33 and 35 (1.08e-4 / 9.2e-5 and 8.2e-5 / 7.0e-5 erg/s/cm³), its Fe-group
+    cooling 1.13–1.18 times in cells 33–35 (cell 33: Fe 5.1e-5 / 4.3e-5, Co 1.7e-5 / 1.5e-5,
+    Ni 1.4e-5 / 1.2e-5; Fe II carries ~45 % in both codes), O and Mg 1.04–1.25 times, C 1.12–1.14;
+    the LTE-opacity term 1.3 times CMFGEN's free-free. Cell 36 (1.37 for the Fe group, Ni 1.74) sits
+    where CMFGEN's interpolated T is 64 K lower; at equal T (the cooling rises 14–20 % per 100 K)
+    every cell is within 1.13–1.25. At SuperLite's T CMFGEN cools 0.80–0.87 of what SuperLite does,
+    i.e. 19–22 % less than its own heating, and with that cooling curve the thermal-balance root of
+    cells 33–36 moves up by 105–125 K (1.4–1.7 %). That is far short of the factor 2 in C II 6580
+    and the T lever is weak anyway (`dvp100_u12s`: −420 K in cell 33 left the EW at 43.5 Å): the
+    cooling of the dense shell is not the cause of the C II and O I gap. Open; no candidate left in
+    the thermal budget.
 
 - **First-iteration static lines (fixed).** `nxt_init` builds the list of lines with static
   profiles in slow cells (`nxt_lstat`, `nxt_act_lookup`) as Z ≥ `nxt_dopz` while `nxt_dopz` still
