@@ -15,11 +15,20 @@ in_nltex_dmpsec), which moves its logarithm only by the weight w per
 iteration, so the added ions of a hot cell take tens of iterations to
 appear (exX_1: C VI-VII, N VI-VIII, O VII-IX, Ne VI-IX still below 1e-99
 after the first solve at 5e5 K, where the undamped solution had ionized
-C V to 4e-4).  The Monte Carlo
+C V to 4e-4).  --spread fills only the ground state of each added ion:
+its excited super-levels start at zero and stay there in the same way
+(emX: O VI, N V, Ne V, S V, Ca V and Fe VII excited 44 decades below their
+grounds after four solves).  --boltz (implies --spread) shares each added
+ion's fraction over its super-levels with the Boltzmann weights at the
+cell's T_e, sum over the levels of g exp(-hcE/kT), each at least 1e-60
+of the ground's and at most 1e-6 of it per unit statistical weight (the
+order of n_e q/A of an allowed level at n_e ~ 1e10 cm^-3: at the T_e of
+the reverse shock the Boltzmann weights are those of LTE, which a
+radiatively decaying level is far below).  The Monte Carlo
 estimators (output.nltex_jmc) belong to the old lines and are not
 carried over: the first iteration builds its tables with J = B(T_R).
 
-usage: extend_nltex_state.py [--spread] <old state> <old atom dir | -> <new atom dir> <new state>
+usage: extend_nltex_state.py [--spread | --boltz] <old state> <old atom dir | -> <new atom dir> <new state>
   '-': the old ions are the first ions of each element of the new set whose
   states add up to those of the state (as when the new set extends the old)
   each atom dir holds the .atom files of its set (those of in_nltex_atoms,
@@ -55,10 +64,36 @@ def atoms(d):
             if len(w) >= 5 and w[0].isdigit() and len(rows) < nlev:
                 rows.append(int(w[-1]))
         nsl = max(rows)
-        el.setdefault(z, []).append((stage, nsl, os.path.basename(n)))
+        el.setdefault(z, []).append((stage, nsl, n))
     for z in el:
         el[z].sort()
     return el
+
+
+def sl_weights(path, t):
+    """Boltzmann weights of the super-levels of an atom at T [K] relative to
+    the ground super-level, sum over the levels of g exp(-hcE/kT), at least 1e-60,
+    at most 1e-6 of the ground's per unit statistical weight"""
+    rows = []
+    nlev = None
+    for line in open(path):
+        w = line.split()
+        if not w or w[0].startswith('#'):
+            continue
+        if w[0] == 'nlev':
+            nlev = int(w[1])
+        elif nlev and len(w) >= 5 and w[0].isdigit() and len(rows) < nlev:
+            rows.append((float(w[2]), float(w[3]), int(w[4])))
+    c2 = 1.4387769  # hc/k [cm K]
+    ns = max(r[2] for r in rows)
+    wt = np.zeros(ns)
+    gs = np.zeros(ns)
+    for g, e, s in rows:
+        wt[s - 1] += g*np.exp(-c2*e/t)
+        gs[s - 1] += g
+    r = np.maximum(wt/wt[0], 1e-60)
+    r[1:] = np.minimum(r[1:], 1e-6*gs[1:]/gs[0])
+    return r
 
 
 def read_state(p):
@@ -78,8 +113,9 @@ def read_state(p):
 
 def main():
     args = sys.argv[1:]
-    spread = '--spread' in args
-    args = [a for a in args if a != '--spread']
+    boltz = '--boltz' in args
+    spread = '--spread' in args or boltz
+    args = [a for a in args if a not in ('--spread', '--boltz')]
     if len(args) != 4:
         sys.exit(__doc__)
     old, dold, dnew, out = args
@@ -136,6 +172,10 @@ def main():
                             g.append(k); k += a[1]
                         g.append(nn - 1)
                         ye[g] = xe[-1]/len(g)
+                        if boltz:
+                            for a, k in zip(add, g):
+                                w = sl_weights(a[2], head[3])
+                                ye[k:k + a[1]] = ye[k]*w/w.sum()
                     else:
                         ye[ns - 1] = xe[-1]      # old top -> ground state of the first added ion
                 else:
