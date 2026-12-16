@@ -28,7 +28,7 @@ level, even though its bands relative to the data are stable to 0.07.
 | icn_E06f, icn_D22U12S | `in_fi_only`, `in_nltex_esrates = t` with the state's `output.nltex_jef`, `in_fi_nes = 0`, no re-solve, 10 km/s, 1000-25000 A | the paired recipe (CSM_PHYSICS 4.10): FI/MC L 1.107 (E06f), 1.022 (D22U12S); line EWs inside or near the MC's own. Bands: the `_mc` records are primary |
 | icn_E06f_mc, icn_D22U12S_mc | Monte Carlo, `--mc --mcits 2` on the run directory | check a new MC chunk from the same state |
 | slsn_X30 | `in_fi_only`, `in_nltex_esrates = t` (state from 6 MC iterations with it), `in_fi_nes = 0` by design | FI/MC L 1.005, bands within 1.5 % of the MC. Earlier tkill hybrid: 12 passes put 3700-4500 A 0.11 low (L 1.072) |
-| slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | X30 has a warm-start offset in its first iteration (below) |
+| slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | the first-iteration offset of X30 was a bug, fixed (below) |
 | iin_D16A20H | runH5 12-pass FI | |
 
 Use the same recipe for the check as for the record.
@@ -57,8 +57,14 @@ or without the option: without it (restarts c4, c5, c6, `ctl_x30f`) 6200-7000 A 
 0.763-0.773 against 0.83-0.85 in later iterations; with it (`re2_x30`, `ext_x30t`) 3700-4500 A is
 9-20 % high as well (2.18 and 1.96 against 1.78-1.81).  From the second or third iteration on the
 bands scatter by about 2 % per iteration.  The old record's state c6 was a single post-restart
-iteration and so carried the offset.  A check chunk of slsn_X30_mc must drop its first iteration.
-The cause (which part of the slow-cell state a warm start does not restore) is not yet found.
+iteration and so carried the offset.  Cause, fixed: the first tables call of every run built
+the static H and He lines of the slow cells without their trapped-photon electron scattering
+(`nxt_lstat` made with the default `nxt_dopz`; CSM_PHYSICS 4.10).  With the fix a new chunk of 3
+iterations from `re2_x30` (scratch `fbm_x30`) has 3700-4500 / 6200-7000 A 1.846 / 0.792 in its first
+iteration (1.789-1.838 / 0.800-0.801 in its others) and passes slsn_X30_mc at the default 3 % on
+its iterations 2-3 (+0.8, +0.5, -1.4, -2.4, +2.0 %, L +0.7 %).  Dropping the first iteration stays
+good practice: a warm start still restores nxt_jgc as nxt_jg (the dense inner ejecta's k-packet
+emissivity +6 % in the first iteration).
 
 **Lines.**  X30's per-iteration Monte Carlo line EWs are noise (Ha 142-255 A over the old chain),
 so only the FI judges the lines.  FIs on consecutive states move by tens of percent: without the
@@ -70,7 +76,7 @@ separated from the state noise; Ha may rise by ~20-35 A with it.
 **Noise and floors.**  Three more iterations with the option from `re2_x30` (`ext3_x30t`: its 1-3
 3700-4500 A 1.956, 1.851, 1.859, again the first-iteration offset) give a clean second state.
 Its MC (its 2-3) against slsn_X30_mc: bands +3.1, +0.7, +1.7, +2.1, +4.5 %, L +0.9 %; so a new X30
-chunk needs `--btol 0.05` (it passes with that).  Its FI (`ext3_x30t_fi`) against slsn_X30: bands
+chunk needed `--btol 0.05` before the first-iteration fix (it passes with that).  Its FI (`ext3_x30t_fi`) against slsn_X30: bands
 +2.0, -0.3, 0.0, -0.9, +5.3 %, L -0.1 %; Ha 178.5, Hb 48.8, He I 6.7, He II 7.3, 4650 6.2 A.  The
 line floors come from these two FIs (`floor slsn_X30 re2_x30_fi ext3_x30t_fi`; the MC EWs are too
 noisy to use): 4650 13.79, Ha 23.56, Hb 0.62, He I 5876 8.06, He II 4686 4.77 A.  Two samples

@@ -2853,6 +2853,29 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     the power given to fast electrons is no lever on the Icn C II lines. Open; the remaining
     candidate is the cooling of the dense cells (a GENCOOL check on D22U12S's state).
 
+- **First-iteration static lines (fixed).** `nxt_init` builds the list of lines with static
+  profiles in slow cells (`nxt_lstat`, `nxt_act_lookup`) as Z ≥ `nxt_dopz` while `nxt_dopz` still
+  had its default 3; `superlite.f90` set it from `in_nltex_dopz` only afterwards, and the list was
+  rebuilt only at the end of each `nxt_tables` call. So the first tables call of every run, fresh
+  or warm-started, treated H and He as Sobolev lines in the slow cells (`nxt_useb` false: no
+  trapped-photon electron-scattering escape β_es and pump in the macro-atom, the failure that
+  `in_nltex_dopes` exists to remove, §4.4), while that iteration's transport, after the rebuild,
+  treated them as static. Only `in_nltex_dopz` < 3 is affected: X30, X30T and the D16A* IIn
+  models. It showed as X30's "warm-start offset": every chunk's first Monte Carlo iteration had
+  6200–7000 Å 0.72–0.77 of 5300–5900 Å against 0.78–0.86 later, the static CSM (cells 51–80,
+  v 106–230 km/s) emitted 0.3–0.75 of its Hα, and 3700–4500 Å was 9–20 % high with
+  `in_nltex_esrates`. Found with a replica test (a one-iteration restart from the snapshot state and
+  J of iteration 3 of a continuous run, compared with that iteration; other random streams,
+  `in_nltex_fij` off, `in_nltex_cdest` off and the Monte Carlo `rad_temp` did not remove it) and a
+  scratch dump of the H tables of four static cells: everything equal but `nxt_useb` (all false),
+  so bu of Lyα 6.3e-4 against 4.7e-3 and β_es J_es = 0. The list is now rebuilt once `nxt_dopz`
+  is set. With the fix the replica's tables equal the continuous run's within 5e-5 (the precision
+  of `output.nltex_jmc`), its k-packet emissivity to 1e-4 in all 120 cells and the static CSM's Hα
+  within 0.92–1.01; a new X30 chunk's first iteration has 6200–7000 Å 0.792 (iterations 2–3:
+  0.801, 0.800) and its iterations 2–3 pass `slsn_X30_mc` at 3 %. Byte-identical for
+  `in_nltex_dopz` ≥ 3 (E06f: FI-only spectrum, and one Monte Carlo iteration's `flx_luminos` and
+  state); the FI-only records do not use the list (slsn_X30: bands +0.0 %, EWs within 0.01 Å).
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
