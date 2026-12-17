@@ -2939,8 +2939,15 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
       `in_fi_nes = 12` on `re2_u12s_b` moves the trough by ≤ 1.5 %: 20 Å bins at 8580 Å are
       1.49e38 → 1.47e38, against CMFGEN's 0.66e38. It also moves r − i and r − z by 0.03–0.05 mag
       away from SN 2019hgp. Details are in `Runs/iin_day20/D22U12S/README.md`, and the Icn record
-      keeps `in_fi_nes = 0`. Open: the formal solution's line source function against the
-      populations.
+      keeps `in_fi_nes = 0`. Two further FI-only tests are null as well. With CMFGEN's populations in
+      the shell cells (≤ 0.15 dex from SuperLite's), the spectrum is within 0.6 % of the record.
+      With an opaque electron-scattering core to 1895 or 1650 km/s, which occults the far side
+      seen through the near-empty cavity, the trough moves by ≤ 0.01 of the 8250–8300 Å level, and
+      the red sides of O I 7774 and C II 6580 change by ×0.6–1.05, against CMFGEN's ×1.75–3.
+      CMFGEN's `HOLLOW` inner boundary diverges on this grid with every N_TYPE. So the inner
+      boundary is not confirmed, and the C II/O I attribution above stands. Open: the radiation
+      field of the two formal solutions in the shell. CMFGEN's continuum at 8820–9000 Å is 0.34 of
+      8250–8300 Å, SuperLite's 0.56.
   - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
     quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
     (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's

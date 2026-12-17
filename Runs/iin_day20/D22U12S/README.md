@@ -155,6 +155,49 @@ nes 12 moves r − i and r − z by 0.03–0.05 mag towards CMFGEN, which is awa
 
 So the Icn record keeps `in_fi_nes = 0`.
 
+## CMFGEN populations and an opaque core in the formal integral: two more negative results
+
+Both runs are FI-only, with the record's FI inputs (`re2_u12s_fi`, nes 0). The bins are normalised
+to 8250–8300 Å.
+
+**CMFGEN populations.** Cells 28–47 (shell centres 2.856–3.354e15 cm) take the level populations
+and n_e of `cmf_u12s`. CMFGEN's elements and ions are mapped onto SuperLite's states; T_e, masses
+and J_MC are the record's. CMFGEN's populations are already close to SuperLite's, because that run
+has SuperLite's ionization imposed: the median |log| per level is ≤ 0.16 dex for He, ≤ 0.15 for Ca
+and ≤ 0.03 for C, O and Fe, and n_e is within 2.5 %. The spectrum equals the record to ≤ 0.6 % in
+every bin.
+
+**Opaque core.** In scratch copies of `input.str`, the state and the J file, the cavity cells 1–27
+(to 1895 km/s, CMFGEN's RSTAR 1900 km/s), or 1–19 (to 1650 km/s), take mass × max(1, 10¹¹/n_e).
+That gives τ_es ≈ 3.5 per cell, while each cell keeps the record's populations, T_e and J_MC; the
+masses and exterior masses are rewritten consistently, so the warm start maps them exactly. The core
+then scatters the cavity's J isotropically and occults the far side of the shell, which the record
+sees through the near-empty cavity (n_e 2.5e5–9e5 cm⁻³ in cells 1–15, τ_es ≈ 0.2 in total).
+Cells 25–27 are cool (6.4–6.6 kK), so in the 1–27 case their line opacity grows too.
+
+| bin (Å) | 8340–8380 | 8540–8600 | 8570–8590 | 8720–8760 | 8820–8860 | 8950–9000 |
+|---|---|---|---|---|---|---|
+| record | 0.889 | 0.823 | 0.774 | 0.717 | 0.556 | 0.559 |
+| CMFGEN populations | 0.886 | 0.818 | 0.770 | 0.714 | 0.553 | 0.556 |
+| core to 1650 km/s | 0.894 | 0.828 | 0.777 | 0.727 | 0.568 | 0.577 |
+| core to 1895 km/s | 0.889 | 0.817 | 0.767 | 0.715 | 0.556 | 0.567 |
+| CMFGEN (flux-only pass) | 0.538 | 0.492 | 0.397 | 0.615 | 0.342 | 0.339 |
+
+The core runs are 2–6 % brighter in absolute flux. The red sides of the isolated lines do not move
+toward CMFGEN either. Line excess f/c − 1 over +400..+2200 km/s, as the core run's over the record's:
+O I 7774 0.91–1.05 (CMFGEN 2.3–3.0), C II 6580 0.6–0.9 (CMFGEN 1.75–3.0); O I 9264, whose red excess
+is near zero in the record, 0.74–1.08.
+
+CMFGEN cannot run the converse test: `IB_METH HOLLOW` diverges on this grid. MOM_J_REL_V9 exceeds
+its iteration count and comp_j_blank stops ("mean intensity blowing up") with N_TYPE N_ON_J, G_ONLY
+and MIXED alike. The remedy CMFGEN suggests, a finer outer grid, would mean converging the model
+again, which was not done.
+
+So the inner boundary is not confirmed as the cause of CMFGEN's deeper red-side and Ca II
+absorption. The populations agree, and so do the spectra on CMFGEN's populations, which leaves the
+radiation field the two formal solutions use. CMFGEN's continuum also falls more steeply to 9000 Å
+(0.34 against 0.56 of 8250–8300 Å).
+
 ## Regression analog
 
 `icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`), with its Monte Carlo bands in
