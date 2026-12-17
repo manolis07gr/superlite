@@ -2739,6 +2739,7 @@ difference from SN 1998S when only the treatment of the reverse shock changes:
 | SN 1998S | x_2, E(B−V) 0.15 | 1.70 | 13.1 |
 | emB2 | the analog | 1.90 (last MC iteration; 1.75–1.82 earlier, FI 1.74) | 17.4 |
 | emC7 | reverse-shock power in the dense shell as a CIE cooling flow (≤ 1e7 K) | 2.38 | 32.4 |
+| emD | reverse-shock cells 34–41 prescribed as shock cells (`in_shock_rs1/rs2`), CIE cooling flow ≤ 1e7 K, no heating | 2.20 (FI 2.19; emD_4 2.32, FI 2.18) | 23.4 (FI 27.0; emD_4 27.4, FI 31.7) |
 
 (Monte Carlo values unless marked FI.) emY moves the pin one stage up and turns the continuum too
 red; emC7 removes the reverse shock's heating and turns it too blue, doubles He II 4686, and is not
@@ -2746,12 +2747,55 @@ converged: the reverse shock cools and the dense shell heats at the step caps. A
 would only move the pin again (the top stages of S, Ca and Ne keep LTE line lists) or remove the
 root below te_tmax (1e7 K, a module default). The cause is structural: a single-T_e zone with
 distributed heating stands for a radiative shock that cools through 1e7 → 1e4 K. The physical
-remedy is a resolved reverse shock, or its emergent cooling-flow spectrum prescribed per cell
-(Fortran, about 30–60 lines; not approved and not implemented). The existing CIE shock source
-(`in_shock_dvmin`, `in_shock_cie`) finds shock cells by a velocity drop, which in D16A02D lies in the
-dense shell, not in the reverse-shock cells (emC7 used it there). Until then the analog's
-reverse-shock spectrum, and any quantity it dominates (the red part of the optical continuum, the
-EUV that ionizes the dense shell and the inner forward shock), carry this systematic.
+remedy is a resolved reverse shock, or its emergent cooling-flow spectrum prescribed per cell. The
+CIE shock source (`in_shock_dvmin`, `in_shock_cie`) finds shock cells by a velocity drop, which in
+D16A02D lies in the dense shell, not in the reverse-shock cells (emC7 used it there). The second
+option now exists as `in_shock_rs1`, `in_shock_rs2`, `in_shock_rstsh` (§1 table; off by default,
+byte-identical for the three IIn analogs) and was tried as emD.
+
+**emD: the reverse shock as a prescribed cooling flow (a better-posed, worse-matching result).**
+emD is emB2 with cells 34–41 prescribed as shock cells: their 1.77e43 erg/s leaves as the CIE
+cooling flow between T_e and 1e7 K (`shock_cie_t9`) and no longer heats their gas. Warm starts from
+emB2, 2 MC iterations per chunk, then the formal integral with the fwEmB2 recipe. Unlike emC7 it
+stays inside every gate: T_e of cells 31–33 and 41–46 within 0.75–1.23 × emB2, L_bol within
+0.4 %, nothing at the step caps. The reverse shock, now heated only by the radiation field, cools
+slowly: T_e of cell 37 1.64e5 (emB2) → 1.38e5 → 1.33e5 → 1.31e5 → 1.30e5 K after 2, 4, 6, 8
+iterations; cells 34 and 41 still drift 2 % per iteration at the end (9.1e4, 1.04e5 K).
+
+| run | N III 4640 | He II 4686 | blend 4660 | Hβ | C III 5696 | He I 5876 | Hα | 4450/V | 4770/V | B/V | R/V |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fwEmD (4 its) | 17.5 | 27.0 | 57.6 | 16.1 | 0.9 | −4.5 | 41.1 | 2.194 | 1.423 | 1.735 | 0.500 |
+| fwEmD3 (6 its) | 19.3 | 29.6 | 63.1 | 17.0 | 2.1 | −1.9 | 44.7 | 2.168 | 1.428 | 1.767 | 0.509 |
+| fwEmD4 (8 its) | 23.4 | 31.7 | 73.3 | 16.2 | −1.5 | 1.4 | 44.5 | 2.183 | 1.385 | 1.713 | 0.513 |
+| fwEmB2 (analog) | 11.9 | 22.0 | 43.1 | 11.4 | 0.1 | −2.8 | 34.2 | 1.744 | 1.229 | 1.495 | 0.500 |
+| SN 1998S | 13.9 | 13.1 | 34.8 | 8.8 | 0.7 | −1.0 | 33.9 | 1.699 | 1.409 | 1.982 | 0.378 |
+
+(Formal integrals; EWs in Å, emission positive, Tools/obs/iin_lm.py; the colour indices are flux
+ratios of line-free windows to 5100–5300 Å.) The emitted reverse-shock spectrum moves from emB2's
+red, truncation-made one (504–2000 Å 69 %, > 4000 Å 18 %) to the cooling flow (< 100 Å 61 %,
+100–504 Å 33 %, > 4000 Å 0.3 %). None of the < 100 Å light escapes. The reverse shock is nearly
+thin to it (4π∫J dν over 50–100 Å flat at 0.7–1.1e11 erg/s/cm² across cells 34–41), and it is
+absorbed in the single cell on each side: 2.6e10 in cell 33 → 1.4e4 in cell 32 (ejecta), 2.6e10 in
+cell 42 → 0.05 in cell 43 (dense shell). These two wall cells run 1.22 × emB2 T_e (3.2e4 K).
+Their photoionizations (below 504 Å, weighted by abundance; SL_RATEDUMP bands do not resolve
+< 100 Å) are 91 % He II, 5 % O V, 2 % H I, 1 % Ne IV. The reverse-shock ions are in the top
+states of their model atoms and absorb nothing there. The walls reprocess the X-rays into He II
+and N III recombination lines: He II 4686 and the 4660 blend grow with every iteration, away from
+SN 1998S, while the continuum turns too blue (4450/V 2.17–2.19 against 1.70).
+
+emB2 stays the analog, for three reasons. (1) It is closer to SN 1998S on every feature but
+4770/V and B/V. (2) No numerical spectrum of CMFGEN model A (Dessart et al. 2016) is at hand.
+Their Fig. 5 at 2.0 d (normalised and shifted, so no EW or colour can be read from it) shows
+strong narrow Balmer and He I 5876/7065 lines and a weak or absent He II 4686/N III blend, so
+emD is further from it than emB2, though both overpredict 4686. (3) Dessart et al. deposit the
+shock power as heat in the shocked gas, not as a cooling-flow X-ray spectrum, so emB2's heat
+deposition is the closer treatment to the reference. The absorption of the cooling flow in one
+cell per side is limited by the grid: a resolved dense shell and ejecta edge would spread the
+reprocessing over a column of temperatures and ionization states, and the strength of He II 4686
+in emD is not a prediction. The prescribed-cell option stays in place as a tool. Until a resolved
+reverse shock exists, the analog's reverse-shock spectrum, and any quantity it dominates (the red
+part of the optical continuum, the EUV that ionizes the dense shell and the inner forward shock),
+carry this systematic.
 
 ## 5. Running
 
