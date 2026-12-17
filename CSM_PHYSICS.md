@@ -2933,8 +2933,18 @@ on from C, with the populations re-solved).
   - The populations do not converge: the NLTE median change per solve plateaus at 0.11–0.16
     (tolerance 0.02).
   - Both Ibn checks fail. H6 stays the recipe.
-- **The Lyman-continuum population loop is excluded (N2).** The formal-integral J replacement
-  extended to 912 Å changes Fe II 0.712 → 0.707 and the bands by ≤ 3 %.
+- **Replacing the J at 912–1500 Å too changes little (N2).**
+  - N2: H6 with the formal-integral J replacement extended to 912–4000 Å
+    (`in_nltex_fij2wl1 = 912`), 4 iterations from the H6 state. That closes the one UV band
+    where H6's populations keep the Monte Carlo J (see below).
+  - Bands over CMFGEN change by 1–4 %. Formal integral, H6 → N2: 2000–3000 Å 1.07 → 1.12,
+    5500–5750 Å 1.31 → 1.30, 6000–6200 Å 1.17 → 1.16.
+  - The Fe II troughs drop by 1–2 %, to 1.23–1.62 of CMFGEN in 40 Å bins.
+  - The Mg II 2800 region rises by 4–9 % (2750–2900 Å).
+  - Ionization: Fe II 0.712 → 0.707, Mg II 0.550 → 0.543, Ca II 0.037 → 0.020. Ca II 8500's EW
+    falls 27.9 → 17.6 Å, the only failing check.
+  - Neither the Lyman-continuum population loop nor the Monte Carlo J at 912–1500 Å drives
+    the Fe II excess.
 - **The formal integral's Sobolev transport is correct.**
   - Test: a separate fixed-emissivity Monte Carlo (not in the repository) on the formal
     integral's own input: the opacities, emissivities, line K and source functions and the inner
@@ -3015,6 +3025,7 @@ on from C, with the populations re-solved).
     H6 replaced 6.95e6 line-cells at 1500–4000 Å).
   - The lines and the continua at 912–1500 Å keep the Monte Carlo J. There the static
     Monte Carlo is at 0.38–0.74 of the Doppler formal integral in cells 21–35.
+  - Replacing that band too (N2, above) moves the bands by 1–4 %.
   - The X30 static cells (dopz 1) need the same check of which bands the formal integral
     replaces.
 
