@@ -52,10 +52,35 @@ Obs/model band medians, normalised over 5300–5900 Å, R = 300 (bands 3700–45
 | +23 d P200 DBSP | 0.91 0.88 1.65 1.34 1.42 | 0.77 0.83 1.17 1.18 1.09 |
 | +26 d Keck LRIS | 1.14 1.09 1.62 1.35 1.66 | 0.97 1.02 1.11 1.20 1.44 |
 
-E26 is bluer than D22U12S, and the observations at +22–26 d are redder than either model. In the three red
-bands obs/model is 1.33–1.69 for E26, against 1.09–1.44 for D22U12S. The lower density with half the power moves
-the model away from the data: as the epoch advances the observed spectrum reddens, and this twin does
-not.
+In the three red bands obs/model is 1.33–1.69 for E26, against 1.09–1.44 for D22U12S. These ratios mix
+continuum and lines, and the normalisation band carries much of E26's line emission. Split by a running
+10 % quantile continuum (±250 Å, R = 300), 5300–5900 Å is 34 % line flux in E26 (He I 5876, C III 5696),
+22 % in D22U12S and 19–22 % in the data. The red bands hold 30–40 % line flux in E26, 18–23 % in D22U12S
+and 9–29 % in the data. Continuum against continuum, E26 is only slightly bluer than D22U12S
+(6200–7000 / 5300–5900: 0.79 against 0.84). Most of its bluer band ratios come from the line flux in the
+normalisation band. `Tools/obs/icn_obs.py` prints these continuum-only ratios next to the bands.
+
+The spectra are not flux-calibrated to the photometry. Synthetic SDSS colours of the dereddened spectra,
+compared with the LT griz photometry of Gal-Yam et al. (2022, Supplementary Table 1), interpolated in time:
+
+| | g − r | r − i | r − z |
+|---|---|---|---|
+| +22 d Keck spectrum − LT | +0.13 | +0.11 | +0.26 |
+| +23 d P200 spectrum − LT | +0.34 | +0.08 | – |
+| +26 d Keck spectrum − LT | −0.09 | +0.07 | +0.02 |
+| E26 | 0.22 | −0.09 | 0.27 |
+| D22U12S | 0.24 | −0.04 | 0.24 |
+
+So the +22 and +23 d spectra are 10–30 % too red, and the band table overstates the misfit at those
+epochs. Against the photometry, both models match g − r to ±0.1 mag but are 0.15–0.22 mag too blue in
+r − i at both epochs. In r − z they are 0.05–0.10 mag too blue at +22 d and 0.3 mag at +26 d. The
+photometry reddens from +22 to +26 d (g − r +0.17, r − z +0.27, r − i +0.02). The two Keck spectra
+alone do not show this, because the +22 d spectrum is itself too red.
+
+Host dust does not explain the r − i deficit. Gal-Yam et al. assume no host extinction and allow up to
+E(B − V) ≈ 0.15. With CCM89 and R_V = 3.1, E(B − V) = 0.1 reddens g − r by 0.12 mag and r − i by
+0.06 mag. Removing 0.2 mag in r − i would take E(B − V) ≈ 0.3 and redden g − r by 0.35 mag, which the
+data rule out.
 
 ## Lines and ionization
 
