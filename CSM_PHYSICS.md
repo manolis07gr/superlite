@@ -2929,7 +2929,18 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     - **C III/C II.** SuperLite's ratio is 1.6–2 times CMFGEN's post-solve ratio in the shell.
     - **Ca II IR triplet absorption.** In CMFGEN's `cmf_u12s` spectrum the blueshifted absorption
       (8498/8542/8662 Å at −2000 km/s, 8360–8604 Å) is deeper than SuperLite's (F at 8600 Å
-      8.6e37 against 1.54e38). Not checked: Ca II ionization or its optical depth.
+      8.6e37 against 1.54e38). The populations agree:
+      - Shell medians of τ_Sob of 8498/8542/8662 are 164/1469/837 in SuperLite and 181/1620/923
+        in CMFGEN.
+      - T_ex(8542) agrees within 1–4 % over cells 28–42.
+      - CMFGEN has no other line with τ > 0.3 at 8590–8680 Å.
+
+      Iterated incoherent electron scattering in the formal integral does not close it.
+      `in_fi_nes = 12` on `re2_u12s_b` moves the trough by ≤ 1.5 %: 20 Å bins at 8580 Å are
+      1.49e38 → 1.47e38, against CMFGEN's 0.66e38. It also moves r − i and r − z by 0.03–0.05 mag
+      away from SN 2019hgp. Details are in `Runs/iin_day20/D22U12S/README.md`, and the Icn record
+      keeps `in_fi_nes = 0`. Open: the formal solution's line source function against the
+      populations.
   - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
     quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
     (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's

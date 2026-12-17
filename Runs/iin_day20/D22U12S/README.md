@@ -114,6 +114,47 @@ against the Badnell fits (Strathclyde tables, 2023; M = 1):
   EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
   stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
 
+## Iterated electron scattering in the formal integral (`in_fi_nes = 12`): a negative result
+
+CMFGEN's `cmf_u12s` has a deeper Ca II IR absorption than D22U12S, and CMFGEN's observer spectrum
+scatters incoherently. So the FI-only spectrum of `re2_u12s_b` was rerun with `in_fi_nes = 12`
+(`in_fi_nesdv = 60`), otherwise the record FI (3400–9800 Å, dv 10 km/s). The iterated J ends within
+2–7 % of the input J.
+
+Ca II IR, 20 Å bin means of L_λ [1e38 erg/s/Å]:
+
+| Å | 8520 | 8540 | 8560 | 8580 | 8600 | 8620 |
+|---|---|---|---|---|---|---|
+| record (nes 0) | 1.99 | 1.76 | 1.53 | 1.49 | 1.61 | 1.74 |
+| nes 12 | 1.98 | 1.76 | 1.51 | 1.47 | 1.59 | 1.74 |
+| CMFGEN | 1.70 | 1.24 | 0.84 | 0.66 | 1.10 | 1.82 |
+
+The trough changes by ≤ 1.5 % and its blue edge does not move. CMFGEN's floor stays 2.2 times lower,
+so the incoherent scattering of the formal solution does not make CMFGEN's trough.
+
+Continuum-only obs/model ratios (`Tools/obs/icn_obs.py`), record → nes 12:
+
+| spectrum | 3700–4500 | 4500–5300 | 6200–7000 | 7000–8000 | 8000–9000 |
+|---|---|---|---|---|---|
+| 2019hgp +4 d | 1.33 → 1.43 | 1.02 → 1.03 | 0.73 → 0.76 | 0.55 → 0.57 | 0.45 → 0.46 |
+| 2019hgp +9 d | 1.20 → 1.28 | 0.96 → 0.97 | 0.77 → 0.80 | 0.70 → 0.73 | 0.39 → 0.40 |
+| 2019hgp +22 d | 0.95 → 1.02 | 1.01 → 1.02 | 1.18 → 1.23 | 1.21 → 1.26 | 1.52 → 1.58 |
+| 2021csp +5 d | 1.43 → 1.53 | 1.04 → 1.05 | 0.66 → 0.69 | 0.52 → 0.54 | 0.36 → 0.37 |
+| 2021csp +14 d | 1.13 → 1.22 | 1.02 → 1.03 | 0.88 → 0.92 | 0.83 → 0.86 | 0.74 → 0.77 |
+
+Relative to 5300–5900 Å, nes 12 makes the model about 7 % fainter at 3700–4500 Å and 3–4 % fainter
+in the red.
+
+Synthetic g − r, r − i, r − z (AB, observed frame): record 0.24, −0.04, 0.24; nes 12 0.27, −0.07,
+0.19; CMFGEN 0.20, −0.23, 0.05. Against the LT photometry of SN 2019hgp (Gal-Yam et al. 2022), the
+differences LT − model:
+- +22 d: −0.13, +0.15, +0.09 (record) against −0.16, +0.18, +0.14 (nes 12).
+- +26 d: +0.04, +0.17, +0.36 against +0.01, +0.21, +0.41.
+
+nes 12 moves r − i and r − z by 0.03–0.05 mag towards CMFGEN, which is away from the data.
+
+So the Icn record keeps `in_fi_nes = 0`.
+
 ## Regression analog
 
 `icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`), with its Monte Carlo bands in
