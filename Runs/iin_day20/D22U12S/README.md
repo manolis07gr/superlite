@@ -227,6 +227,20 @@ flux is 0.86–0.89 of SuperLite's throughout 7300–9700 Å (7300–7500, 8000�
   8250–8300 Å level, and 9050–9300 Å drops from 1.034 to 0.978 of it (CMFGEN 1.008). The red sides
   of O I 7774 and C II 6580 become shallower (×0.79 and ×0.86–0.91), away from CMFGEN. g − r,
   r − i and r − z move by +0.02, +0.01 and −0.01 mag.
+- **Source function and line overlap.** CMFGEN's own run is self-consistent in these lines: the S
+  from its populations equals its comoving J at line centre to within 0.1 % wherever τ ≳ 20 (Ca II
+  8542 and 8662, τ 10²–10³; C I 9064/9065, τ 20–370). Its S/B(T_e) matches SuperLite's at the same
+  velocities (C I 0.14–0.33 against 0.13–0.33; Ca II as T_ex above). Note: C I is listed in air in
+  both codes' line lists (9061.4 Å) and Ca II in vacuum (8544.4 Å); the wavelengths derived from the
+  level energies are vacuum, and both codes use those. Ca II dominates the line opacity around 8498,
+  8542 and 8662 Å by 10³–10⁴. CMFGEN's median τ is 59, 524 and 299; the strongest Fe II and Co II
+  lines within ±2000 km/s reach τ 0.3–0.9 (Co II 8693 Å 6.1 at one depth). SuperLite's formal
+  integral sums all lines' Doppler profiles on one comoving grid per cell (`in_fi_lgrid`, 2.1 km/s)
+  and integrates the total along the rays, so overlap is resolved in both codes.
+
+Open: the line formation of the formal solution. The populations, τ, S, the continuum and the line
+lists are verified to be the same in both codes, and still CMFGEN's thick-line absorption troughs
+(Ca II IR, C I 9061, O I 7774 and C II 6580 on their red sides) are about twice as deep.
 
 ## Regression analog
 

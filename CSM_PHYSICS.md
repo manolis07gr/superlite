@@ -2951,8 +2951,11 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
       over 7300–9700 Å, CMFGEN's flux is a flat 0.86–0.89 of SuperLite's. Also excluded: continuum
       opacity (≥ 98 % electron scattering in both, bound-free ≤ 1.6 % of it, from the same data), the
       line lists (identical once CMFGEN's own gf cut is applied), and the formal integral's
-      trapped-photon electron scattering (off, the troughs move by ≤ 0.007). Details are in
-      `Runs/iin_day20/D22U12S/README.md`. Open: the line formation in the formal solution itself.
+      trapped-photon electron scattering (off, the troughs move by ≤ 0.007). CMFGEN's S equals
+      its own line-centre J in these lines and matches SuperLite's S/B, and line overlap is resolved
+      in both codes (Ca II dominates by 10³–10⁴). Details are in `Runs/iin_day20/D22U12S/README.md`.
+      Open: the line formation of the formal solution. The populations, τ, S, the continuum and the
+      line lists are verified to be the same in both codes.
   - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
     quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
     (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's
