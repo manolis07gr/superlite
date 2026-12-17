@@ -118,3 +118,30 @@ Ionization in the shell (cells 25–41, the same velocities in both):
 - C I grows at the outer edge (cell 41: C II 0.979 → 0.934).
 - He stays He I (He II/He 3e-3 at cell 33).
 - So the lower n_e does not shift carbon to C III: the cooler gas compensates.
+
+## Brackets: decelerated shell (E26s) and lower power (E26L)
+
+Two experiments, not records, to separate the two levers of E26 (larger radius, lower L). Each ran
+8 MC iterations from E26's final state, then the FI-only spectrum (1000–25000 Å).
+
+- **E26s.** All velocities × 0.8846 at E26's epoch: radii × 1.15 instead of × 1.3, shell at 1769 km/s,
+  shell density × 0.658 of D22U12S's, the same mass and composition, the same L 1.2572e42. A
+  decelerated shell needs swept-up mass or pressure that the D22-type setup does not model. E26s is
+  a phenomenological bracket, not a consistent structure.
+- **E26L.** E26's structure with L_bol 0.9e42: power 3.928e41 plus decay 5.072e41. The input differs
+  from E26's only in the luminosity column.
+
+Obs/model band medians at +22 d Keck (bands as above), synthetic colours, and the 5300–5900 Å line share:
+
+| model | bands | g − r | r − i | r − z | line share 5300–5900 |
+|---|---|---|---|---|---|
+| D22U12S | 0.93 0.94 1.18 1.16 1.38 | 0.24 | −0.04 | 0.24 | 22 % |
+| E26s | 1.15 1.01 1.57 1.25 1.51 | 0.30 | −0.09 | 0.29 | 31 % |
+| E26 | 1.10 1.00 1.69 1.33 1.66 | 0.22 | −0.09 | 0.27 | 34 % |
+| E26L | 1.24 1.04 1.69 1.36 1.87 | 0.31 | −0.13 | 0.25 | 35 % |
+
+- **E26s** moves the red bands about 15–25 % of the way back toward D22U12S, and its r − i is unchanged.
+- **E26L** is 260–540 K cooler than E26 in cells 29–45 (cell 33: 7324 → 6787 K). Its red bands, r − i and
+  O I 8446 (EW 156 against 91 Å) go further from the data, and g − r reddens by 0.09 mag.
+- Neither lever closes the r − i deficit. Lower power widens it, and so does the lower density of
+  E26 (D22U12S is the reddest of the four). The deficit is shared with CMFGEN he12p0 (see above).
