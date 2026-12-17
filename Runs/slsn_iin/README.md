@@ -368,8 +368,13 @@ The next test is a bracket that holds the shell and inner CSM (cells 46–48 and
 
 ## Regression analog
 
-`slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
-`re2_x30/output.nltex_state` (x30/c6 plus 6 iterations with `in_nltex_esrates = t`; with its
-`output.nltex_jmc`, `output.nltex_jef`, `output.lumg_power`), inputs of X30/ with `in_fi_only = t` and
-`in_nltex_esrates = t`; atoms_co2.  `slsn_X30_mc`: Monte Carlo bands of `re2_x30`, its 5-6.  Before/after,
-the warm-start offset and the open static-cell J question: Tools/regress/README.md.
+`slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the mean of the four fi-only spectra on the
+final states of the convergence chunks b–e above (`x30_jt1b_fi`–`e_fi`: `re2_x30` continued with
+`in_nltex_jtrap = 1`, `in_nltex_esrates = t`; inputs of X30/ with `in_fi_only = t`; atoms_co2).  A code
+change is checked on the mean of the same four FI-only passes; a single chunk's FI fails 7000–8000 Å by
+up to 6 %.  Before (one FI on `re2_x30`): bands 3700–4500 to 8000–9000 Å −3.3, −2.6, −2.8, −4.3, −1.5 %,
+L +2.4 %, Hα EW 195 → 183 Å.  `slsn_X30_mc` (Monte Carlo bands of `re2_x30`, its 5–6) is unchanged.
+Open: against SN 2010jl the red continuum is too faint relative to 5100–5400 Å, and the mean makes it
+slightly fainter (obs/model at 6900–7500 Å 1.57 → 1.66 LRIS, 1.51 → 1.60 DEIMOS; CMFGEN's model X is
+at 1.5 as well).  Before/after, floors, the warm-start offset and the open static-cell J question:
+Tools/regress/README.md.

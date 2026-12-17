@@ -29,11 +29,47 @@ level, even though its bands relative to the data are stable to 0.07.
 | icn_E06f_mc, icn_D22U12S_mc | Monte Carlo, `--mc --mcits 2` on the run directory | check a new MC chunk from the same state |
 | icn_E26 | as icn_D22U12S (state of `e26_u12s_b`) | the third Icn epoch (SN 2019hgp +26 d): FI/MC L 1.059, bands within 1 % of the MC; EW floors from MC its 4-5, 6-7 (`e26_u12s`) and 1-2, 3-4 (`e26_u12s_b`). Graded D (observations) and E (time evolution); there is no CMFGEN epoch for it. Known colour limitation: 0.15-0.22 mag too blue in r - i against the photometry, shared with CMFGEN he12p0 (structural; `Runs/iin_day20/E26/README.md`). D22U12S stays the Icn analog |
 | icn_E26_mc | Monte Carlo, `--mc --mcits 2` on `e26_u12s_b` (iterations 10-11) | |
-| slsn_X30 | `in_fi_only`, `in_nltex_esrates = t` (state from 6 MC iterations with it), `in_fi_nes = 0` by design | FI/MC L 1.005, bands within 1.5 % of the MC. Earlier tkill hybrid: 12 passes put 3700-4500 A 0.11 low (L 1.072) |
+| slsn_X30 | the mean of four FI-only spectra (`in_fi_only`, `in_nltex_esrates = t`, `in_fi_nes = 0` by design), one on each of the final states of `x30_jt1b`-`e`; check the mean of the same four | a single state's FI is not converged in 7000-8000 A (below). Earlier: one FI on `re2_x30`, FI/MC L 1.005; tkill hybrid with 12 passes put 3700-4500 A 0.11 low (L 1.072) |
 | slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | the first-iteration offset of X30 was a bug, fixed (below) |
 | iin_D16A20H | runH5 12-pass FI | |
 
 Use the same recipe for the check as for the record.
+
+## slsn_X30 re-recorded from the converged mean of four chunks
+
+The record was one FI-only spectrum on one state (`re2_x30`, 6 iterations from x30/c6). `re2_x30`
+was then continued with the same inputs (`in_nltex_jtrap = 1`, `in_nltex_esrates = t`) in a run of
+4 iterations (`x30_jt1`) and four more chunks of 4 (`x30_jt1b`-`e`), each followed by an FI-only pass
+on its final state (`x30_jt1b_fi`-`e_fi`; the record's FI inputs with `in_fi_wl1 = 3000d-8`).  L_bol
+settles from chunk c on (<= 0.1 % between chunks); the FI bands and lines scatter without a trend
+(`Runs/slsn_iin/README.md`, "Convergence of the jtrap 1 run").  slsn_X30 is now the mean of the four
+FI spectra, bin by bin (per-bin sample sd 5.1 % median).
+
+| | old slsn_X30 (`re2_x30_fi`) | new: mean of b-e | change |
+|---|---|---|---|
+| 3700-4500 | 1.826 | 1.766 | -3.3 % |
+| 4500-5300 | 1.467 | 1.430 | -2.6 % |
+| 6200-7000 | 0.800 | 0.778 | -2.8 % |
+| 7000-8000 | 0.460 | 0.440 | -4.3 % |
+| 8000-9000 | 0.286 | 0.281 | -1.5 % |
+| L(3500-10000) | 6.767e42 | 6.931e42 | +2.4 % |
+| EW Ha / Hb [A] | 195.1 / 48.4 | 182.8 / 48.2 | |
+| EW He I 5876 / He II 4686 / 4650 [A] | 12.4 / 10.7 / 15.9 | 11.4 / 10.6 / 12.8 | |
+
+The EW floors come from the four FIs (`floor slsn_X30 x30_jt1b_fi ... x30_jt1e_fi`, twice the sample
+sd): 4650 7.40, Ha 17.45, Hb 6.32, He I 5876 7.46, He II 4686 8.73 A (two samples before: 13.79,
+23.56, 0.62, 8.06, 4.77).  `slsn_X30_mc` is not re-recorded.
+
+**Check recipe.**  A single chunk's FI against the new record passes in c and d and fails 7000-8000 A
+in b (+5.1 %) and e (-6.1 %): the state noise of that band is larger than the 3 % tolerance.  A code
+change is therefore checked on the mean of the four FI-only passes on the saved states
+(`x30_jt1b_fi`-`e_fi`, their `init/` and `input.par`), which is deterministic and keeps 3 %.
+
+**Open: the red continuum.**  Against SN 2010jl the mean is slightly fainter in the red than the old
+record: obs/model at 6900-7500 A over 5100-5400 A goes 1.57 -> 1.66 (LRIS) and 1.51 -> 1.60 (DEIMOS),
+about 2.4 sigma of the chunk scatter.  The model is too faint in the red relative to 5100-5400 A in
+both, and CMFGEN's model X shares the deficit (obs/model 1.5): model X's temperature structure, not
+the transfer (`Runs/slsn_iin/README.md`).  Not addressed by this record.
 
 ## slsn_X30 and slsn_X30_mc re-recorded with in_nltex_esrates
 
