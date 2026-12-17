@@ -153,6 +153,66 @@
   "note": "Monte Carlo bands of icn_E06f: re2_e06f_b its 3-4 (8 it. with esrates from tp_e06f_on2)",
   "source": "mc"
  },
+ "icn_E26": {
+  "L_3500_10000": 9.1865e+41,
+  "bands": {
+   "3700-4500": 1.4247,
+   "4500-5300": 1.4096,
+   "6200-7000": 0.7829,
+   "7000-8000": 0.7344,
+   "8000-9000": 0.5301
+  },
+  "ewfloor_from": "/home/user/runs/e26_u12s:4,5 /home/user/runs/e26_u12s:6,7 /home/user/runs/e26_u12s_b:1,2 /home/user/runs/e26_u12s_b:3,4",
+  "lines": {
+   "CII6580": {
+    "ew": -21.45,
+    "ewfloor": 1.85,
+    "peak": 0.936
+   },
+   "CIII4650": {
+    "ew": 54.24,
+    "ewfloor": 3.24,
+    "peak": 1.73
+   },
+   "CIII5696": {
+    "ew": -33.3,
+    "ewfloor": 2.33,
+    "peak": 0.797
+   },
+   "CIV5801": {
+    "ew": -24.42,
+    "ewfloor": 2.21,
+    "peak": 1.005
+   },
+   "OI7774": {
+    "ew": 86.51,
+    "ewfloor": 15.65,
+    "peak": 2.535
+   },
+   "OI8446": {
+    "ew": 65.33,
+    "ewfloor": 8.79,
+    "peak": 1.842
+   }
+  },
+  "lineset": "icn",
+  "note": "E26: third Icn epoch (SN 2019hgp +26 d), D22U12S structure rebuilt at t x1.3 (Tools/ibn_cds_reference.py --t 225.694, power 0.75e42 + decay 5.072e41, L_bol 1.2572e42); 7 + 4 MC it. from re2_u12s_b's state (e26_u12s, e26_u12s_b; esrates recipe); FI-only with esrates t, in_fi_nes = 0, no re-solve, 1000-25000 A. Graded D (2019hgp +22/+23/+26 d) and E (time evolution), no CMFGEN epoch. Runs/iin_day20/E26/README.md"
+ },
+ "icn_E26_mc": {
+  "L_3500_10000": 8.6779e+41,
+  "bands": {
+   "3700-4500": 1.4218,
+   "4500-5300": 1.4042,
+   "6200-7000": 0.7879,
+   "7000-8000": 0.7422,
+   "8000-9000": 0.5317
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_E26: e26_u12s_b its 3-4 (iterations 10-11 from re2_u12s_b's state)",
+  "source": "mc"
+ },
  "iin_D16A20H": {
   "L_3500_10000": 8.2886e+42,
   "bands": {

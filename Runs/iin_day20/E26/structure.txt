@@ -1,0 +1,4 @@
+t 225.694444 d (1.9500e+07 s); shell 5.32 Msun at 2000 km/s, sigma 70 km/s; ejecta 0.0001 Msun v^-8; CSM Mdot 1e-05 Msun/yr / v_w 600 km/s; 1200-6000 km/s; power 7.500e+41 erg/s, profile exp(-((v-2000)/50.00)^2)
+SuperLite cells 80, mass 5.3334 Msun; CMFGEN hydro points 259
+decay power 5.0720e+41 erg/s (co56 profile, SuperLite only)
+L_bol (in_L_bol) 1.2572e+42 erg/s
