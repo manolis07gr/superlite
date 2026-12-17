@@ -2975,26 +2975,48 @@ on from C, with the populations re-solved).
     τ₀ e^(−x²) = 1e-3). With the H6 velocities scaled ×20, where static profiles must reproduce
     Sobolev, it is wrong by orders of magnitude.
   - A static reference needs a net-emission or exact comoving-frame solution.
-- **Suspected cause: each static-profile absorption is a whole Sobolev trapping episode.**
-  - Found by reading the code; not yet tested.
-  - A packet absorbed in a static profile activates the macro-atom in the line's upper level
-    (`transport11.f90`, `d == dlin`). Its branching uses the Sobolev escape β of the rates, plus
-    the electron-scattering escape with `nxt_dopes`.
-  - In the shell, β is set by v/r: τ_Sob ≈ K r/v ≈ 7e8 and β ≈ 1e-9 for Mg II 2796 in cell 31.
-    So the line's own emission (A β) loses to collisional de-excitation and the other channels,
-    and the absorbed UV energy goes redward or to the thermal pool.
-  - The explicit static transport absorbs a UV photon again at every core it meets, including
-    after each electron scattering. Each of these absorptions is treated as a full trapping
-    episode, so UV photons are destroyed far more often than with Sobolev resonances.
-  - The design comment in `nltextrmod.f90` at `nxt_dopmc` names this. `nxt_dopes` adds only
-    the electron-scattering escape.
-  - The signature fits: a UV deficit growing with depth into the shell, the optical and IR
-    unchanged, and dopx-insensitive.
-  - The same applies to slsn_X30's slow cells.
-  - H6's populations, and the Monte Carlo bands used as the primary CMFGEN comparison, carry
-    this deficit in the slow cells' UV J.
-  - Not fixed. A consistent treatment needs an escape per static absorption that matches the
-    explicit transport, rather than the Sobolev β.
+- **Static absorptions are not over-destroyed (T25, T26; energy-flow tally).**
+  - Hypothesis from the code: a packet absorbed in a static profile activates the macro-atom
+    (`transport11.f90`, `d == dlin`), whose branching uses the Sobolev escape β of the rates.
+    β ≈ 1e-9 for Mg II 2796 in cell 31, so if the explicit static transport absorbed a photon
+    again at every core it met, trapping would be counted twice.
+  - Test: a diagnostic build (not committed) tallies, per cell, the energy of every UV line
+    absorption (< 3000 Å) and where the macro-atom sends it. T25 repeats T22 (static) and T26
+    repeats T21 (Sobolev); T25's spectrum is identical to T22's.
+  - UV energy absorbed in lines, then the fractions re-emitted in the same line / elsewhere
+    below 3000 Å / at or above 3000 Å (none killed):
+
+    | cell | static (T25) | Sobolev (T26) |
+    |---|---|---|
+    | 23 | 2.43e41: 0.018 / 0.668 / 0.314 | 2.71e41: 0.020 / 0.687 / 0.293 |
+    | 27 | 4.74e41: 0.010 / 0.530 / 0.460 | 5.33e41: 0.012 / 0.567 / 0.421 |
+    | 29 | 7.56e41: 0.008 / 0.537 / 0.455 | 8.23e41: 0.011 / 0.572 / 0.417 |
+    | 31 | 1.84e42: 0.008 / 0.629 / 0.363 | 1.69e42: 0.010 / 0.652 / 0.338 |
+    | 33 | 3.50e42: 0.013 / 0.862 / 0.124 | 2.20e42: 0.015 / 0.859 / 0.126 |
+    | 35 | 2.10e42: 0.018 / 0.904 / 0.077 | 1.48e42: 0.021 / 0.896 / 0.083 |
+
+  - The UV energy absorbed per cell and its branching agree within about 10 %, so the two
+    modes move the same UV energy into the red. Re-emitting the static lines at the full A_ul
+    (β = 1) is not indicated. It would also break the agreement of the macro-atom with the rate
+    equations, which use the Sobolev escape with an incident intensity J_b tallied 4–6 Doppler
+    widths outside the profile (`nxt_static_tally`).
+  - So the 2–4× lower J of the static Monte Carlo in the shell, at the same energy flow, is the
+    path-length estimator's: static packets are absorbed in the wings of the overlapping line
+    forest after shorter flights. It says where the photons are, not how many are destroyed.
+- **What reaches the observables.**
+  - Emergent Monte Carlo bands over CMFGEN, static (T22) against Sobolev (T21): 1500–2000 Å
+    1.32 / 1.61, 2000–3000 Å 0.94 / 1.17, 3000–3800 Å 0.86 / 0.87, 3800–4500 Å 0.92 / 0.88,
+    5500–5750 Å 1.29 / 1.20, 6000–6200 Å 1.16 / 1.08, 7300–7500 Å 1.01 / 0.98. L is the same.
+  - The choice of line transport in the slow cells is a systematic of about 20 % in the
+    emergent UV and 7–8 % in the Fe II optical bands, on the same populations.
+  - H6's populations do not see the static Monte Carlo's J for most UV lines. With
+    `in_nltex_fij = 1` and `in_nltex_fij2` at 1500–4000 Å, the formal integral (Doppler
+    profiles) replaces the group J and the lines' J_b at 5–912 Å and 1500–4000 Å (`fij_band`;
+    H6 replaced 6.95e6 line-cells at 1500–4000 Å).
+  - The lines and the continua at 912–1500 Å keep the Monte Carlo J. There the static
+    Monte Carlo is at 0.38–0.74 of the Doppler formal integral in cells 21–35.
+  - The X30 static cells (dopz 1) need the same check of which bands the formal integral
+    replaces.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
