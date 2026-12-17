@@ -3029,23 +3029,37 @@ on from C, with the populations re-solved).
   - Replacing that band too (N2, above) moves the bands by 1–4 %.
   - The X30 static cells (dopz 1) need the same check of which bands the formal integral
     replaces.
-- **Against the observed spectra, the Fe II troughs are not a defect; He I is.**
+- **Against the observed spectra, the Fe II troughs are not a defect, and of He I only 3889 is
+  clearly wrong.**
   - Shape comparison, not a fit. Each spectrum, observed or model, is normalised to its own
-    mean flux; line EWs are measured over a linear pseudo-continuum. Data: SN 2006jc at +17 d,
-    SN 2010al at +15 d, SN 2011hw at +13 d (Milky Way reddening only, R = 600; not committed).
-    Models: CMFGEN he4p0 and H6's formal integral.
-  - Fe II troughs, flux over the 5400–6300 Å mean:
-    - At 5640–5760 Å: CMFGEN 0.51–0.64, H6 0.62–0.70, SN 2006jc 0.63–0.81, SN 2011hw
-      0.70–0.86. SN 2010al shows no troughs at this epoch.
-    - At 5960–6000 Å: CMFGEN 0.63–0.78, H6 0.86–0.99, SN 2006jc 0.69–0.81, SN 2011hw
-      0.86–0.96.
-    - CMFGEN's troughs are deeper than the data. H6's lie within the observed range, so its
-      excess over CMFGEN (1.23–1.62 in absolute flux) is not a defect against the observations.
-  - He I EWs (Å), CMFGEN / H6 / SN 2006jc: 5876 262 / 145 / 223, 6678 52 / 30 / 63, 7065 139 / 111
-    / 187, 3889 20 / 91 / about 0, 4471 23 / 18 / 5–9.
-    - H6's red triplet and singlet lines are 0.47–0.65 of SN 2006jc's.
-    - 3889 is far too strong in H6, and 4471 is too strong in both codes.
-    - Against SN 2011hw both codes are too strong in every He I line.
+    mean flux; line EWs are measured over a linear pseudo-continuum (R = 600, Milky Way
+    reddening only; data not committed). Models: CMFGEN he4p0 and H6's formal integral.
+  - Epochs: Dessart et al. (2022) fit SN 2006jc at +14 d after maximum (MJD 54008) with a CDS at
+    2e15 cm and 6e42 erg s⁻¹, and at +54.6 d with 6e15 cm and 2e42 erg s⁻¹. The twin's 3e15 cm and
+    2e42 erg s⁻¹ lies between them, at about +24 d by radius.
+  - SN 2006jc's He I lines grow steadily over that interval:
+
+    | EW (Å) | CMFGEN | H6 | +14 d | +24.5 d | +30.6 d | +54.6 d |
+    |---|---|---|---|---|---|---|
+    | 5876 | 262 | 145 | 54 | 147 | 223 | 382 |
+    | 6678 | 52 | 30 | −5 | 34 | 63 | 103 |
+    | 7065 | 139 | 111 | 39 | 114 | 187 | 354 |
+    | 4471 | 23 | 18 | 22 | 6 | 5 | 5 |
+    | 3889 | 20 | 91 | 12 | −4 | −3 | 5 |
+
+  - At +24.5 d, H6's 5876, 6678 and 7065 match SN 2006jc within 2–12 %. CMFGEN's match about +30 d.
+    The red He I lines are not a clear defect of either code: the result depends on the epoch.
+  - He I 3889 is far too strong in H6 at every epoch, at 91 Å against ≤ 12 Å observed. CMFGEN's
+    is 20 Å. Dessart et al. note that their model also predicts 3889, which is not observed,
+    and suggest Fe II blanketing with mixing.
+  - He I 4471 is too strong in both codes after +14 d.
+  - Fe II troughs at 5640–5760 Å, flux over the 5400–6300 Å mean:
+    - CMFGEN 0.51–0.64 and H6 0.62–0.70.
+    - SN 2006jc 0.67–0.83 at +24.5 d, 0.63–0.81 at +30.6 d and 0.55–0.77 at +54.6 d.
+    - SN 2011hw (+13 d) 0.70–0.86. SN 2010al (+15 d) shows no troughs.
+    - So the observed troughs are no deeper than H6's, and CMFGEN's are deeper than the data.
+      H6's excess over CMFGEN (1.23–1.62 in absolute flux) is not a defect against the
+      observations.
   - No usable UV spectra exist locally for Mg II 2800: the SN 2010al STIS near-UV files have no
     wavelength scale.
 
