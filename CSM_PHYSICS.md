@@ -3029,6 +3029,25 @@ on from C, with the populations re-solved).
   - Replacing that band too (N2, above) moves the bands by 1–4 %.
   - The X30 static cells (dopz 1) need the same check of which bands the formal integral
     replaces.
+- **Against the observed spectra, the Fe II troughs are not a defect; He I is.**
+  - Shape comparison, not a fit. Each spectrum, observed or model, is normalised to its own
+    mean flux; line EWs are measured over a linear pseudo-continuum. Data: SN 2006jc at +17 d,
+    SN 2010al at +15 d, SN 2011hw at +13 d (Milky Way reddening only, R = 600; not committed).
+    Models: CMFGEN he4p0 and H6's formal integral.
+  - Fe II troughs, flux over the 5400–6300 Å mean:
+    - At 5640–5760 Å: CMFGEN 0.51–0.64, H6 0.62–0.70, SN 2006jc 0.63–0.81, SN 2011hw
+      0.70–0.86. SN 2010al shows no troughs at this epoch.
+    - At 5960–6000 Å: CMFGEN 0.63–0.78, H6 0.86–0.99, SN 2006jc 0.69–0.81, SN 2011hw
+      0.86–0.96.
+    - CMFGEN's troughs are deeper than the data. H6's lie within the observed range, so its
+      excess over CMFGEN (1.23–1.62 in absolute flux) is not a defect against the observations.
+  - He I EWs (Å), CMFGEN / H6 / SN 2006jc: 5876 262 / 145 / 223, 6678 52 / 30 / 63, 7065 139 / 111
+    / 187, 3889 20 / 91 / about 0, 4471 23 / 18 / 5–9.
+    - H6's red triplet and singlet lines are 0.47–0.65 of SN 2006jc's.
+    - 3889 is far too strong in H6, and 4471 is too strong in both codes.
+    - Against SN 2011hw both codes are too strong in every He I line.
+  - No usable UV spectra exist locally for Mg II 2800: the SN 2010al STIS near-UV files have no
+    wavelength scale.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
