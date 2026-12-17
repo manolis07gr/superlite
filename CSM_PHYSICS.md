@@ -2715,8 +2715,21 @@ paragraphs above are superseded as follows.
     excess sits in the dense shell's ultraviolet: FI/MC 1.32–1.48 in cells 29–41 (cell 37 1.48),
     1.58–1.80 in the blue third, 1.09–1.19 in the middle third and 1.02–1.04 in the red third.
     So the formal solution of the shell's emissivity gives 1.6–1.8 times the Monte Carlo J at
-    1000–2920 Å there, while the escaping L agrees. Not yet explained; the per-cell J of both is
-    in `output.fi_jcell` (`SL_FIJCELL`) for the next test.
+    1000–2920 Å there, while the escaping L agrees. Not yet explained.
+  - Per group (the 327 Monte Carlo groups at 1000–2920 Å; the FI J averaged over each group in ν;
+    Sobolev τ of every model-atom line from the saved populations). Every group of cells 29–41 holds
+    10–76 saturated lines (Σ(1 − e^−τ) median 11–76 per group), so no group there is line-free. The
+    excess is not the in-line J that the Monte Carlo's path-length estimator leaves out. At the
+    frequencies of the FI with no line of τ > 0.1 within ±30 km/s (0.6–37 % of them) the FI J is
+    still 1.42–1.82 times the Monte Carlo J over 1000–2920 Å (2000–2920 Å: 1.24–1.89). The 10th
+    percentile of the FI J in each group is 1.20–1.37 times it, in the median group. The ratio
+    follows the line strength across cells (cell 25: Σ 5–37, 1.21; cells 29–37: Σ 11–76,
+    1.58–1.80), but not one for one: cell 45, Σ 3–25, gives 1.09. `in_nltex_fij` = 0 and
+    `in_nltex_fij2` is off on E06f, so its bound-free rates at 1000–2920 Å use the Monte Carlo J.
+    With the FI J in its place (σ ∝ ν⁻³, the Monte Carlo J kept below 1000 Å) the photoionization
+    rates of levels with edges in the band rise by ×1.4–1.8 in cells 29–37 (×1.2–1.5 in 25 and 41).
+    The edges are approximate, from the levels' energies: Mg II 3p ~1170 Å ×1.39–1.53, C II 3s
+    ~1250 Å ×1.43–1.48, C II 3p ~1540 Å ×1.48–1.61, O I 3s ⁵S ~2770 Å ×1.53–1.84.
   - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
     is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
     (2019hgp: 2.02).
