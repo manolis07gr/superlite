@@ -2901,11 +2901,31 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
     - **Line luminosity.** CMFGEN's formal solution matches SuperLite's (the table above).
 
     Open sub-items:
-    - **The 6578 tally at 0.5 times the group J.** The mechanism is unconfirmed. One candidate is
-      `in_nltex_esrates`: crossings of lines that were already tested at the packet's last electron
-      scattering (`ptcl2%kskip`, `TRANSPORT1/transport11.f90`) are left out of jb, and the rates
-      add the far-side term besp instead (here its expectation, since efsum has fewer than 30
-      events). That would not explain why the C II median of jb over the group J is 0.99.
+    - **The 6578 tally at 0.5 times the group J (closed: by design).** With `in_nltex_esrates`,
+      `nxt_esfar` tests the thick lines within 5 Doppler widths ahead of a photon just scattered by
+      an electron (`TRANSPORT1/transport11.f90` at the Thomson scattering, `ptcl2%kskip`) for its
+      whole path. Their next resonance crossing is then passed with no jb tally
+      (`transport11.f90`, `d == ddop`). So the tally keeps only the crossings whose last electron
+      scattering lies more than 5 v_D of drift back. The drift between scatterings is exponential
+      with mean |Q|/σ_es per length, so the kept fraction is ≈ exp(−5a), a = σ_es v_D/|Q|. D22U12S
+      state (`re2_u12s_b`, C II v_D with v_turb 10–20 km/s, Q = v/r ≈ dv/dr):
+
+      | cell | a | exp(−5a) |
+      |---|---|---|
+      | 25 | 0.011 | 0.95 |
+      | 29 | 0.066 | 0.72 |
+      | 33 | 0.136 | 0.51 |
+      | 37 | 0.109 | 0.58 |
+      | 41 | 0.022 | 0.90 |
+
+      Cells 33–37, where 6578 forms, give the observed 0.5. Weak lines (depth < 10⁻⁶) are not
+      skipped, so the C II median of jb over the group J stays 0.99. The skipped photons' absorption
+      enters the rates as besp (here its expectation σ_es v_D ⟨W⟩ J_es/K, since efsum has fewer than
+      30 events). For a thick line W ≈ 5, and the missing Sobolev part β J (1 − e^(−5a)) ≈ 5 σ_es v_D J/K
+      equals it to first order in a. At 5a ≈ 0.7 the linearisation may over-supply the skipped part
+      by up to ~1.4 times (1 − e^(−0.68) = 0.49 against 0.68). This second-order term is not
+      quantified. The jb := group-J test above double-counted, since it restored the skipped
+      crossings and kept besp, so it is an upper bound: C II 6580 moved by 0.1 Å.
     - **C III/C II.** SuperLite's ratio is 1.6–2 times CMFGEN's post-solve ratio in the shell.
     - **Ca II IR triplet absorption.** In CMFGEN's `cmf_u12s` spectrum the blueshifted absorption
       (8498/8542/8662 Å at −2000 km/s, 8360–8604 Å) is deeper than SuperLite's (F at 8600 Å
