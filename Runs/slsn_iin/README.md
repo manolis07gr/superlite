@@ -277,6 +277,38 @@ Mirroring the red side onto the blue would give about 10.5 Å.
 
 **Why Hα shows no trough.** Its shell τ is 110–210, and the CSM adds 4.5e41 of Hα against 7e40 of He I. The Hα blue wing stays above 1.04 of the continuum.
 
+### Inner-shell J: the stored Monte Carlo J against the J of the rates
+
+`output.nltex_jmc` stores the raw transport J (`nxt_jg`). The rates use the trapped-radiation blend
+J = (1 − w) J_MC + w B(T_e) (`in_nltex_jtrap`, `nltextrmod.f90:993–1012`), for the group J and for each
+line's incident J, with w = 1 − exp(−(τ_es v/c / jtrap)²). In X30, w > 0.5 in 19 cells and > 0.1 in 32.
+DDMC and local detailed balance change nothing at ≥ 1000 Å: `nxt_jg` equals the pre-lump copy
+`nxt_jgc` in all bands there. Test: one MC iteration from `re2_x30` (fij off), and an FI-only run with
+Doppler profiles, `in_fi_nes` 3, `SL_FIJCELL`. Band J over the FI's (1000–1500 / 1500–2000 / 2000–3000 /
+3000–5000 / 5000–10000 Å):
+
+| cell | τ_es | w | J of the rates / FI | J_MC / FI |
+|---|---|---|---|---|
+| 1 | 709 | 0.32 | 1.38 1.29 3.41 2.66 2.17 | 0.96 0.65 0.31 0.39 0.31 |
+| 5 | 524 | 0.97 | 1.73 1.47 6.78 5.58 5.10 | 0.74 0.40 0.24 0.31 0.20 |
+| 13 | 224 | 0.98 | 1.51 1.36 5.00 4.55 4.44 | 0.87 0.57 0.25 0.38 0.24 |
+| 15 | 167 | 0.93 | 2.43 1.45 2.78 2.49 2.19 | 0.26 0.14 0.53 0.70 0.69 |
+| 19 | 96 | 0.67 | 1.60 1.32 1.81 1.64 1.44 | 0.41 0.18 0.57 0.79 0.83 |
+| 21 | 68 | 0.47 | 1.26 1.15 1.47 1.24 1.24 | 0.48 0.20 0.60 0.92 0.88 |
+| 25 | 38 | 0.22 | 1.09 0.93 1.17 1.09 1.03 | 0.81 0.38 0.77 1.00 1.02 |
+| 29 | 28 | 0.14 | 1.05 0.85 1.06 1.05 1.01 | 0.88 0.45 0.83 1.03 1.04 |
+| 31 | 24 | 0.11 | 1.05 0.86 1.06 1.05 1.02 | 0.93 0.53 0.88 1.04 1.04 |
+
+The raw J at 0.2–0.45 of the FI's in cells 1–19 is not what the rates see. Their J is B(T_e)-dominated
+in cells 2–20 (1.3–6.8 times the FI's) and within 0.85–1.47 of the FI's in cells 21–31. Caveat: the FI
+reference is not converged at τ_es 200–700. Three electron-scattering passes started from the Monte Carlo
+J cannot relax it, and its J/B(T_e) is 0.10–0.22 at 2000–10000 Å in cells 1–13 (Monte Carlo 0.03–0.05).
+
+In the static cells (51–120, the CSM at 233–101 km/s) the static-profile Monte Carlo is not low in the UV
+against the Doppler FI, unlike the Ibn shell (§4.9 of `csm-ibn`'s CSM_PHYSICS): 1.00–1.15, 0.67–1.04,
+0.92–1.09, 0.87–1.04, 0.87–1.02 in the five bands. It is at or above the Sobolev Monte Carlo (× 1.00–1.25 in
+the UV).
+
 ### Next
 
 The next test is a bracket that holds the shell and inner CSM (cells 46–48 and 51–55) at T_R instead of the hydro T. It will be run only if the same bracket removes the trough in D16A20H with the bands within tolerance. Targets: He I EW toward 9–10 Å, and the decrement up from 1.8.
