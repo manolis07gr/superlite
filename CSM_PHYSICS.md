@@ -2730,6 +2730,26 @@ paragraphs above are superseded as follows.
     rates of levels with edges in the band rise by ×1.4–1.8 in cells 29–37 (×1.2–1.5 in 25 and 41).
     The edges are approximate, from the levels' energies: Mg II 3p ~1170 Å ×1.39–1.53, C II 3s
     ~1250 Å ×1.43–1.48, C II 3p ~1540 Å ×1.48–1.61, O I 3s ⁵S ~2770 Å ×1.53–1.84.
+  - CMFGEN as referee (D22U12S: the `re2_u12s_b` state, which `cmf_u12s` carries; a one-pass FI
+    on it, `jsp_u`, 1000–25000 Å, keeps L at 2.33e42 against L_bol 2.53e42 in the range; CMFGEN's
+    comoving J from `JH_AT_CURRENT_TIME`, r²J interpolated in log r to the cell centres). CMFGEN's
+    radii span 2.85–3.37e15 cm, cells 27–48; cells below 27 would be extrapolated and are left out.
+    Over 1000–2920 Å:
+
+| cell | T_e [K] | FI/MC | CMFGEN/MC | CMFGEN/FI | line-free: FI/MC, CMFGEN/MC |
+|---|---|---|---|---|---|
+| 29 | 6582 | 1.169 | 1.138 | 0.973 | 1.42, 1.40 |
+| 33 | 7934 | 1.388 | 1.350 | 0.973 | 1.46, 1.31 |
+| 37 | 6813 | 1.272 | 1.314 | 1.033 | 1.46, 1.45 |
+| 41 | 5803 | 1.060 | 1.128 | 1.064 | 1.34, 1.50 |
+| 45 | 5426 | 1.011 | 1.143 | 1.131 | 1.19, 1.39 |
+
+    By sub-band CMFGEN follows the FI within 0.87–1.08 in cells 29–41: both are below the Monte Carlo
+    at 1000–1300 Å (0.63–0.92) and above it at 1600–2920 Å (1.06–1.40). The line-free subset uses
+    SuperLite's lines, which CMFGEN does not share exactly, and holds only 3–28 % of the points.
+    So CMFGEN sides with the formal solution: the Monte Carlo group J of the shell is low by
+    13–35 % at 1000–2920 Å on D22U12S, and the bound-free rates of levels with edges there use the
+    low J (`in_nltex_fij2` is off). The FI excess on E06f (×1.5–1.8) has no CMFGEN model to check it.
   - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
     is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
     (2019hgp: 2.02).
