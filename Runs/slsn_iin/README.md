@@ -312,8 +312,9 @@ the UV).
 ### Sensitivity to `in_nltex_jtrap` (0.5, 1, 2)
 
 Three runs warm-started from the `re2_x30` state, differing only in `in_nltex_jtrap`, each run for
-2 × 4 Monte Carlo iterations, followed by an FI-only spectrum (3000–10000 Å, `in_fi_nes` 0). Same-iteration
-noise (re2_x30 against the jtrap 1 run): ≤ 0.003 mag in the colours, 2 % in Hα EW, and 1 % in L(> 3500 Å).
+2 × 4 Monte Carlo iterations, followed by an FI-only spectrum (3000–10000 Å, `in_fi_nes` 0). Iteration
+noise, from four further 4-iteration chunks of the jtrap 1 run (b–e; see the convergence test below): σ = 0.010,
+0.009, 0.009 and 0.033 mag in U−B, B−V, V−r and r−i, and 16 % in Hα EW.
 
 MC L_bol per iteration (10⁴³ erg/s):
 
@@ -337,12 +338,29 @@ Fe III −0.14), and with less Fe III blanketing more flux leaves below 3000 Å.
 (Si III up to +0.48 dex). In cells 1–31, H and He stay fully ionized and n_e is unchanged to 10⁻⁴.
 
 The systematic: ~0.1 mag in U−B and B−V for a factor 2 below jtrap 1, ≤ 0.06 mag for a factor 2 above,
-and ~5 % in L(> 3000 Å). None of the runs is converged. jtrap 0.5 reversed after iteration 5 and still
-drifts by 1.3–1.7 % per iteration. Over iterations 5–8 the jtrap 1 run itself moved U−B −0.013, B−V +0.030,
-V−r −0.030, r−i +0.034, Hα EW +16 % (−244 → −283 Å) and L_FI +1.8 %. The colour differences therefore
-carry ~0.03 mag of iteration scatter, and Hα ~15 % (the −32 % at jtrap 2 is marginal). He I 5876 moves
-20–30 % between iterations and cannot be judged. The X30 record (`re2_x30`) is not converged in Hα at
-the 15 % level.
+and ~5 % in L(> 3000 Å). The Hα and r−i differences are within the iteration noise (σ 16 % and 0.033 mag)
+and do not count as part of it. He I 5876 moves 20–50 % between chunks and cannot be judged. None of the
+runs is converged: jtrap 0.5 reversed after iteration 5 and still drifts by 1.3–1.7 % per iteration.
+
+### Convergence of the jtrap 1 run
+
+The jtrap 1 run was continued in four chunks of 4 Monte Carlo iterations plus FI (b–e; stop rule: two
+successive chunks within 0.01 mag in the colours, 3 % in Hα EW and 1 % in L_bol; cap 3 chunks after b).
+L_bol settles: 2.893–2.900 × 10⁴³ erg/s in every iteration of c–e (≤ 0.1 % between chunks), and L_FI is
+within ±1 %. The FI metrics scatter without a trend:
+
+| chunk | U−B | B−V | V−r | r−i | Hα EW (Å) |
+|---|---|---|---|---|---|
+| jtrap 1 (its 1–4) | 0.338 | −0.034 | 0.107 | −0.364 | −244 |
+| b | 0.325 | −0.003 | 0.077 | −0.330 | −283 |
+| c | 0.342 | 0.003 | 0.078 | −0.375 | −209 |
+| d | 0.340 | 0.007 | 0.063 | −0.355 | −205 |
+| e | 0.347 | −0.013 | 0.085 | −0.407 | −264 |
+| mean ± σ of b–e | 0.339 ± 0.010 | −0.002 ± 0.009 | 0.076 ± 0.009 | −0.367 ± 0.033 | −240 ± 39 |
+
+The one real step is the first: B−V and V−r each move by 0.03 mag (3σ), then stay flat. Hα and r−i are
+not correlated (r = −0.13). The stop rule cannot be met at this packet count, because the iteration noise
+in r−i and Hα is 3–5 times the tolerance. More packets would beat it: ×4 for half the noise (not run).
 
 ### Next
 
