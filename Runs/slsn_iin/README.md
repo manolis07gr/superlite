@@ -309,6 +309,41 @@ against the Doppler FI, unlike the Ibn shell (§4.9 of `csm-ibn`'s CSM_PHYSICS):
 0.92–1.09, 0.87–1.04, 0.87–1.02 in the five bands. It is at or above the Sobolev Monte Carlo (× 1.00–1.25 in
 the UV).
 
+### Sensitivity to `in_nltex_jtrap` (0.5, 1, 2)
+
+Three runs warm-started from the `re2_x30` state, differing only in `in_nltex_jtrap`, each run for
+2 × 4 Monte Carlo iterations, followed by an FI-only spectrum (3000–10000 Å, `in_fi_nes` 0). Same-iteration
+noise (re2_x30 against the jtrap 1 run): ≤ 0.003 mag in the colours, 2 % in Hα EW, and 1 % in L(> 3500 Å).
+
+MC L_bol per iteration (10⁴³ erg/s):
+
+| jtrap | iterations 1–4 | 5–8 |
+|---|---|---|
+| 1 | 2.856 2.844 2.863 2.871 | 2.868 2.874 2.891 2.897 |
+| 0.5 | 2.856 2.930 3.043 3.116 | 3.117 3.112 3.071 3.019 |
+| 2 | 2.856 2.853 2.804 2.783 | 2.779 2.797 2.828 2.837 |
+
+After 8 iterations, relative to jtrap 1 (synthetic AB colours from the FI; Hα EW in %, + = more
+emission; MC luminosity below/above 3000 Å, last iteration):
+
+| jtrap | U−B | B−V | V−r | r−i | Hα | L_bol | L(< 3000) | L(> 3000) |
+|---|---|---|---|---|---|---|---|---|
+| 0.5 | −0.106 | −0.102 | +0.054 | −0.018 | −6 % | +4.2 % | +9.5 % | −5.4 % |
+| 2 | +0.056 | −0.001 | −0.006 | 0.000 | −32 % | −2.1 % | −4.6 % | +2.6 % |
+
+A smaller jtrap puts more B(T_e) into the rates of the shell, raises the ionization in cells 16–46
+(jtrap 0.5 at iteration 4: Si IV +0.27 dex, S IV +0.24, Ne III +0.22; Si III −0.26, N II −0.21, O II −0.16,
+Fe III −0.14), and with less Fe III blanketing more flux leaves below 3000 Å. jtrap 2 moves the other way
+(Si III up to +0.48 dex). In cells 1–31, H and He stay fully ionized and n_e is unchanged to 10⁻⁴.
+
+The systematic: ~0.1 mag in U−B and B−V for a factor 2 below jtrap 1, ≤ 0.06 mag for a factor 2 above,
+and ~5 % in L(> 3000 Å). None of the runs is converged. jtrap 0.5 reversed after iteration 5 and still
+drifts by 1.3–1.7 % per iteration. Over iterations 5–8 the jtrap 1 run itself moved U−B −0.013, B−V +0.030,
+V−r −0.030, r−i +0.034, Hα EW +16 % (−244 → −283 Å) and L_FI +1.8 %. The colour differences therefore
+carry ~0.03 mag of iteration scatter, and Hα ~15 % (the −32 % at jtrap 2 is marginal). He I 5876 moves
+20–30 % between iterations and cannot be judged. The X30 record (`re2_x30`) is not converged in Hα at
+the 15 % level.
+
 ### Next
 
 The next test is a bracket that holds the shell and inner CSM (cells 46–48 and 51–55) at T_R instead of the hydro T. It will be run only if the same bracket removes the trough in D16A20H with the bands within tolerance. Targets: He I EW toward 9–10 Å, and the decrement up from 1.8.
