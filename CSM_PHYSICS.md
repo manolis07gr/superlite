@@ -2705,6 +2705,18 @@ paragraphs above are superseded as follows.
     504–912 Å, in both states. Whether this is the common residual is under test (LDB off).
   - esrates = t with the passes counts the trapped scattering twice: the passes grow the
     luminosity by 1.277 (pass 1 9.79e42, pass 12 1.25e43 erg/s).
+  - The J split on the record's lineage (FI-only from `re2_e06f_c`, esrates = t, the record's FI
+    recipe but for `in_fi_nes`, `output.fi_jes`: ∫J dν of the last pass over the Monte Carlo per
+    cell, 1000–25000 Å and its thirds on the log grid, 1000–2920, 2920–8550, 8550–25000 Å).
+    12 passes repeat the double count: L 1.006e43 after pass 1, 1.382e43 after pass 12 (×1.37,
+    L_bol 1.010e43), FI/MC 1.14–1.19 in cells 1–21 and 1.39–1.85 in cells 29–80. One pass (`jsp_c1`)
+    keeps L (1.006e43). Its J is the formal solution of the Monte Carlo's own emissivities, and
+    it is within 3–5 % of the Monte Carlo J in cells 1–21 and 45–80 (red third 0.99–1.03). The
+    excess sits in the dense shell's ultraviolet: FI/MC 1.32–1.48 in cells 29–41 (cell 37 1.48),
+    1.58–1.80 in the blue third, 1.09–1.19 in the middle third and 1.02–1.04 in the red third.
+    So the formal solution of the shell's emissivity gives 1.6–1.8 times the Monte Carlo J at
+    1000–2920 Å there, while the escaping L agrees. Not yet explained; the per-cell J of both is
+    in `output.fi_jcell` (`SL_FIJCELL`) for the next test.
   - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
     is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
     (2019hgp: 2.02).
