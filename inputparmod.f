@@ -126,6 +126,14 @@ c-- temperature (capped at in_shock_tmax), bremsstrahlung shape at each T
 c-- (or the CIE spectrum, in_shock_cie)
       real*8 :: in_shock_dvmin = 3d7 ![cm/s]
       real*8 :: in_shock_tmax = 1d7 ![K]
+c-- prescribed shock cells: cells in_shock_rs1..in_shock_rs2 (0: none) are
+c-- shock cells whatever their velocity, post-shock temperature
+c-- in_shock_rstsh (<=0: in_shock_tmax); their injected energy is emitted
+c-- as the cooling flow above (e.g. a reverse shock that the structure
+c-- does not resolve) and does not heat their gas
+      integer :: in_shock_rs1 = 0
+      integer :: in_shock_rs2 = 0
+      real*8 :: in_shock_rstsh = 0d0 ![K]
 c-- CIE emissivity table (Tools/chianti_cie_spectra.py): the spectrum at
 c-- each T of the cooling flow is the CIE spectrum of the cell's
 c-- composition instead of bremsstrahlung ('none': bremsstrahlung)
@@ -588,6 +596,7 @@ c-- runtime parameter namelist
      & in_nlte,in_nlte_nelem,in_nlteh,in_nlteh_nlev,in_nlteh_damp,
      & in_nlteh_tau0,in_nltex_atoms,in_nltex_dir,in_nltex_chgexch,
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
+     & in_shock_rs1,in_shock_rs2,in_shock_rstsh,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
      & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
      & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
@@ -746,6 +755,9 @@ c
       call insertc(in_srctype,in_c,ic)
       call insertr(in_shock_dvmin,in_r,ir)
       call insertr(in_shock_tmax,in_r,ir)
+      call inserti(in_shock_rs1,in_i,ii)
+      call inserti(in_shock_rs2,in_i,ii)
+      call insertr(in_shock_rstsh,in_r,ir)
       call insertr(in_nltex_dtprev,in_r,ir)
       call insertr(in_xray_ff1,in_r,ir)
       call insertr(in_xray_ff2,in_r,ir)
