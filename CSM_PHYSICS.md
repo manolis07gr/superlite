@@ -43,7 +43,7 @@ behaviour except for the bug fixes in rows 4 (exact Doppler, switch back with
 | `in_innerbc` (`refl`, `thrm`, `absb`) | The inner boundary of a grid with a hollow core (r_in > 0) is a surface of the innermost cell: a packet that reaches it is reflected with a Lambertian direction (`refl`, default), re-emitted with a Lambertian direction and the Planck spectrum at `in_srcmax` or the input T_rad of the innermost cell (`thrm`, comoving energy conserved), or absorbed (`absb`). Before (released code), the inward rays of the innermost cell crossed the core as part of the cell, with its opacity and their path in its J, and the reflection had a uniform μ: the J of the thin innermost cell of the CMFGEN benchmark (1.3×10¹¹ cm) was 2.1–2.8 times CMFGEN's; it now follows its neighbour, and no other cell or the spectrum changes by more than 2 %. Homologous flows hardly saw it: an inward photon met a group boundary inside the core. | `TRANSPORT1/transport11.f90` |
 | `in_srcdiff` | The luminosity of the inner boundary (`lumg`) injected with the flux spectrum of the diffusion approximation, H_ν ∝ (∂B_ν/∂T)/χ_ν with the extinction of the innermost cell (Rosseland weighting; T = `in_srcmax` or the input T_rad of the innermost cell), as CMFGEN's inner boundary, instead of the Planck spectrum. For a grey opacity the Planck spectrum has (x/4)eˣ/(eˣ − 1) times the diffusion flux (x = hν/kT): at 17 000 K 2.1 times less at 1000 Å and 2.1 times more at 6000 Å. In the H/He benchmark it raises J at 925–1020 Å by at most 4 % in any cell (one iteration on the same populations, `bcG_d` against `bcG_ref`), a thermalizing boundary (`in_innerbc = 'thrm'`, `bcG_t`) by 2–10 %: the innermost cells reprocess the injected spectrum, and neither accounts for SuperLite's far-UV J being 0.7–0.9 times CMFGEN's (§4.4). | `SOURCE/boundary_source.f90` |
 | `in_shock_dvmin`, `in_shock_tmax` | Shock cells (velocity drop > 50 km/s and 2 % per cell, ≥ `in_shock_dvmin` per shock) emit their injected energy as a radiatively cooling flow: T uniform between T_gas and min(T_postshock, `in_shock_tmax`) (isobaric cooling releases the same energy per unit T), bremsstrahlung shape. Its EUV/X-rays photoionize the CSM and the dense shell. | `SOURCE/shock_temperatures.f90` |
-| `in_shock_rs1`, `in_shock_rs2`, `in_shock_rstsh` | Prescribed shock cells (default 0: none): cells `in_shock_rs1`..`in_shock_rs2` are shock cells whatever their velocity, post-shock T `in_shock_rstsh` (≤ 0: `in_shock_tmax`). Their injected energy leaves as the cooling flow above (CIE spectra with `in_shock_cie`) and does not heat their gas, whose T_e and NLTE populations see only the radiation field. For a reverse shock that the structure does not resolve, where the velocity rises through the shocked ejecta and the finder takes the dense shell instead (D16A02D, §4.11). Off: byte-identical (the three IIn analogs). | `SOURCE/shock_temperatures.f90`, `inputparmod.f` |
+| `in_shock_rs1`, `in_shock_rs2`, `in_shock_rstsh` | Prescribed shock cells (default 0: none): cells `in_shock_rs1`..`in_shock_rs2` are shock cells whatever their velocity, post-shock T `in_shock_rstsh` (≤ 0: `in_shock_tmax`; the cooling flow is capped at `in_shock_tmax` in every shock cell, so a higher `in_shock_rstsh` needs a higher `in_shock_tmax`). Their injected energy leaves as the cooling flow above (CIE spectra with `in_shock_cie`) and does not heat their gas, whose T_e and NLTE populations see only the radiation field. For a reverse shock that the structure does not resolve, where the velocity rises through the shocked ejecta and the finder takes the dense shell instead (D16A02D, §4.11). Off: byte-identical (the three IIn analogs). | `SOURCE/shock_temperatures.f90`, `inputparmod.f` |
 | `in_shock_cie` | At each T of the cooling flow the photons follow the spectrum of gas in collisional ionization equilibrium of the cell's composition (lines, free-free, free-bound, two-photon; 10^4.5–10^8 K) instead of bremsstrahlung: at 10⁵–10⁷ K line cooling exceeds bremsstrahlung 10–100 times and comes out in the EUV/soft X-rays and the UV/optical coronal lines. Per-element tables from CHIANTI 11 (Dere et al. 1997; Del Zanna et al. 2021) made with `Tools/chianti_cie_spectra.py` (ChiantiPy; the table is not distributed). The shock cells' emission per group (`shc_group_frac`: the cooling flow over T, CIE or bremsstrahlung, as the source draws it) is part of the emissivity of their source functions, so the photoionizations in their thick groups (local detailed balance) take the shock's EUV photons, as with the X-ray source (`in_xray_*`). | `shockciemod.f90`, `SOURCE/interior_source.f90`, `superlite.f90` (`shock_emnbf`) |
 | tools | `Tools/stella2superlite_csm.py`: STELLA profile → `input.str` with `lum`, whole CSM, shock-preserving zone merging, recommended `input.par`. `Tools/make_wlgrid.py`: 100 km/s groups and flux bins in the optical, coarse elsewhere, with group boundaries at the main bound-free edges (H, He, abundant metals; `--from` adds them to an existing grid): in a group across an edge the cross-section is the group average, so the photons of the lines that converge on the edge from the red photoionize. In the H/He benchmark the n = 4 edge (14 588 Å) inside a 1000 km/s group lowered b₅ by up to 40 % below CMFGEN's in the inner wind (Pβ forms there); with the edge as a boundary b₅ agrees within 5 % (§4.4). Use edge-aligned grids for line work. | `Tools/` |
 
@@ -2774,14 +2774,23 @@ iterations; cells 34 and 41 still drift 2 % per iteration at the end (9.1e4, 1.0
 ratios of line-free windows to 5100–5300 Å.) The emitted reverse-shock spectrum moves from emB2's
 red, truncation-made one (504–2000 Å 69 %, > 4000 Å 18 %) to the cooling flow (< 100 Å 61 %,
 100–504 Å 33 %, > 4000 Å 0.3 %). None of the < 100 Å light escapes. The reverse shock is nearly
-thin to it (4π∫J dν over 50–100 Å flat at 0.7–1.1e11 erg/s/cm² across cells 34–41), and it is
-absorbed in the single cell on each side: 2.6e10 in cell 33 → 1.4e4 in cell 32 (ejecta), 2.6e10 in
-cell 42 → 0.05 in cell 43 (dense shell). These two wall cells run 1.22 × emB2 T_e (3.2e4 K).
-Their photoionizations (below 504 Å, weighted by abundance; SL_RATEDUMP bands do not resolve
-< 100 Å) are 91 % He II, 5 % O V, 2 % H I, 1 % Ne IV. The reverse-shock ions are in the top
-states of their model atoms and absorb nothing there. The walls reprocess the X-rays into He II
-and N III recombination lines: He II 4686 and the 4660 blend grow with every iteration, away from
-SN 1998S, while the continuum turns too blue (4450/V 2.17–2.19 against 1.70).
+thin to it (4π∫J dν over 50–100 Å flat at 0.7–1.1e11 erg/s/cm² across cells 34–41). The cells
+next to it are He III too (He II ground fraction 4–15e-6 in cells 32, 33, 42; He II optical depth
+per cell at 228 Å 0.1–0.4, at 100 Å ≤ 0.03), so they let it through and run only warmer (3.2e4 K,
+1.22 × emB2). It is absorbed one cell further on each side, by He II: in cell 43, the inner dense
+shell (He II 12 %, τ₂₂₈ 3e4, τ₁₀₀ 3e3, τ₅₀ 380 per cell), and in cells 30–31 of the ejecta
+(τ₂₂₈ 50–565). 4π∫J dν over 50–100 Å falls from 2.6e10 (cell 42) to 0.05 erg/s/cm² (cell 43). He II
+absorbs mostly near its edge (mean absorbed photon 65 eV), so only ≈ 15 % of the absorbed energy
+is photoelectron heat; the rest is ionization energy that comes back as the He II recombination
+cascade (304 Å, which pumps the O III/N III Bowen lines, 1640, 4686). The heating of the thermal
+balance per cell agrees with the He II photoelectric heating computed from the Monte Carlo J and
+the saved populations (κ·J·V, hydrogenic cross-section): 6.6/7.7e40 (cell 32), 6.0/5.6e40 (33),
+7.9/8.5e40 (42) erg/s, and in cells 30, 31 and 43 the balance's total exceeds the He II part. The
+energy is conserved; there is no missing heating at the front. The emitted He II-ionizing photon
+rate of the cooling flow (3.6e52 /s) sets the He II recombination count, about 0.16–0.2 of which
+gives 4686 (case B): 2.4–3.0e40 erg/s expected, +1.7e40 erg/s measured against fwEmB2 (N III 4640
++2.3e40). He II 4686 and the 4660 blend grow with every iteration, away from SN 1998S, while the
+continuum turns too blue (4450/V 2.17–2.19 against 1.70).
 
 emB2 stays the analog, for three reasons. (1) It is closer to SN 1998S on every feature but
 4770/V and B/V. (2) No numerical spectrum of CMFGEN model A (Dessart et al. 2016) is at hand.
@@ -2790,9 +2799,10 @@ strong narrow Balmer and He I 5876/7065 lines and a weak or absent He II 4686/N 
 emD is further from it than emB2, though both overpredict 4686. (3) Dessart et al. deposit the
 shock power as heat in the shocked gas, not as a cooling-flow X-ray spectrum, so emB2's heat
 deposition is the closer treatment to the reference. The absorption of the cooling flow in one
-cell per side is limited by the grid: a resolved dense shell and ejecta edge would spread the
-reprocessing over a column of temperatures and ionization states, and the strength of He II 4686
-in emD is not a prediction. The prescribed-cell option stays in place as a tool. Until a resolved
+cell per side (τ₂₂₈ 3e4 in cell 43) is limited by the grid: a resolved dense shell and ejecta edge
+would spread the reprocessing over a column of temperatures and ionization states. The count of He II
+recombinations is set by the photons, not by the grid, so resolution should move the photoelectron
+heat and the line ratios more than He II 4686 itself. The prescribed-cell option stays in place as a tool. Until a resolved
 reverse shock exists, the analog's reverse-shock spectrum, and any quantity it dominates (the red
 part of the optical continuum, the EUV that ionizes the dense shell and the inner forward shock),
 carry this systematic.
