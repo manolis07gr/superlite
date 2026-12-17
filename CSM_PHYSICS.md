@@ -2942,7 +2942,8 @@ on from C, with the populations re-solved).
   - The Fe II troughs drop by 1–2 %, to 1.23–1.62 of CMFGEN in 40 Å bins.
   - The Mg II 2800 region rises by 4–9 % (2750–2900 Å).
   - Ionization: Fe II 0.712 → 0.707, Mg II 0.550 → 0.543, Ca II 0.037 → 0.020. Ca II 8500's EW
-    falls 27.9 → 17.6 Å, the only failing check.
+    falls 27.9 → 17.6 Å, the only failing check. Ca II is a trace ion in the shell (2–4 % of
+    Ca), so it reacts strongly to the 912–1500 Å J. It is the model's one fragile diagnostic.
   - Neither the Lyman-continuum population loop nor the Monte Carlo J at 912–1500 Å drives
     the Fe II excess.
 - **The formal integral's Sobolev transport is correct.**
