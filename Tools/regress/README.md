@@ -27,7 +27,7 @@ level, even though its bands relative to the data are stable to 0.07.
 |---|---|---|
 | icn_E06f, icn_D22U12S | `in_fi_only`, `in_nltex_esrates = t` with the state's `output.nltex_jef`, `in_fi_nes = 0`, no re-solve, 10 km/s, 1000-25000 A | the paired recipe (CSM_PHYSICS 4.10): FI/MC L 1.107 (E06f), 1.022 (D22U12S); line EWs inside or near the MC's own. Bands: the `_mc` records are primary |
 | icn_E06f_mc, icn_D22U12S_mc | Monte Carlo, `--mc --mcits 2` on the run directory | check a new MC chunk from the same state |
-| icn_E26 | as icn_D22U12S (state of `e26_u12s_b`) | the third Icn epoch (SN 2019hgp +26 d): FI/MC L 1.059, bands within 1 % of the MC; EW floors from MC its 4-5, 6-7 (`e26_u12s`) and 1-2, 3-4 (`e26_u12s_b`). Graded D (observations) and E (time evolution); there is no CMFGEN epoch for it |
+| icn_E26 | as icn_D22U12S (state of `e26_u12s_b`) | the third Icn epoch (SN 2019hgp +26 d): FI/MC L 1.059, bands within 1 % of the MC; EW floors from MC its 4-5, 6-7 (`e26_u12s`) and 1-2, 3-4 (`e26_u12s_b`). Graded D (observations) and E (time evolution); there is no CMFGEN epoch for it. Known colour limitation: 0.15-0.22 mag too blue in r - i against the photometry, shared with CMFGEN he12p0 (structural; `Runs/iin_day20/E26/README.md`). D22U12S stays the Icn analog |
 | icn_E26_mc | Monte Carlo, `--mc --mcits 2` on `e26_u12s_b` (iterations 10-11) | |
 | slsn_X30 | `in_fi_only`, `in_nltex_esrates = t` (state from 6 MC iterations with it), `in_fi_nes = 0` by design | FI/MC L 1.005, bands within 1.5 % of the MC. Earlier tkill hybrid: 12 passes put 3700-4500 A 0.11 low (L 1.072) |
 | slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | the first-iteration offset of X30 was a bug, fixed (below) |
