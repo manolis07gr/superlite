@@ -42,4 +42,27 @@ for a,(fn,z,e,lab) in zip(ax,objs):
     a.legend(fontsize=7,loc='upper right'); a.set_ylim(0,3)
     for w0 in [4650,5696,5801,6580,7234,7774,8500]: a.axvline(w0,color='0.85',lw=0.6,zorder=0)
 ax[0].set_xlim(3400,9500); ax[-1].set_xlabel('rest wavelength [A]  (grey: C III 4650, C III 5696, C IV 5801, C II 6580, C II 7234, O I 7774, Ca II 8500)')
+# Photometric colour criterion: synthetic SDSS g-r, r-i, r-z (AB, observed frame) of each model against
+# the LT griz of SN 2019hgp (Gal-Yam et al. 2022, Nature 601, 201, Supplementary Table 1; MW-corrected),
+# interpolated to +22 d (MJD 58664.41) and +26 d (58668.45), the Keck LRIS epochs. The photometry and the
+# SDSS filter curves (SVO) are kept locally and are not in the repository (observed data).
+PH='/home/user/obs/2019hgp_LT_griz.txt'; FD='/home/user/obs/filters/'
+if os.path.exists(PH) and all(os.path.exists(FD+'sdss_%s.dat'%b) for b in 'griz'):
+    lt=np.loadtxt(PH); FT={b:np.loadtxt(FD+'sdss_%s.dat'%b) for b in 'griz'}
+    def synth(lo,f):
+        m={}
+        for b,t in FT.items():
+            T=np.interp(lo,t[:,0],t[:,1],left=0,right=0)
+            cov=np.trapezoid(T/lo,lo)/np.trapezoid(t[:,1]/t[:,0],t[:,0])
+            m[b]=-2.5*np.log10(np.trapezoid(f*T*lo,lo)/np.trapezoid(T/lo,lo)) if cov>0.97 else np.nan
+        return np.array([m['g']-m['r'],m['r']-m['i'],m['r']-m['z']])
+    ep=[(58664.41,'+22 d'),(58668.45,'+26 d')]
+    ph={lab:np.array([np.interp(t,lt[:,0],lt[:,1])-np.interp(t,lt[:,0],lt[:,2]),np.interp(t,lt[:,0],lt[:,2])-np.interp(t,lt[:,0],lt[:,3]),
+                      np.interp(t,lt[:,0],lt[:,2])-np.interp(t,lt[:,0],lt[:,4])]) for t,lab in ep}
+    for nm,(ml,mf),col in mods:
+        c=synth(ml*1.0641,mf)
+        print('%-28s synthetic g-r r-i r-z %s;  LT - model: %s'%(nm,' '.join('%5.2f'%x for x in c),
+              '  '.join('%s %s'%(lab,' '.join('%+5.2f'%x for x in ph[lab]-c)) for _,lab in ep)))
+else:
+    print('photometric criterion skipped: %s or the SDSS filter curves in %s not found'%(PH,FD))
 fig.tight_layout(); fig.savefig(png,dpi=95)

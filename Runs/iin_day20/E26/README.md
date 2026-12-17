@@ -60,22 +60,30 @@ and 9–29 % in the data. Continuum against continuum, E26 is only slightly blue
 (6200–7000 / 5300–5900: 0.79 against 0.84). Most of its bluer band ratios come from the line flux in the
 normalisation band. `Tools/obs/icn_obs.py` prints these continuum-only ratios next to the bands.
 
-The spectra are not flux-calibrated to the photometry. Synthetic SDSS colours of the dereddened spectra,
-compared with the LT griz photometry of Gal-Yam et al. (2022, Supplementary Table 1), interpolated in time:
+The spectra are not flux-calibrated to the photometry. Reference: the LT griz photometry of Gal-Yam et
+al. (2022, Nature 601, 201, Supplementary Table 1), MJD 58663.90–58670.91, interpolated in time. It is
+not in the repository. `icn_obs.py` reads a local copy (`/home/user/obs/2019hgp_LT_griz.txt`) and SDSS
+filter curves, if present. Synthetic SDSS colours of the dereddened spectra differ from it as follows:
+the +22 d Keck and +23 d P200 spectra are 0.1–0.3 mag too red (r − z at +22 d, g − r at +23 d), and the
++26 d Keck spectrum agrees to within 0.1 mag. So the band table overstates the misfit at +22–23 d.
 
-| | g − r | r − i | r − z |
+Synthetic colours of the models (AB, observed frame, z = 0.0641):
+
+| model | g − r | r − i | r − z |
 |---|---|---|---|
-| +22 d Keck spectrum − LT | +0.13 | +0.11 | +0.26 |
-| +23 d P200 spectrum − LT | +0.34 | +0.08 | – |
-| +26 d Keck spectrum − LT | −0.09 | +0.07 | +0.02 |
 | E26 | 0.22 | −0.09 | 0.27 |
+| E26s | 0.30 | −0.09 | 0.29 |
 | D22U12S | 0.24 | −0.04 | 0.24 |
+| CMFGEN he12p0 (Dessart et al. 2022, Fig. 8) | 0.20 | −0.23 | 0.05 |
 
-So the +22 and +23 d spectra are 10–30 % too red, and the band table overstates the misfit at those
-epochs. Against the photometry, both models match g − r to ±0.1 mag but are 0.15–0.22 mag too blue in
+Against the photometry, the SuperLite models match g − r to ±0.1 mag but are 0.15–0.22 mag too blue in
 r − i at both epochs. In r − z they are 0.05–0.10 mag too blue at +22 d and 0.3 mag at +26 d. The
-photometry reddens from +22 to +26 d (g − r +0.17, r − z +0.27, r − i +0.02). The two Keck spectra
-alone do not show this, because the +22 d spectrum is itself too red.
+photometry reddens from +22 to +26 d in g − r (+0.17) and r − z (+0.27), and only weakly in r − i. The
+two Keck spectra alone do not show this, because the +22 d spectrum is itself too red.
+
+The red deficit is shared with CMFGEN. he12p0 is bluer still: r − i 0.19 mag bluer than D22U12S, and its
+continuum-only obs/model in the red bands at +22 d is 1.52–1.99, against 1.24–1.57 for E26. So the
+deficit is a limitation of the D22-type structure and setup, not a gap in SuperLite's physics.
 
 Host dust does not explain the r − i deficit. Gal-Yam et al. assume no host extinction and allow up to
 E(B − V) ≈ 0.15. With CCM89 and R_V = 3.1, E(B − V) = 0.1 reddens g − r by 0.12 mag and r − i by
