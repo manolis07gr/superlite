@@ -2945,9 +2945,14 @@ Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
       seen through the near-empty cavity, the trough moves by ≤ 0.01 of the 8250–8300 Å level, and
       the red sides of O I 7774 and C II 6580 change by ×0.6–1.05, against CMFGEN's ×1.75–3.
       CMFGEN's `HOLLOW` inner boundary diverges on this grid with every N_TYPE. So the inner
-      boundary is not confirmed, and the C II/O I attribution above stands. Open: the radiation
-      field of the two formal solutions in the shell. CMFGEN's continuum at 8820–9000 Å is 0.34 of
-      8250–8300 Å, SuperLite's 0.56.
+      boundary is not confirmed, and the C II/O I attribution above stands. The bins at 8820–9000 Å
+      are not continuum but the blueshifted absorption of Ca II 8914/8930 and C I 9061–9078. Both
+      codes give these lines the same depths, and CMFGEN absorbs more deeply. In line-free windows
+      over 7300–9700 Å, CMFGEN's flux is a flat 0.86–0.89 of SuperLite's. Also excluded: continuum
+      opacity (≥ 98 % electron scattering in both, bound-free ≤ 1.6 % of it, from the same data), the
+      line lists (identical once CMFGEN's own gf cut is applied), and the formal integral's
+      trapped-photon electron scattering (off, the troughs move by ≤ 0.007). Details are in
+      `Runs/iin_day20/D22U12S/README.md`. Open: the line formation in the formal solution itself.
   - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
     quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
     (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's

@@ -195,8 +195,38 @@ again, which was not done.
 
 So the inner boundary is not confirmed as the cause of CMFGEN's deeper red-side and Ca II
 absorption. The populations agree, and so do the spectra on CMFGEN's populations, which leaves the
-radiation field the two formal solutions use. CMFGEN's continuum also falls more steeply to 9000 Å
-(0.34 against 0.56 of 8250–8300 Å).
+radiation field the two formal solutions use.
+
+The 8820–8860 and 8950–9000 Å bins are not continuum. They hold the blueshifted absorption of Ca II
+8914.5/8929.8 (4d–4f; Sobolev τ_max 11.6/16.6 in CMFGEN, 8.3/12.4 in SuperLite) and of the C I
+9061–9078 multiplet (τ_max 478/373/277 in CMFGEN, up to 813 in SuperLite). Both codes have the
+same depths there, but CMFGEN absorbs more deeply, as in Ca II 8542. In line-free windows CMFGEN's
+flux is 0.86–0.89 of SuperLite's throughout 7300–9700 Å (7300–7500, 8000–8300, 9050–9300,
+9500–9700 Å), so the continuum slopes agree. CMFGEN's OBSFLUX matches its own comoving-frame
+16π²r²H at the outer depth to within 0–13 %.
+
+### Continuum opacity, line lists and trapped-photon scattering: more negative results
+
+- **Continuum opacity at 8000–9300 Å.** CMFGEN's level populations were combined with SuperLite's
+  photoionization tables, which the converter evaluates from the same CMFGEN data, including the
+  Opacity-Project resonances. Bound-free opacity is ≤ 1.6 % of electron scattering (O I, inner
+  shell) and smooth across the window, free-free ~5 × 10⁻⁴. The shell's τ_es is 1.63 in SuperLite
+  and 1.66 in CMFGEN, so the continuum is ≥ 98 % electron scattering in both. All of CMFGEN's
+  `DIE_XzV` flags are off in `cmf_u12s`.
+- **Line lists at 8000–9300 Å.** CMFGEN's shell has 847 lines with τ > 10⁻³. The largest
+  Σ(1 − e^(−τ)) at 1900 km/s come from Fe II (41), O I (12), Co II (8), Ca II (7), C I (6) and
+  Mg II (4). Every one of these lines is in SuperLite's atoms, with the same f, except 177 Fe II
+  lines with gf < 10⁻³ from levels above 9. CMFGEN's own `GF_CUT`/`GF_LEV_CUT` drops those as well.
+  The formal integral keeps every active line (τ > 10⁻⁴ somewhere) that is not negligible against
+  the continuum in both opacity and emission (`in_fi_lcut`).
+- **Trapped-photon electron scattering.** The formal integral adds the photons scattered out of thick
+  lines by thermal electrons, as CMFGEN's `cmf_flux` does; CMFGEN's main-program OBSFLUX, the
+  reference here, does not. In the record FI that term is 5.98e42 erg/s, summed over all
+  wavelengths. An FI-only run with it off (`in_thm_thermal = f`, `u12s_notrap`) keeps the same
+  line-cell pairs, Doppler widths and microturbulence. The trough bins change by ≤ 0.007 of the
+  8250–8300 Å level, and 9050–9300 Å drops from 1.034 to 0.978 of it (CMFGEN 1.008). The red sides
+  of O I 7774 and C II 6580 become shallower (×0.79 and ×0.86–0.91), away from CMFGEN. g − r,
+  r − i and r − z move by +0.02, +0.01 and −0.01 mag.
 
 ## Regression analog
 
