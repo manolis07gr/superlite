@@ -26,6 +26,7 @@ c$    use omp_lib
       use gridmod, only:grd_xarr,grd_vxarr
       use bbsobmod
       use rayleighmod, only:ray_groups
+      use sourcemod, only:src_tsh
       implicit none
       ! integer,intent(in) :: it
 ************************************************************************
@@ -768,8 +769,10 @@ c-- core shells
      &      o+nxa_ion(jion)%soff+nxa_ion(jion)%nsl,i))
           cap(i,:) = cap(i,:) + help*sinn(:,jion)
          enddo
-c-- (in_nltex_topcore: not those of the top states)
-         if(.not.in_nltex_topcore) then
+c-- (in_nltex_topcore: not those of the top states; in_shock_nocore:
+c-- not in the prescribed shock cells)
+         if(.not.in_nltex_topcore .and. .not.(in_shock_nocore .and.
+     &     src_tsh(gas_icell1+i-1)>0d0)) then
           help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
           cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
          endif

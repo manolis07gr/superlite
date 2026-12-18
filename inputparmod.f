@@ -452,6 +452,11 @@ c-- ion above the last model ion of each element) out of the opacity: they
 c-- enter as absorption only, so where the tops hold an element (hot,
 c-- dilute gas) they heat the thermal balance at every T (off: kept)
       logical :: in_nltex_topcore = .false.
+c-- the same, only in the prescribed shock cells (src_tsh > 0: the
+c-- detected shocks and in_shock_rs1..rs2), where the CIE cooling flow's
+c-- own < 100 A emission is otherwise absorbed by the top states' core
+c-- shells of the shock gas (CSM_PHYSICS 4.11); elsewhere kept (off: kept)
+      logical :: in_shock_nocore = .false.
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -624,7 +629,7 @@ c-- runtime parameter namelist
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
      & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
-     & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,
+     & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,in_shock_nocore,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
@@ -841,6 +846,7 @@ c
       call inserti(in_nltex_ng,in_i,ii)
       call inserti(in_nltex_maxit,in_i,ii)
       call insertl(in_nltex_topcore,in_l,il)
+      call insertl(in_shock_nocore,in_l,il)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)
