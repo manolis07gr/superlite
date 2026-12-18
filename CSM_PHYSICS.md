@@ -2887,8 +2887,10 @@ cell has τ(228 Å) ≤ 0.9. The inner face of the dense shell heats to 38–46 
 unresolved cell. The He III → He II edge of the CSM moves inward by only ≈ 2 old cells. The narrow
 share of He II rises from 0.151 to 0.162 and that of Hβ from 0.130 to 0.187 (SN 1998S +4.5 d: 0.082,
 0.133). EWs in Å (N III 4640 / He II 4686 / blend / Hβ), fwRzA against fwEmE4: 19.6 / 22.3 / 57.6 /
-12.8 against 17.6 / 24.6 / 57.2 / 17.7. Part of the Hβ change can come from the static Doppler
-profiles that apply in the thin sub-cells (Δv < 2 v_D). The face physics is not the lever.
+12.8 against 17.6 / 24.6 / 57.2 / 17.7. These changes in Hβ, He II, the narrow shares and Hα/Hβ are
+within the Monte Carlo scatter of the 2 d analog (below, **Noise**): a replica of emE_4 alone gives
+Hβ 10.8, Hα/Hβ 1.27 and a narrow Hβ share of 0.179. Only the redder 4450/V of rzA (+0.11) is
+significant. The face physics is not the lever.
 
 The two shocks are injected differently. The reverse-shock cells (`in_shock_rs1/rs2`) emit their
 power as CIE cooling-flow packets (§4.11). The forward shock receives the rise of the `lum` column
@@ -2921,7 +2923,8 @@ share, §4.12), never for EWs or ratios between lines.
 - Line fluxes: N III 4640 1.28 (1.44), He II 4686 1.84 (1.68), Hβ 1.70 (1.24), Hα 1.16 (1.12).
   The blue EWs, ≈ 2 × those of SN 1998S, are line excess, not a faint continuum. Hα's EW agrees
   only because its 16 % line excess sits on a ≈ 20 % brighter continuum.
-- Hα/Hβ flux: 0.95 (rzA 1.27), against 1.41 (x_2), 1.33 (LRIS_4), 1.38 (LRIS_6).
+- Hα/Hβ flux: 0.95 in fwEmE4, but 1.36 ± 0.58 over three consecutive states (**Noise**, below),
+  against 1.41 (x_2), 1.33 (LRIS_4), 1.38 (LRIS_6). The decrement does not differ significantly.
 These ratios scale with distance squared; at 17 Mpc the lines are ×0.78.
 
 **Reddening and distance** (the tools assume E(B−V) = 0.15 and CCM):
@@ -2985,8 +2988,22 @@ sub-thermal in 19–30 kK gas, so their ratio tends to that of B_ν Δν, ≈ 0.
 shell (cells 42–44) Hβ is more suppressed (S/B 0.12–0.38 against 0.17–0.59), and the local
 decrement is 3.0. The net escaping emission Σ n_u A β hν V fcl (1 − J/S) gives Hα/Hβ 0.48 from the
 ejecta and 3.0 from the dense shell, 0.63 in all (formal integral 0.95). In the ejecta J ≈ S, so
-these per-cell nets are limited by Monte Carlo noise. The model's flat decrement means its ejecta
-make too much Hβ relative to its dense shell; Hα is not saturated.
+these per-cell nets are limited by Monte Carlo noise. This describes the single state emE_4. Over
+three consecutive states the emergent Hα/Hβ is 1.36 ± 0.58, so the decrement is not measurably flatter
+than SN 1998S's; the robust blue excesses are He II 4686 and N III 4640 (**Noise**).
+
+**Noise.** The random streams depend only on the rank index (`rnd_init(in_nomp, impi)`, no seed
+input), so a run with the same rank count and starting state repeats bit for bit. A replica with
+`in_nomp = 2` was bit-identical: the build has no OpenMP and resets it to 1. The scatter therefore
+comes from formal integrals on the states of consecutive iterations (fwEmE on emE_2, fwTsE on tsE,
+fwEmE4 on emE_4: noise plus drift), mean ± σ in Å (emission +):
+N III 4640 17.2 ± 0.7, He II 4686 24.1 ± 0.4, blend 55.6 ± 1.4, Hβ 14.2 ± 3.9, C III 5696 0.5 ± 1.2,
+He I 5876 1.9 ± 4.3, Hα 36.0 ± 5.0, 4450/V 2.02 ± 0.05, Hα/Hβ (flux) 1.36 ± 0.58. A replica on two
+ranks (`SL_NP=2`, which shares two of the three random streams with emE_4) adds a fourth sample and
+gives similar σ. Against SN 1998S at +5 d (x_2: 13.9 / 13.1 / 34.8 / 8.8 / 0.7 / −1.0 / 33.9, 4450/V 1.70)
+the excesses in He II, N III, the blend and 4450/V are significant; Hβ, Hα and He I are within
+≈ 1.5σ. Hβ, Hα and the narrow Hβ share change by up to 40 % between random streams. A seed input
+(a Fortran change) would give true replicas.
 
 **The analog's L_bol.** The analog takes L_bol = 5e43 from Fassia et al. 2000 (above). That paper's
 Table 4 gives the blackbody luminosity, fitted to the dereddened UBVRIJHK and integrated, "a large
@@ -2995,6 +3012,14 @@ at days 13.8–14.8 (15.5–15.7 kK) and 2.65e43 at day 23.4, at 17 Mpc. Their o
 luminosity (3500–25000 Å) is ≈ 2.2e43 at days 11–15. Nothing earlier is tabulated. So 5e43 is a
 day-14 value at 17 Mpc, applied here at +5 d: a definition issue of the analog, not a physics bug.
 A lower L would make the model fainter, not bluer.
+
+**Line-list lines in the far UV.** The LTE line-list lines (the `bbext` lines of the NLTE ions above
+their model atoms) scatter coherently unless they thermalise with ε = X/(X + β) (van Regemorter):
+they cannot pass FUV energy redward through other lines. On the 20 d state jt6 they carry ≈ 19 % of
+the J-weighted line interactions at 1150–2000 Å (Σ(1 − e^(−τ)), Sobolev), with ⟨ε⟩ ≈ 9e-4; the
+model-atom lines, which do fluoresce, carry ≈ 81 %. A known, second-order gap. (That count read
+column 9 of the 20-column `input.str` of D16A20H, the H mass fraction 0.626, as fcl; it scales the
+optical depths of both kinds by 1.6 alike, so the split is unaffected.)
 
 **Open: the shared-physics benchmark.** No CMFGEN spectrum of model A at 2 d is on disk, only the
 Hα region of Dessart et al. 2016's Fig. 6 and the structure of Figs 3–4. Whether CMFGEN gives the
