@@ -2869,8 +2869,26 @@ falls to 5.3e12 at cell 46. Its luminosity across cell 46 (≈ π r² 4πJ ≈ 1
 than the forward shock's whole injection. So ≥ 85–90 % of it comes from the dense shell and the
 photosphere, at most ≈ 12 % from the forward-shock cells. In the inner CSM, photoionization heating
 (4.6e-3 erg/s/cm³ in cell 46) balances recombination (3.2e-3), collisional (0.6e-3) and LTE-opacity
-(0.7e-3) cooling. H and He account for ≈ 9 % of that heating (He II n = 2 ≈ 3 %), so there is no
-thermal loop through n = 2. The rest, presumably the EUV edges of the metal ions, needs a rate dump.
+(0.7e-3) cooling. An estimate from the H and He ground and n = 2 rates gave ≈ 9 % of that heating
+(He II n = 2 ≈ 3 %), so there is no thermal loop through n = 2. The rate dump (rdE: 2 iterations warm
+from emE_4, `SL_RATEDUMP=46,50,56`) rules out the metals as the rest. Of the photoionizations per
+volume in cells 46, 50 and 56, H makes 0.56, He II 0.42–0.43 and all metals 0.015 (O III 0.008). By
+band, < 504 Å makes 0.14–0.15, 504–912 Å 0.40–0.41, 912–1600 Å 0.025 and > 1600 Å 0.41–0.43. Half
+of the H I photoionizations come from its excited states; for He II, 0.30 come from the ground state,
+0.30 from n = 2 and 0.34–0.36 from n ≥ 3. So the missing heating is most likely these excited-state
+photoionizations of H and He II, which the first estimate left out. With a mean excess energy of
+≈ 2 eV they give the right order (5e-3 against 4.6e-3 erg/s/cm³), but that energy is assumed, so
+the budget is not closed exactly. He II electron-impact ionization (0.123 /s) balances three-body
+recombination; the net ionization is photoionization against radiative recombination (0.094 /s).
+
+Resolving the faces does not help (rzA: the 140-cell grid of §4.11, with old cell 30 nested ×4 to
+its outer face and old cell 43 ×4 to its inner face, warm from emE_4, 2 + 2 iterations). Every face
+cell has τ(228 Å) ≤ 0.9. The inner face of the dense shell heats to 38–46 kK, against 22 kK in the
+unresolved cell. The He III → He II edge of the CSM moves inward by only ≈ 2 old cells. The narrow
+share of He II rises from 0.151 to 0.162 and that of Hβ from 0.130 to 0.187 (SN 1998S +4.5 d: 0.082,
+0.133). EWs in Å (N III 4640 / He II 4686 / blend / Hβ), fwRzA against fwEmE4: 19.6 / 22.3 / 57.6 /
+12.8 against 17.6 / 24.6 / 57.2 / 17.7. Part of the Hβ change can come from the static Doppler
+profiles that apply in the thin sub-cells (Δv < 2 v_D). The face physics is not the lever.
 
 The two shocks are injected differently. The reverse-shock cells (`in_shock_rs1/rs2`) emit their
 power as CIE cooling-flow packets (§4.11). The forward shock receives the rise of the `lum` column
@@ -2886,6 +2904,101 @@ The mismatch is the analog's own, not one introduced by the reverse-shock tests:
 fully He III because the 504–912 Å UV of the photosphere and the dense shell re-ionizes He II from
 n = 2 faster than it recombines. The 0.08 narrow share of SN 1998S implies partly He II gas. The
 levers are that UV field and the CSM's density and velocity, not the shock X-rays.
+
+### 4.13 IIn twin D16A02D: continuum colour and Balmer decrement against SN 1998S
+
+**Which spectrum is "+5 d".** `iin_lines.sn98s('50877.0')` takes the file covering most of
+3800–7000 Å. That is `SN1998S_50877.0_x_2`, from Fassia et al. 2001 (MNRAS 325, 907), 3850–11129 Å,
+in erg/s/cm²/Å; it is not LRIS. The LRIS spectrum of that night (`LRIS_3`) starts at 5164 Å. The
+nearest LRIS spectrum with a blue side is `50878.0_LRIS_4` (+6 d, relative units). The HIRES
+echelle spectrum at +4.5 d is not calibrated across orders. Its Hα/Hβ flux ratio, 0.95, differs
+from 1.33–1.41 in x_2 and LRIS_4/6, so it is used only for ratios inside one window (the narrow
+share, §4.12), never for EWs or ratios between lines.
+
+**Lines against continuum.** Against x_2 at 15 Mpc, model/observed L of fwEmE4 (fwRzA):
+- Continuum: 4050 Å 0.73 (0.70), 4200 0.83 (0.78), 4515 1.08, 5200 0.93 (0.90), 6100 1.12,
+  6850 1.20 (1.27), 8000 1.19. The continuum level at V matches; the optical SED is too red.
+- Line fluxes: N III 4640 1.28 (1.44), He II 4686 1.84 (1.68), Hβ 1.70 (1.24), Hα 1.16 (1.12).
+  The blue EWs, ≈ 2 × those of SN 1998S, are line excess, not a faint continuum. Hα's EW agrees
+  only because its 16 % line excess sits on a ≈ 20 % brighter continuum.
+- Hα/Hβ flux: 0.95 (rzA 1.27), against 1.41 (x_2), 1.33 (LRIS_4), 1.38 (LRIS_6).
+These ratios scale with distance squared; at 17 Mpc the lines are ×0.78.
+
+**Reddening and distance** (the tools assume E(B−V) = 0.15 and CCM):
+- Fassia et al. 2000 (MNRAS 318, 1093), from Na I D (W(D1+D2) = 828 ± 45 mÅ): host 0.20
+  (+0.11/−0.08), total 0.22 (+0.11/−0.08), A_V 0.68, at d = 17.0 ± 1.2 Mpc (Tully 1988).
+- Lentz et al. 2001: E(B−V) 0.15 (from Garnavich et al. 2000), d = 15.5 Mpc. Chugai et al. 2008:
+  0.26. Milky Way alone (catalog): 0.020.
+So the published total is 0.15–0.26.
+
+**Colours.** Synthetic Bessell colours on the common range 3950–8900 Å (B−V / V−R / V−I, AB
+offsets; only differences between rows mean anything):
+
+| spectrum | B−V | V−R | V−I |
+|---|---|---|---|
+| fwEmE4 | −0.21 | −0.04 | −0.27 |
+| x_2, E(B−V) 0.02 / 0.15 / 0.22 / 0.26 | −0.16 / −0.28 / −0.35 / −0.38 | −0.13 / −0.21 / −0.24 / −0.27 | −0.32 / −0.49 / −0.58 / −0.63 |
+| LRIS_4, same | −0.20 / −0.33 / −0.40 / −0.43 | −0.16 / −0.23 / −0.27 / −0.29 | −0.43 / −0.60 / −0.69 / −0.74 |
+| blackbody 10 / 12 / 15 / 20 / 30 kK | +0.13 / +0.03 / −0.06 / −0.15 / −0.23 | −0.07 / −0.13 / −0.18 / −0.24 / −0.28 | −0.24 / −0.36 / −0.47 / −0.58 / −0.68 |
+
+The model's V−R and V−I are those of a ≈ 10 kK body. Its B−V is bluer, because the flash lines
+fill the B band. At E(B−V) 0.22 the model is redder by 0.20–0.23 in V−R and 0.31–0.42 in V−I; with
+the Milky Way's reddening only, still by 0.09–0.12 in V−R. A blackbody fit to line-free windows
+gives 12.2 kK (fwEmE4), against 14.5–16 kK (E(B−V) 0.02) to 22–28 kK (0.15) for SN 1998S at
++5 to +7 d. In the optical, which is near Rayleigh–Jeans, that fit depends strongly on E(B−V).
+
+**Where the light goes.** In the Monte Carlo spectrum of emE_4 (4.8e43 erg/s), 0.17 of L is below
+912 Å, 0.52 at 912–2000 Å, 0.16 at 2000–3500 Å and only 0.15 longward of 3500 Å. The formal
+integral fjE (1000–9000 Å) agrees. With this UV-peaked SED, the red optical colours are consistent
+with L = 5e43 and a matching V: unreddened V at 15.5 Mpc is 12.50, against 12.83 observed in x_2.
+
+**Transport.** The same state gives the same UV field in the formal integral and the Monte Carlo
+(fjE: one pass, `SL_FIJCELL`, 1000–9000 Å, against the MC J of that state):
+- FI/MC of 4π∫J dν per band is 0.98–1.00 in the ejecta (cells 25–38) at all bands, 0.95–0.98 in
+  cell 42, and 1.00 ± 0.02 longward of 2000 Å everywhere.
+- The excess at 1300–1600 Å from the dense shell outward (1.07–1.53) sits in the cores of
+  C IV 1548/1551, O V 1371 and Si IV 1400. There the FI's J includes the photons trapped in the
+  line, which the MC group J leaves to the escape probability.
+- Optically thick UV lines (Sobolev, model atoms only) number ≤ 0.08 per Doppler width in
+  1000–2920 Å (≤ 0.007 in the ejecta).
+So the UV down-conversion bias found in line-dense Icn shells does not act here.
+
+**Where the optical continuum forms.** The thermalisation depth τ_eff = ∫√(κ_a(κ_a + κ_es)) dr = 1
+uses H bound-free (all 30 levels), free-free and optionally He II bound-free, with clump densities
+× fcl. It lies in the ejecta: cell 18 at 5500 Å, cell 19 at 7000 Å (≈ 6000 km/s, T_e 18.5–20.5 kK).
+Above it lie τ_es ≈ 13–15, and ε = κ_a/(κ_a + κ_es) is 1.1e-2 at 5500 Å and 1.4e-2 at 7000 Å. The
+emission-weighted T_e of the optical continuum (a crude κ_a B e^(−τ_eff) weight) is ≈ 22 kK.
+
+A two-stream (Eddington) solution along the radius uses the model's own ε_ν(τ) and T_e(τ),
+(1/3) J'' = ε (J − B), with J = B at the inner edge and H = J/√3 at the surface. Its flux ratios
+5500/7000 and 8000/7000 are 1.69 / 0.73 without He II bound-free and 1.80 / 0.73 with it, against
+1.59 / 0.67 in the formal integral and 1.93 / 0.67 for a 12 kK blackbody. J/B at 7000 Å is 0.25 at
+τ = 1 and 0.73 at τ = 10. The plane-parallel solution agrees with the formal integral within 6–12 %.
+So the red optical tail comes from this structure: a dilute electron-scattering photosphere whose
+thermalisation lies at ≈ 20 kK under τ_es ≈ 13–15, with ε rising to the red. It is not a transport
+or opacity error, and the lever is the input structure (T_e and ρ at τ_es ≈ 10–15).
+
+**Balmer decrement.** In the outer ejecta (cells 22–31, where the Balmer emission forms), b2 is
+1.1–2.3, b3 0.92–1.23 and b4 0.85–1.08. τ(Hα) falls from 26 to 0.6 and τ(Hβ) from 3.9 to 0.09. S/B
+is about the same for both lines: Hα 0.37–0.72, Hβ 0.35–0.71. Both lines are thick and equally
+sub-thermal in 19–30 kK gas, so their ratio tends to that of B_ν Δν, ≈ 0.5 at 20 kK. In the dense
+shell (cells 42–44) Hβ is more suppressed (S/B 0.12–0.38 against 0.17–0.59), and the local
+decrement is 3.0. The net escaping emission Σ n_u A β hν V fcl (1 − J/S) gives Hα/Hβ 0.48 from the
+ejecta and 3.0 from the dense shell, 0.63 in all (formal integral 0.95). In the ejecta J ≈ S, so
+these per-cell nets are limited by Monte Carlo noise. The model's flat decrement means its ejecta
+make too much Hβ relative to its dense shell; Hα is not saturated.
+
+**The analog's L_bol.** The analog takes L_bol = 5e43 from Fassia et al. 2000 (above). That paper's
+Table 4 gives the blackbody luminosity, fitted to the dereddened UBVRIJHK and integrated, "a large
+extrapolation into the UV". It is 6.80e43 at day 11.3 after discovery (T_BB 18000 K), 5.30–5.35e43
+at days 13.8–14.8 (15.5–15.7 kK) and 2.65e43 at day 23.4, at 17 Mpc. Their optical-only
+luminosity (3500–25000 Å) is ≈ 2.2e43 at days 11–15. Nothing earlier is tabulated. So 5e43 is a
+day-14 value at 17 Mpc, applied here at +5 d: a definition issue of the analog, not a physics bug.
+A lower L would make the model fainter, not bluer.
+
+**Open: the shared-physics benchmark.** No CMFGEN spectrum of model A at 2 d is on disk, only the
+Hα region of Dessart et al. 2016's Fig. 6 and the structure of Figs 3–4. Whether CMFGEN gives the
+same red tail on this structure needs our own CMFGEN run of it (§9g).
 
 ## 5. Running
 
