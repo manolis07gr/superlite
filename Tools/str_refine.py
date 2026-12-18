@@ -94,8 +94,8 @@ def main():
         f.write('# %8d %10s %s %s %s\n' % (out.shape[0], hd[2], hd[3], hd[4], hd[5]))
         f.write(head[2] + '\n')
         for r in out:
-            # mass with 16 digits, so the sub-cells sum to the parent as written
-            f.write(' '.join(('%.15e' if k == 4 else '%.6e') % y for k, y in enumerate(r)) + '\n')
+            # edges, velocities and mass with 16 digits: nested splits stay resolved and the sub-cells sum to the parent as written
+            f.write(' '.join(('%.15e' if k <= 4 else '%.6e') % y for k, y in enumerate(r)) + '\n')
     chk = np.array([[float(x) for x in l.split()] for l in open(fout).read().split('\n')[3:] if l.strip()])
     for i in range(c1 - 1, c2):
         j = c1 - 1 + (i - c1 + 1) * n
