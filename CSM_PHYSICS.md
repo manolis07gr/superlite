@@ -2807,6 +2807,86 @@ reverse shock exists, the analog's reverse-shock spectrum, and any quantity it d
 part of the optical continuum, the EUV that ionizes the dense shell and the inner forward shock),
 carry this systematic.
 
+### 4.12 IIn twin D16A02D: the narrow He II 4686 is too strong in the analog itself
+
+The narrow component's share of a line is measured from the profile. The broad profile is a
+quadratic in velocity fitted to v_c < |v| < v_b and interpolated under the core; the narrow flux is
+∫(f − broad) over |v| < v_c; the total is the `Tools/obs/iin_lm.py` line flux. At v_c = 150 km/s
+(v_b = 800):
+
+| spectrum | Hβ narrow share | He II 4686 narrow share | He II narrow EW [Å] |
+| --- | --- | --- | --- |
+| fwEmB2 (analog) | — | 0.235 | 5.2 |
+| fwEmD4 | — | 0.160 | 5.1 |
+| fwEmE4 | 0.130 | 0.151 | 3.7 |
+| fwEmF | 0.223 | 0.148 | 3.5 |
+| SN 1998S +4.5 d (HIRES) | 0.133 | 0.082 | 0.76 |
+
+The +4.5 d spectrum is the only one that resolves the core: at +5 d (LRIS, ~100 km/s pixels) the
+instrumental profile spreads the narrow flux into the broad fit. The HIRES spectrum is not flux
+calibrated, which moves a ratio within a 65 Å window little. The method returns the line-mask
+share on the model: removing the NLTE lines at 4855–4868 Å (`in_fi_mask`) from cells 56–106
+lowers the Hβ EW by 13 %, the same as its profile share. The narrow Hβ share agrees with SN 1998S.
+The narrow He II is 4–7 × too strong in every run, the analog included.
+
+The mask does not split the rest of each line. `in_fi_mask` removes the line-table opacity and
+source, but not the formal integral's emissivity of trapped line photons scattered by electrons
+(`trapped_es`, computed from the NLTE rates; 2.8e44 erg/s over all lines in fwEmE4). Masking
+cells 56–106 or cells 1–55 removes 0.6 % and 0.1 % of N III 4640, 13 % and 0.5 % of Hβ, 14 % and
+1.3 % of He II 4686. The rest, the electron-scattering wings that are characteristic of early SN
+1998S, is that trapped emission. Masking cells 56–106 also leaves out the forward-shock cells
+45–55, whose 120–127 km/s gas lands in the narrow core. That makes the 14 % a lower limit on the
+narrow He II.
+
+The narrow He II comes from the dense gas just outside the dense shell. Weighting cells by
+n_e n(He III) V T^−0.9 gives 0.22 from cells 45–55, 0.47 from 56–59, 0.31 from 60–70, and nothing
+farther out. Cells 46–56 are fully He III in emB2, emD_4, emE_4 and emF_2 (x = 0.999–1.000, T_e
+22.4–23.8 kK, n_e 5.6–6.4e10 cm⁻³). The runs differ only from cell 60 outward, where little of
+the line forms. The narrow EW does not follow the dense shell's temperature: cell 42 runs at 26,
+32, 40, 34 kK and the narrow EW is 5.2, 5.1, 3.7, 3.5 Å.
+
+He stays ionized there by photoionization out of He II n = 2. In cell 56 of emE_4 (hydrogenic
+cross-sections, Monte Carlo J, saved populations):
+- Ionizations: 2.2e-2 /s per He from the ground state, 4.1e-2 /s from n = 2.
+- Recombinations: x(He III) n_e α_A = 7.3e-2 /s.
+- Ground-state recombinations (α_1 ≈ 0.4 α_A) alone give ≈ 2.9e-2 /s, so the ground-state channel
+  mostly recaptures the zone's own recombination photons. The net source is n = 2.
+- Collisional ionization is ≤ 1e-6 of the total; T_e is not raised.
+- He II n = 2 is depopulated mostly by photoionization (Γ₂ ≈ 4.4e5 /s, against β_Sob A ≈ 4e3 /s for
+  304 Å and the 2s two-photon decay at 131 /s). So n₂/n₁ (1–3e-4) depends little on the 304 Å
+  escape. He that recombines is re-ionized from n = 2 before it reaches the ground state.
+
+The rates of the slow cells are consistent. Their lines have static Doppler profiles in the
+transport (`in_nltex_dopz = 1`) and the Sobolev escape in the rates. The J_b of a static line is
+the incident intensity outside the profile (`nxt_static_tally`, unit-tested). The Sobolev depth is
+set by the lateral term v/r (1.1e-8 /s in cell 56), not by the small radial gradient
+(qb/qv = −0.77, ⟨|Q|⟩ = 0.59 v/r): τ_Sob(304 Å) = 1.4e6, β = 4.3e-7. A static slab of the layer's
+depth would escape about 5 × less.
+
+The n = 2 ionization is driven by the 504–912 Å field. In cells 46–60 its J is 0.8–1.2 × B(T_e).
+Scaled by r², 4πJ in that band is flat from the ejecta (cell 38, 7.3e12 erg/s/cm²) to cell 44 and
+falls to 5.3e12 at cell 46. Its luminosity across cell 46 (≈ π r² 4πJ ≈ 1.9e43 erg/s) is larger
+than the forward shock's whole injection. So ≥ 85–90 % of it comes from the dense shell and the
+photosphere, at most ≈ 12 % from the forward-shock cells. In the inner CSM, photoionization heating
+(4.6e-3 erg/s/cm³ in cell 46) balances recombination (3.2e-3), collisional (0.6e-3) and LTE-opacity
+(0.7e-3) cooling. H and He account for ≈ 9 % of that heating (He II n = 2 ≈ 3 %), so there is no
+thermal loop through n = 2. The rest, presumably the EUV edges of the metal ions, needs a rate dump.
+
+The two shocks are injected differently. The reverse-shock cells (`in_shock_rs1/rs2`) emit their
+power as CIE cooling-flow packets (§4.11). The forward shock receives the rise of the `lum` column
+at cells 44–45 (1.47e43 + 2.7e42 erg/s) as heat (`ext_heat`), which holds them at 48 and 67 kK by
+collisional line cooling. That is why their T_e is identical in all four runs.
+
+The model's narrow gas also moves faster than SN 1998S's. Cells 45–80 of the Dessart input
+structure move at 110–127 km/s; the narrow lines of SN 1998S come from ≈ 40 km/s gas. A v_c of
+150 km/s therefore takes the forward shock and the CSM together in the model, but only the CSM in
+SN 1998S.
+
+The mismatch is the analog's own, not one introduced by the reverse-shock tests: the inner CSM is
+fully He III because the 504–912 Å UV of the photosphere and the dense shell re-ionizes He II from
+n = 2 faster than it recombines. The 0.08 narrow share of SN 1998S implies partly He II gas. The
+levers are that UV field and the CSM's density and velocity, not the shock X-rays.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
