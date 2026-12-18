@@ -2750,6 +2750,60 @@ paragraphs above are superseded as follows.
     So CMFGEN sides with the formal solution: the Monte Carlo group J of the shell is low by
     13–35 % at 1000–2920 Å on D22U12S, and the bound-free rates of levels with edges there use the
     low J (`in_nltex_fij2` is off). The FI excess on E06f (×1.5–1.8) has no CMFGEN model to check it.
+  - Energy check of the formal solution (E06f record state `re2_e06f_c`, FI-only, esrates = t;
+    D22U12S `re2_u12s_b`; FI/MC of the escaping L over 1000–25000 Å; scratch builds only). The
+    record FIs (`in_fi_nes = 0`) carry this systematic until it is found and fixed:
+
+| E06f | nes 0 | nes 1 | nes 3 | nes 0, trapped e.s. × 0.5 | nes 0, trapped e.s. off |
+|---|---|---|---|---|---|
+| 1000–25000 Å | 1.123 | 1.071 | 1.205 | 1.097 | 1.071 |
+| 1000–4000 Å | 1.164 | 1.092 | 1.234 | | 1.093 |
+| 4000–25000 Å | 1.086 | 1.052 | 1.180 | | 1.053 |
+
+    D22U12S: nes 0 1.029, trapped e.s. off 1.004, so it conserves energy without that term. The
+    Monte Carlo emits 9.39e42 erg/s in the range on E06f (9.70e42 in all; L_bol 1.010e43).
+    - Gross FI emission, 4πV∫ dν summed over the cells (E06f): continuum 2.02e45, e.s. of J_MC
+      1.68e45 (= σJ_MC to 1.0000), trapped e.s. 1.80e45 (0.94 of n_u A bes hν V, the
+      e.s.-assisted escape bes of `nx_bes`; D22U12S 1.000), lines n_u A β hν V 1.76e45. The E06f excess has two parts:
+      the trapped e.s. term, +5 % of L (1.071 → 1.123), and +7 % that remains without it.
+    - The growth over the passes amplifies that remainder; it is not a separate defect. Pass 1
+      scatters J_MC and emits the same L as nes 0 without the trapped term (1.0055e43 erg/s); each
+      later pass scatters the FI's own J (cell 34: J/J_MC 1.000, 1.456, 1.575; e.s. emissivity
+      over σJ_MC summed 0.950, 1.325, 1.425; L 1.0055, 1.0771, 1.1317e43), as δ/(1 − ω) for a
+      source excess δ where scattering dominates.
+    - Not the shell's temperature (negative). At the stored T_e of cells 22–43 heating exceeded
+      cooling by a median 3.8 % (max 8.3 %; T_root − T_e ≤ 0.37 %, from `in_te_damp` 0.5), so the FI's
+      κB(T_e) was a candidate. Six further Monte Carlo iterations without damping
+      (`in_te_damp = 1`, `in_nltex_tol = 0`, three restarts of 2):
+
+| stage | (heat − cool)/heat, median (max) | \|ΔT\|/T per iteration, median (max) |
+|---|---|---|
+| record | −3.8 % (8.3 %) | — |
+| +2 | 0.0 % (0.2 %) | 5.1e-3 (7.0e-3) |
+| +4 | 0.0 % (0.2 %) | 2.3e-3 (5.7e-3) |
+| +6 | 0.0 % (0.3 %) | 1.0e-3 (6.2e-3) |
+
+      The 1e-4 target is below the Monte Carlo's iteration noise; T moved ~0.5 %. Monte Carlo L
+      9.704e42 (9.703e42 before), no errors. On the balanced state the FI's continuum emission
+      falls by 2.5 %, and the escaping L does not move: FI/MC 1.073 (trapped e.s. off; 1.071
+      before), 1.124 (nes 0; 1.123), 1.207 (nes 3; 1.206), per band within 0.006 of the table
+      above, with the same growth over the passes (cell 34 1.000, 1.452, 1.569).
+    - Where the field excess sits: the FI's J from the pass-1 sources is 1.03–1.06 J_MC in the
+      thin cells (1–21, 49–80) and 1.32–1.47 in the dense shell (c29–37, ρ ~1e-12 g cm⁻³), where
+      the e.s.-assisted escape bes of the lines is 0.9–1.6 times β (bes/β; < 0.02 outside c22–45). The macro-atom
+      line emission of the Monte Carlo over n_u A β hν V of the saved populations (scratch per-line
+      tally, all model-atom lines) is 0.94, 2.2 and 1.00 in cells 10, 34 and 40 (bes/β 0, 1.6,
+      0.36) on E06f, and 1.00, 1.04, 1.17, 1.14 in cells 21, 29, 33, 37 (bes/β 0.002–0.26) on
+      D22U12S. So the Monte Carlo emits part of the bes route as line photons, which the FI carries
+      as trapped e.s. instead; this bears on the 5 % term, but the remaining 7 % is without that term
+      and is not localized by this comparison, because the cells with bes ≈ β are also the densest
+      and carry 80 % of the line emission. Open.
+    - `in_nltex_fij2` at 1000–4000 Å (the FI J in the rates) is not adopted for E06f: it feeds the
+      excess back (FI L 1.27 L_bol with the line J too) and fails `regress_analogs.py check`
+      (3700–4500 Å +42 %, C III 4650 EW changes sign, Monte Carlo L −10 %).
+    - Other classes: IIn `fwEmE4` (esrates = t, nes 0, trapped e.s. 5.7 L_bol) 1.019; Ibn H6
+      (esrates = f, nes 12) 1.100, pass 1 1.060. Untested for IIn: the microclumping (fcl 0.1 in
+      the CSM) and `in_fi_hotscale` there.
   - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
     is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
     (2019hgp: 2.02).
