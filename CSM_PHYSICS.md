@@ -3086,8 +3086,14 @@ x(H I) ≈ 8e-8.
 - Scaled on c57's Fe IV/III, Fe IV/III ∝ J/(α n_e) gives ≈ 4e3 at c63. Fe III needs J(228–404)
   cut by ~4e3, τ ≈ 8.
 - Photons vs the CSM's recombinations (c63–120), per second:
-  - He-ionizing (228–504 Å): ≈ 9e51 against 1.6e51 He⁺ → He⁰ recombinations.
-  - H-ionizing: 1.7e54 against 1.1e52 H⁺ → H⁰ recombinations.
+  - He-ionizing (228–504 Å): ≈ 9e51 (upper bound) against 1.6e52 He⁺ → He⁰ recombinations
+    (case B, clump n_e). He stays He II anyway, so He I is kept ionized by more than this
+    ground-state budget (not traced).
+  - H-ionizing: 1.2–1.7e54 at c62 (upper bound) against 1.1e53 H⁺ → H⁰ recombinations. The net
+    Lyman continuum escaping to infinity in the Monte Carlo is 1.1e53 s⁻¹, so the CSM's capacity
+    is of the order of what escapes. τ(912 Å) from outside is 0.22 at c60.
+  - (The first version of these numbers took the volume-mean n_e of `output.profile` as the clump
+    n_e and was 10× low in the fcl 0.1 cells.)
 - In ionization equilibrium the neutral absorbing column scales with the emission measure. The
   ×0.3 / fcl 0.1 CSM keeps 0.9 of the unscaled emission measure (8.2e65 against 9.2e65 cm⁻³;
   N_H 8.2e23 against 2.75e24 cm⁻²; τ_es 0.71 against 2.35). The unscaled CSM would therefore
