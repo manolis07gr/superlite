@@ -3026,6 +3026,74 @@ optical depths of both kinds by 1.6 alike, so the split is unaffected.)
 Hα region of Dessart et al. 2016's Fig. 6 and the structure of Figs 3–4. Whether CMFGEN gives the
 same red tail on this structure needs our own CMFGEN run of it (§9g).
 
+### 4.14 IIn twin D16A02D: no top cores in the prescribed shock cells (`in_shock_nocore`, negative)
+
+`in_shock_nocore = t` drops the truncated-top core opacity only in the prescribed shock cells
+(src_tsh > 0), where the earlier diagnosis (4.11) put the reverse shock's self-absorption. On the
+2 d working state emE_4 (CSM ×0.3, fcl 0.1), one Monte Carlo chunk (emN_1) has these effects.
+- The reverse-shock cells cool: c34 102 → 68 kK, c38 144 → 96 kK, c41 117 → 78 kK.
+- Their neighbours heat: c33 41.7 → 62.6 kK, c42 39.8 → 59.7 kK. T_e over emB2's is 2.34 and
+  2.27 there, so the run stopped on the T_e gate.
+
+The formal integral on that state (fwEmN) is compared with the three-state σ table of emE_4.
+
+| | emE_4 | fwEmN | SN 1998S direction |
+|---|---|---|---|
+| N III 4640 (Å) | 17.2 ± 0.7 | 20.3 | away |
+| He II 4686 (Å) | 24.1 ± 0.4 | 21.8 | toward, but the narrow-line flux is unchanged |
+| blend 4660 (Å) | 55.6 ± 1.4 | 55.0 | no change |
+| Hβ (Å) | 14.2 ± 3.9 | 14.2 | no change |
+| Hα (Å) | 36.0 ± 5.0 | 37.6 | no change |
+| 4450/V | 2.02 ± 0.05 | 2.21 | away (emB2 1.74) |
+
+FI/MC at 3500–10000 Å is 1.029, so the energy is consistent. The narrow 4686 flux is 1.538e40
+against 1.531e40 erg/s, so the lower He II EW is a brighter continuum, not a weaker line. The
+narrow He II excess does not come from the shock cells' top cores. The flag stays in the code,
+default off; it is not used for the analog.
+
+### 4.15 IIn 20 d analog (D16A20H): the far-UV excess is EUV leaking through the CDS (open)
+
+The 20 d analog applies the 2 d recipe (emE_4 input.par) to D16A20H with an fcl column.
+- Unshocked CSM c63–120: ×0.3 in mass, fcl 0.1. It was carried over from the 2 d analog for
+  consistency, not tuned at 20 d.
+- L_bol 2.377e43, the structure's own.
+- The shock luminosity is injected as prescribed CIE cells (T uniform in [T_e, 5e7 K]).
+- It is judged against SN 1998S at +24 to +28 d and against the STIS far-UV share.
+  - The far-UV share is L(1150–2000)/L(1150–10000): 0.065 in STIS.
+  - The flash lines are N III / He II / blend, at 2.8–4.4 / 2.0–3.5 / 7.5–12 Å.
+
+| run | change | FUV share MC / FI | N III / He II / blend (FI) | FI/MC (1150–2000 / 2000–3500 / 3500–10000) |
+|---|---|---|---|---|
+| e20iF | CIE in c57–61 | 0.41 / 0.41 | 48 / 33 / 110 | 1.07 / 1.06 / 1.05 |
+| e20iC | c60's excess mass into c59, injection in c57–59 | 0.30 / 0.32 | 33 / 19 / 72 | 1.23 / 1.09 / 1.08 |
+| e20iB | e20iC with fcl 0.1 in c57–59 | 0.29 / 0.28 | 8.5 / 5.8 / 20.5 | 1.40 / 1.62 / 1.40 |
+
+In e20iB the FI and MC part by 40–60 %, so its formal-integral flash EWs are not reliable. The
+cause is not diagnosed.
+
+**What ionizes the shell.** The CDS has no Fe II anywhere from c46 out. Fe III lies only at
+τ_es ≥ 6.4, and Fe IV–VI from c58 out. Clumping c57–59 (e20iB) moves c59 from Fe IV 0.72 / V 0.20
+to Fe IV 0.90 / V 0.09. The rate of H-ionizing photons through the CDS outer face is
+4πr²·4πJ/hν below 912 Å, an upper bound on the net outward rate.
+- e20iC: 6.8e53 s⁻¹. e20iB: 2.2e54 s⁻¹.
+- A blackbody at T_eff 10.7 kK over the photosphere gives 2.4e50 s⁻¹.
+The shock's EUV crosses the CDS without being thermalised, and clumping the CDS at fixed mass
+lowers its volume-mean opacity and raises the leak ×3.
+
+**The CSM cannot form an Fe III curtain.** Fe III → IV needs λ < 404 Å. In e20iB at c62–63,
+4πJ(228–404 Å) is 7.6e8 and 6.5e8 erg/s/cm². The CSM is He II throughout (He I < 0.005) and
+x(H I) ≈ 8e-8.
+- Scaled on c57's Fe IV/III, Fe IV/III ∝ J/(α n_e) gives ≈ 4e3 at c63. Fe III needs J(228–404)
+  cut by ~4e3, τ ≈ 8.
+- Photons vs the CSM's recombinations (c63–120), per second:
+  - He-ionizing (228–504 Å): ≈ 9e51 against 1.6e51 He⁺ → He⁰ recombinations.
+  - H-ionizing: 1.7e54 against 1.1e52 H⁺ → H⁰ recombinations.
+- In ionization equilibrium the neutral absorbing column scales with the emission measure. The
+  ×0.3 / fcl 0.1 CSM keeps 0.9 of the unscaled emission measure (8.2e65 against 9.2e65 cm⁻³;
+  N_H 8.2e23 against 2.75e24 cm⁻²; τ_es 0.71 against 2.35). The unscaled CSM would therefore
+  fall short of absorbing the EUV as much as the scaled one. The scaling is not the leak.
+- The lever is the EUV source and its absorption at the CDS, not the CSM mass.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
