@@ -3100,7 +3100,7 @@ x(H I) ≈ 8e-8.
   fall short of absorbing the EUV as much as the scaled one. The scaling is not the leak.
 - The lever is the EUV source and its absorption at the CDS, not the CSM mass.
 
-### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed, fix proposed)
+### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed; LDB off costs the ejecta; fix proposed)
 
 e20iBA (e20iB with the shock injection in c58 and rs 57–58) still has c59, where the escaping Lyman
 continuum forms (τ(912) from outside: c60 0.23, c59 10.6, c58 51), at T_e 22.7 kK with T_root 28.7 kK.
@@ -3125,6 +3125,30 @@ in c57 1.44e45 against 1.38e44. Elsewhere (c55, c58, c60–63) the two agreed to
 - The escaping LyC changes little: L(<912) 2.55e42 against 2.74e42 erg/s, Q 1.01e53 against
   1.08e53 s⁻¹. The MC FUV share L(1000–2000)/L is 0.240 against 0.253 (same estimator).
 - Fe in c59 is still Fe IV 0.95 / III 0.04 at the unconverged T. No change in Fe IV yet.
+
+**Three chunks with the LDB off** (e20iBL_3, then the formal integrals fwE20BL/fuE20BL):
+- T_e / T_root (kK): c57 15.9/14.5, c58 15.5/14.5, c59 15.0/13.9, c60 15.9/16.0. The π-heatings still
+  agree within 4 %.
+- Fe III/IV: c57 0.85/0.15, c58 0.57/0.42, c59 0.23/0.77 (e20iBA 0.03/0.97). c60 out stays Fe IV.
+- Escaping LyC: L(<912) 2.38e42 erg/s, Q 9.5e52 s⁻¹.
+- FUV share L(1150–2000)/L(1150–10⁴): Monte Carlo 0.216, formal integral 0.250 (e20iBA
+  0.263/0.269; STIS 0.065). FI/MC 1.58 / 1.45 / 1.22, a larger split in the far UV than e20iBA's
+  1.39 / 1.42 / 1.31.
+- Flash lines (formal integral, N III / He II / blend / Hβ / Hα): 7.2 / 2.2 / 14.1 / 1.2 / −1.0 Å
+  (e20iBA 6.9 / 9.7 / 23.1 / −2.5 / 4.9; SN 1998S 2.8–4.4 / 2.0–3.5 / 7.5–12 / 2.1–2.5 / 0–3.9).
+  In the Monte Carlo they scatter by 5–10 Å per iteration.
+- UV EWs (FI; N V / Si IV / C IV / He II 1640 / Mg II): −20.7 / 1.6 / −18.8 / −7.0 / 2.2 Å
+  (e20iBA −20.8 / 30.9 / −7.5 / −6.0 / −0.3; SN 1998S 4.1 / 3.5 / −6.4 / 2.8 / −7.0).
+- B−V 0.04, V−R −0.25, both unchanged.
+- **The cost.** Without the LDB the deep ejecta cool every chunk: c1 22.1 → 18.1 → 15.8 → 14.5 kK,
+  c30 19.8 → 17.1 → 15.8 → 14.7 kK, and they are still drifting. This is the case-A loss of the
+  thick continua that the LDB was adopted for (§4.4). The T_e steps in c40–56 scatter twice as
+  much: median 0.007–0.013 against 0.004–0.005. Part of the drop in the FUV share may therefore
+  come from the cooler ejecta and not from the CDS layer; the two are not separated.
+- So `in_nltex_ldb = 0` is not a recipe. The fix has to keep the LDB and make the thermal balance
+  consistent with it, and it should reproduce the CDS result above with the ejecta held.
+- The outer CSM (c96–120) drifts in both e20iBA and e20iBL (c96 160 → 35 kK over five chunks). It is
+  not converged, and that is not specific to the LDB.
 
 **Where the LDB enters.** `nxt_ldb` (nltextrmod.f90) sets J = Λ*S + J_ext in groups with τ ≥
 `in_nltex_ldb` across the cell. With DDMC, Λ* = 1 and J = S, where S is the source function of the
