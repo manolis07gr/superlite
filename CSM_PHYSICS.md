@@ -3100,6 +3100,46 @@ x(H I) ≈ 8e-8.
   fall short of absorbing the EUV as much as the scaled one. The scaling is not the leak.
 - The lever is the EUV source and its absorption at the CDS, not the CSM mass.
 
+### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed, fix proposed)
+
+e20iBA (e20iB with the shock injection in c58 and rs 57–58) still has c59, where the escaping Lyman
+continuum forms (τ(912) from outside: c60 0.23, c59 10.6, c58 51), at T_e 22.7 kK with T_root 28.7 kK.
+Its π-heating in the thermal balance (`output.tebal_*`, ×V×fcl) was 1.6e46 erg/s against 1.7e44 from
+the Monte Carlo J (`output.nltex_jmc`) with the atoms' cross sections, and against 4.3e44 of cooling;
+in c57 1.44e45 against 1.38e44. Elsewhere (c55, c58, c60–63) the two agreed to 10–15 %.
+
+**Diagnostic e20iBL** (one chunk warm from e20iBA_2, input only, `in_nltex_ldb = 0`, all else equal):
+
+| cell | T_old → T_e (kK) | T_root (kK) | π-heat tebal / from J (erg/s) |
+|---|---|---|---|
+| c57 | 23.8 → 18.6 | 14.4 | 1.68e44 / 1.43e44 |
+| c58 | 18.2 → 16.5 | 14.9 | 4.63e44 / 4.36e44 |
+| c59 | 22.7 → 18.7 | 15.4 | 1.14e44 / 1.02e44 |
+| c60 | 15.5 → 15.8 | 16.1 | 1.44e40 / 1.29e40 |
+| c61 | 15.7 → 15.5 | 15.3 | 1.77e40 / 1.57e40 |
+
+- With the LDB off, both heatings use the Monte Carlo J, so their agreement mainly checks the
+  per-band estimate. The 100× gap in c59 with the LDB on is entirely the LDB J.
+- The balance T of c57–59 falls from 23–29 kK to 14–15 kK. T_e moved only one damped step in this
+  chunk, so the cells are not yet at T_root.
+- The escaping LyC changes little: L(<912) 2.55e42 against 2.74e42 erg/s, Q 1.01e53 against
+  1.08e53 s⁻¹. The MC FUV share L(1000–2000)/L is 0.240 against 0.253 (same estimator).
+- Fe in c59 is still Fe IV 0.95 / III 0.04 at the unconverged T. No change in Fe IV yet.
+
+**Where the LDB enters.** `nxt_ldb` (nltextrmod.f90) sets J = Λ*S + J_ext in groups with τ ≥
+`in_nltex_ldb` across the cell. With DDMC, Λ* = 1 and J = S, where S is the source function of the
+populations and T with which the packets ran (the previous iteration). The statistical equilibrium
+removes the cell's own re-absorbed recombinations per level (`nxt_ali_cell`; nltexmod.f90 ALI block
+after the rate sums, `gsf`/`dal`). The thermal balance (`te_terms`, tebalmod.f90) does not: it heats
+with the full J = S(T_old, n_old) in `terms(2)` and cools with the full recombination rate at the
+trial T in `terms(3)`. In a Λ* = 1 group, heating and cooling should cancel at any trial T. Here the
+heating is frozen at the old, hotter state, and the populations are those of a statistical
+equilibrium without that self-photoionization. The result is net heating that holds the layer hot.
+
+**CMFGEN at 20 d.** The recorded CMFGEN D16A20H spectrum (FIX_T, no shock deposition) has
+1000–2000 Å 6.3e42 of 2.47e43 erg/s, a share of ≈ 0.26, the same as SuperLite. So the gap to SN
+1998S's far-UV share is not specific to SuperLite. It is set by the structure and T at τ ≈ 1.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
