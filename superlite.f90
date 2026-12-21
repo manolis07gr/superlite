@@ -34,7 +34,7 @@ program superlite
        nx_gth
   use nltedismod, only:nxd_on,nxd_setup
   use bbsobmod
-  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant
+  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant,te_ldbself
   use nltentmod, only:nxn_on,nxn_emax,nxn_de,nxn_init
   use shockciemod, only:shc_read,shc_setup,shc_nel,shc_elz
 
@@ -377,6 +377,9 @@ program superlite
      te_damp = in_te_damp
      te_zsolve = in_te_zsolve
      te_secant = in_te_secant
+     te_ldbself = in_te_ldbself
+     if(lmpi0 .and. te_ldbself) write(6,'(1x,a)') &
+          'T_e: the own recombination cycle of each level out of the groups in local detailed balance (in_te_ldbself)'
      if(lmpi0) write(6,'(1x,a,f5.2,2a)') 'T_e from the thermal balance, damping', &
           in_te_damp,', LTE elements at T_ion = ',in_tion
   endif

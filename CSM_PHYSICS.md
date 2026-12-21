@@ -3100,7 +3100,7 @@ x(H I) ≈ 8e-8.
   fall short of absorbing the EUV as much as the scaled one. The scaling is not the leak.
 - The lever is the EUV source and its absorption at the CDS, not the CSM mass.
 
-### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed; LDB off costs the ejecta; fix proposed)
+### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed; LDB off costs the ejecta; fix in_te_ldbself)
 
 e20iBA (e20iB with the shock injection in c58 and rs 57–58) still has c59, where the escaping Lyman
 continuum forms (τ(912) from outside: c60 0.23, c59 10.6, c58 51), at T_e 22.7 kK with T_root 28.7 kK.
@@ -3163,6 +3163,20 @@ equilibrium without that self-photoionization. The result is net heating that ho
 **CMFGEN at 20 d.** The recorded CMFGEN D16A20H spectrum (FIX_T, no shock deposition) has
 1000–2000 Å 6.3e42 of 2.47e43 erg/s, a share of ≈ 0.26, the same as SuperLite. So the gap to SN
 1998S's far-UV share is not specific to SuperLite. It is set by the structure and T at τ ≈ 1.
+
+**Fix (implemented, off by default; test pending).** `in_te_ldbself = t` (tebalmod `te_ldbself`)
+takes each NLTE level's own on-the-spot recombination cycle out of the thermal balance in the
+groups with Λ* ≥ 0.99, with the same share as the statistical-equilibrium ALI,
+f_g = Λ*_g min(1, n_l σ_g/κ_g), where n_l is the trial population:
+- the photoionization heating by the level's own recombination photons is removed at the
+  temperature, populations and n_e that S was computed from (T_old, the cell's populations before
+  the solve); this is the part of J = S that the level emitted itself;
+- the recombination cooling into those photons is removed at the trial T and populations.
+The two cancel at T = T_old, so only the mismatch between a heating frozen at T_old and a
+cooling that follows T goes away. Each removal is capped at the level's own heating or
+recombination cooling (Monte Carlo noise of κ). Cross-level and cross-element absorption of the
+cell's emission in those groups, and J_ext, stay in the heating. With the flag off, the three IIn
+regression states are byte-identical (FI spectrum, fi_jes, fi_jcheck) and pass `regress_analogs`.
 
 ## 5. Running
 

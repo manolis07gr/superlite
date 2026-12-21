@@ -48,6 +48,7 @@ module tebalmod
   use nlteatommod
   use nltedismod
   use nltexmod, only:nx_solve_cell,nx_cx_heat,nx_jline,nx_ovl_cell,nx_ovl_keep,nxo_npair,nx_dis,nx_bfscl
+  use nltexmod, only:nx_ali_on,nx_ali_lst,nx_ali_kap,nx_ldbse
   use nltextrmod, only:nxt_shares,nxt_elh,nxt_elhe
   use nltentmod, only:nxn_on,nxn_fhc
   implicit none
@@ -75,6 +76,20 @@ module tebalmod
   integer,parameter,public :: te_nterm = 6
 !-- secant steps (te_stepsec) instead of te_step (inputparmod in_te_secant)
   logical,public :: te_secant = .false.
+!-- (te_ldbself, in_te_ldbself) the thermal balance takes each NLTE level's
+!-- own on-the-spot recombination cycle out of the groups in local detailed
+!-- balance with Lambda* = 1 (nx_ali_lst >= 0.99, J = S of the old
+!-- temperature and populations), as the statistical equilibrium does
+!-- (nx_el_rates, ALI): the photoionization heating by the level's own
+!-- recombination photons at the old temperature and populations, and its
+!-- recombination cooling into those photons at the trial temperature.
+!-- Without it the heating holds the cell's own emission at T_old while
+!-- the cooling follows the trial T, and the root of a cell whose Lyman
+!-- continuum is in LDB with tau(912) ~ 1 in a neighbour runs away
+!-- (CSM_PHYSICS 4.16).  te_ldbrm: the heating and cooling removed in the
+!-- last te_terms [erg/s/cm^3]
+  logical,public :: te_ldbself = .false.
+  real*8,public :: te_ldbrm(2) = 0d0
   public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare
 !
 contains
@@ -127,7 +142,8 @@ subroutine te_pisums(ng,nug,dnug,jg,pa,pb)
 end subroutine te_pisums
 !
 !
-subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,pb,elc,beta,jl, &
+     ldbt,ldbx,ldbne)
 !-----------------------------------------------------------------------
 ! Heating and cooling terms at temperature temp for fixed populations.
 ! terms(1) LTE opacities, net cooling         terms(2) NLTE photoionization heating
@@ -148,7 +164,13 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
 !-- (optional) escape probabilities and incident intensities of the lines:
 !-- the lines within super-levels (none without super-levels)
   real*8,intent(in),optional :: beta(nxa_nlin),jl(nxa_nlin)
+!-- (optional, te_ldbself) the temperature, populations and electron density
+!-- of the source function S of the groups in local detailed balance: each
+!-- level's own recombination cycle in those groups is taken out
+  real*8,intent(in),optional :: ldbt,ldbx(nxa_nst),ldbne
   real*8 :: se(nxa_nel),sh0,sg
+  real*8 :: hkto,xso,nll,fg,wq,ag,ao,dhl,dcl,hpart
+  logical :: lls
   integer :: ig,lv,iel,o,i,j,k,ns,lo,s,u
   real*8 :: hkt,bg,sm,xs,fh,jh,nu,sh,sst,chi
   real*8 :: qa(nxa_nlv),qb(nxa_nlv),wg(nxa_nlv),wc
@@ -167,6 +189,14 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
   pd = 0d0
   if(nxd_on) call nxd_cellx(ne,nel,x,temp,pd)
   call nxd_weights(temp,pd,wg)
+!-- (te_ldbself: the groups in local detailed balance)
+  lls = te_ldbself .and. present(ldbt) .and. present(ldbx) .and. present(ldbne)
+  if(lls) lls = nx_ali_on .and. .not.nx_ldbse .and. allocated(nx_ali_lst) .and. allocated(nx_ali_kap)
+  if(lls) lls = size(nx_ali_lst)==ng .and. size(nx_ali_kap)==ng
+  if(lls) lls = ldbt > 0d0
+  hkto = 0d0
+  if(lls) hkto = hh/(kb*ldbt)
+  te_ldbrm = 0d0
 !-- LTE opacities and Compton
   do ig=1,ng
      if(hkt*nug(ig) < 700d0) then
@@ -239,11 +269,52 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
            pr = pr + hh*(nug(ig) - nxa_lvnu0(lv))*dsp
         enddo
      endif
+!-- (te_ldbself) the level's own recombination photons in the groups in
+!-- local detailed balance that it re-absorbs, f_g = Lambda*_g min(1,
+!-- n_l sigma_g/kappa_g) of them (nx_el_rates): their heating dhl, with
+!-- the emission of the old temperature and populations that J = S holds,
+!-- and the cooling into them dcl at the trial temperature, both per 4 pi.
+!-- (They cancel at T = T_old; never more than the level's heating and
+!-- recombination cooling: Monte Carlo noise of kappa)
+     dhl = 0d0
+     dcl = 0d0
+     if(lls) then
+        nll = nel(iel)*x(o+nxa_lvs(lv))*wg(lv)
+        xso = ldbx(o+nxa_lvc(lv))*wc*ldbne*nxa_lvphi(lv)*nxa_sahac*ldbt**(-1.5d0)*wo
+        if(nll > 0d0) then
+           do ig=min(nxa_g1(lv),ng),1,-1
+              nu = max(nug(ig),nxa_lvnu0(lv))
+              ag = hkt*(nu-nxa_lvnu0(lv))
+              ao = hkto*(nu-nxa_lvnu0(lv))
+              if(ag > 40d0 .and. ao > 40d0) exit
+              if(nx_ali_lst(ig) < 0.99d0 .or. nx_ali_kap(ig) <= 0d0) cycle
+              fg = nx_ali_lst(ig)*min(1d0,nll*nxa_sgm(nxa_sgo(lv)+ig)/nx_ali_kap(ig))
+              wq = fg*2d0*hh*nu**3/cc**2* &
+                   (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+              if(wq <= 0d0) cycle
+              if(ag <= 40d0) dcl = dcl + wq*exp(-ag)
+              if(ao <= 40d0) dhl = dhl + wq*exp(-ao)
+           enddo
+           dhl = nel(iel)*xso*dhl
+           dcl = nel(iel)*xs*dcl
+        endif
+     endif
      sh0 = nel(iel)*(x(o+nxa_lvs(lv))*wg(lv)*(qa(lv) + fh*qb(lv) + ph) - xs*(sst + ps))
+     if(lls) then
+        hpart = max(sh0,0d0)
+        dhl = min(dhl,hpart)
+        sh0 = sh0 - dhl
+        te_ldbrm(1) = te_ldbrm(1) + 4d0*pi*dhl
+     endif
      sm = sm + sh0
      se(iel) = se(iel) + 4d0*pi*abs(sh0)
      sh0 = nel(iel)*x(o+nxa_lvc(lv))*wc*(nxa_rcool(lv,temp)*wo + &
           4d0*pi*nxa_lvphi(lv)*nxa_sahac*temp**(-1.5d0)*2d0/cc**2*pr*wo)
+     if(lls .and. ne > 0d0) then
+        dcl = min(4d0*pi*dcl/ne,max(sh0,0d0))
+        sh0 = sh0 - dcl
+        te_ldbrm(2) = te_ldbrm(2) + ne*dcl
+     endif
      sh = sh + sh0
      se(iel) = se(iel) + ne*abs(sh0)
   enddo
@@ -481,7 +552,12 @@ contains
        xx = x
        ne = neoth + free_el(xx)
     endif
-    call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+    if(te_ldbself) then
+       call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl, &
+            ldbt=told,ldbx=x,ldbne=neoth+free_el(x))
+    else
+       call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+    endif
     tlast = terms
     fval = terms(1) - terms(2) + terms(3) + terms(4) + terms(5) - terms(6)
     if(lfirst) then

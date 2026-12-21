@@ -206,8 +206,13 @@ subroutine te_update(it)
         do k=1,nxa_nlin
            jl(k) = nx_jline(k,nxt_ng,nxt_nug,nxt_jg(:,l),nxt_jb(k,l),nxt_ljb(k,l))
         enddo
-        call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,gas_capemit(:,i),nel,x,ne, &
-             gext,terms,beta=beta,jl=jl)
+        if(te_ldbself) then
+           call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,gas_capemit(:,i),nel,x,ne, &
+                gext,terms,beta=beta,jl=jl,ldbt=gas_temp(i),ldbx=nxt_xloc(:,i),ldbne=nxt_neloc(i))
+        else
+           call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,gas_capemit(:,i),nel,x,ne, &
+                gext,terms,beta=beta,jl=jl)
+        endif
         write(41,'(i7,2f12.1,6es12.4,f12.1,es12.4,i4,2i6)') l,tnew,gas_temp(i),terms,tsol, &
              te_cmax(1),nint(te_cmax(2)),nint(te_cmax(3)),nint(te_cmax(4))
      endif

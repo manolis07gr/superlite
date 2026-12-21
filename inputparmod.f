@@ -504,6 +504,12 @@ c-- T_e step per cell from the secant of the last two iterations (root
 c-- against old T; tebalmod te_stepsec) instead of the sign-reversal
 c-- damping (te_step)
       logical :: in_te_secant = .false.
+c-- the thermal balance takes each NLTE level's own on-the-spot
+c-- recombination cycle out of the groups in local detailed balance with
+c-- Lambda* = 1, as the statistical equilibrium does: its heating at the
+c-- old temperature (J = S) and its cooling at the trial one (tebalmod
+c-- te_ldbself)
+      logical :: in_te_ldbself = .false.
       character(4) :: in_tion = 'hydr'
 c-- photons above in_nt_emin [eV] absorbed by the gas make fast
 c-- photoelectrons that ionize and excite H (Shull & van Steenberg 1985;
@@ -633,7 +639,7 @@ c-- runtime parameter namelist
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
-     & in_te_zsolve,in_te_secant,
+     & in_te_zsolve,in_te_secant,in_te_ldbself,
      & in_tion,
      & in_nt_emin,in_nt_sf,in_nt_sfemax,in_nt_sfde,in_nt_lumg,
      & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,in_lumg_tsolve_cut,
@@ -854,6 +860,7 @@ c
       call insertr(in_te_damp,in_r,ir)
       call inserti(in_te_zsolve,in_i,ii)
       call insertl(in_te_secant,in_l,il)
+      call insertl(in_te_ldbself,in_l,il)
       call insertc(in_tion,in_c,ic)
       call insertr(in_nt_emin,in_r,ir)
       call insertl(in_nt_sf,in_l,il)
