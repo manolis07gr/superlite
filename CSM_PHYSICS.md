@@ -3127,7 +3127,7 @@ on from C, with the populations re-solved).
   - T32 is not a fix.
     - The J it uses in the rates is the static-MC tally, in cell 35 1.2e-5 for 3889: a tenth of
       the formal integral's and a quarter of the MC's own group J. That is the in-shell deficit of
-      T22 (0.24–0.70 of the group J at 1500–3000 Å).
+      T22 (band J 0.24–0.70 of the Doppler formal integral's at 1500–3000 Å, cells 21–35).
     - After 2 solves it is not converged (median change 0.29 → 0.11; 0.33 in the emitting cells
       28–37).
   - Energy: the formal integral against the MC of the same state (1000–25000 Å):
