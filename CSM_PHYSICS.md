@@ -3100,7 +3100,7 @@ x(H I) ≈ 8e-8.
   fall short of absorbing the EUV as much as the scaled one. The scaling is not the leak.
 - The lever is the EUV source and its absorption at the CDS, not the CSM mass.
 
-### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed; LDB off costs the ejecta; fix in_te_ldbself)
+### 4.16 IIn 20 d analog: local detailed balance overheats the τ(912) ≈ 1 layer of the CDS (diagnosed; LDB off costs the ejecta; in_te_ldbself tested, not sufficient)
 
 e20iBA (e20iB with the shock injection in c58 and rs 57–58) still has c59, where the escaping Lyman
 continuum forms (τ(912) from outside: c60 0.23, c59 10.6, c58 51), at T_e 22.7 kK with T_root 28.7 kK.
@@ -3164,7 +3164,7 @@ equilibrium without that self-photoionization. The result is net heating that ho
 1000–2000 Å 6.3e42 of 2.47e43 erg/s, a share of ≈ 0.26, the same as SuperLite. So the gap to SN
 1998S's far-UV share is not specific to SuperLite. It is set by the structure and T at τ ≈ 1.
 
-**Fix (implemented, off by default; test pending).** `in_te_ldbself = t` (tebalmod `te_ldbself`)
+**Fix (implemented, off by default; tested, does not cure the overheating).** `in_te_ldbself = t` (tebalmod `te_ldbself`)
 takes each NLTE level's own on-the-spot recombination cycle out of the thermal balance in the
 groups with Λ* ≥ 0.99, with the same share as the statistical-equilibrium ALI,
 f_g = Λ*_g min(1, n_l σ_g/κ_g), where n_l is the trial population:
@@ -3177,6 +3177,20 @@ cooling that follows T goes away. Each removal is capped at the level's own heat
 recombination cooling (Monte Carlo noise of κ). Cross-level and cross-element absorption of the
 cell's emission in those groups, and J_ext, stay in the heating. With the flag off, the three IIn
 regression states are byte-identical (FI spectrum, fi_jes, fi_jcheck) and pass `regress_analogs`.
+
+**Test e20iBS (negative).** Two chunks warm from e20iBA_2 with the flag on, LDB at 30, all
+else the same. The CDS stays hot: c57/58/59 T_e 26.1/20.4/21.8 kK with T_root 26.7/21.9/25.4 kK
+(e20iBA_2: 23.8/18.2/22.7), not the ≈ 14 kK of the J-based balance. The tebal photoionization
+heating, times volume and filling factor, is 1.3e45/3.8e45/3.8e45 erg/s, against
+1.2e44/4.4e44/1.2e44 from the cell's Monte Carlo J and the same populations: still 9–31 times
+too high. Per volume it moved c57 69→63, c58 21→181, c59 760→182, so the per-level
+self-cycle is not the main part of the excess. The ejecta c1–56 stay within 4.7 % rms of
+e20iBA_2, except c32 (−17 % then −25 %, a drift) and c38–40 (±8–11 %). The escaped 912–2000 Å
+emission is unchanged (6.73e42 against 6.69e42 erg/s), and so is the far-UV share. The removed
+heating and cooling (`te_ldbrm`) are summed but not written out, so the size of the removal
+is not measured. The next step is to print that sum and the per-group heating with Λ* = 1,
+to find which groups carry the excess. The flag stays off. emB2 stays the 2 d analog and
+e20iBA the 20 d state.
 
 ## 5. Running
 
