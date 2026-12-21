@@ -3062,6 +3062,102 @@ on from C, with the populations re-solved).
       observations.
   - No usable UV spectra exist locally for Mg II 2800: the SN 2010al STIS near-UV files have no
     wavelength scale.
+- **He I 3889 is set by the radiation field fed back into the rates, not by the He I rate balance.**
+  - Runs from the H6 state:
+    - T27: formal integral only.
+    - T28–T31: `SL_LINEDUMP` (cell, He, s_l, s_u).
+    - T32: H6 with the 1500–4000 Å formal-integral J in the rates turned off (`in_nltex_fij2wl2 = 0`),
+      `in_nltex_fij` kept, 3 iterations.
+    - A warm start (`in_nltex_init`) skips the NLTE solve in iteration 1 (nltextrmod.f90,
+      `nxt_warm .and. it==1`). A 1-iteration warm run therefore solves nothing and dumps nothing,
+      and a line dump needs `in_niter` ≥ 2.
+    - `in_fi = f` drops only the final spectrum. `in_nltex_fij`/`fij2` still run the formal solution
+      every iteration.
+  - Where the lines form (T27, net line emission on the comoving line grid, c33–39): 3889, 4471,
+    5876, 6678, 7065 and 10830 all emit throughout the shell, 70–80 % of it from c34–37 (T_e
+    9.3–11.8 kK, peak c35–36).
+    - Against the formal integral's in-line J averaged over ±30 km/s, S/J̄ is 1.6–2.0. That J̄ is
+      diluted by the wings and by blends, so it is not the J of the rates.
+  - The J the rates use, cell 35 (T 11.5 kK; J and S in erg cm⁻² s⁻¹ Hz⁻¹ sr⁻¹):
+
+    | line | β_Sob | S | J_inc | J_group | B(T_e) | S/J_inc |
+    |---|---|---|---|---|---|---|
+    | 3889 | 1.1e-2 | 1.60e-4 | 1.32e-4 | 8.8e-5 | 2.8e-4 | 1.21 |
+    | 10830 | 6.3e-4 | 1.13e-4 | 1.15e-5 | 1.5e-5 | 1.4e-4 | 9.8 |
+
+    In cell 39, 3889 has S/J_inc 1.13. So 3889 sits near detailed balance: its net radiative rate
+    is about 4 % of the throughput of 3³P. A ~20 % change in J_inc or S flips it between emission
+    and absorption.
+  - 3³P budget, cell 35 (per He atom; in = out = 2.1e-4 s⁻¹):
+    - In: recombination from He II 42 %, absorption in 3889 from 2³S 20 %, collisional exchange
+      with 3³D 17 %, cascades from n ≥ 4 16 %. Electron collisions from 2³S give 0.06 %.
+    - Out: photoionization (edge 7845 Å) 38 %, 3889 25 %, to 3³D 20 %, to 3³S 8 %.
+  - 2³S budget, cell 35:
+    - In: recombination 33 %, the 3889 cascade 25 %, the 10830 cascade 24 %, higher ³P 17 %,
+      collisions with the singlets about 1 %.
+    - Out: photoionization (edge 2600 Å) 57 %, 3889 up 20 %, 10830 up 9 %.
+    - No Penning or charge-exchange sink enters the solve.
+    - So both levels are set by recombination against photoionization, that is by n_e n(He II)
+      and by J below 7845 Å and 2600 Å.
+  - CMFGEN at a shared state (`cmfs3_clean`: one CMFGEN iteration at fixed T from SuperLite run C,
+    same structure). HeIOUT against HeI_IN, interpolated in log r, populations after / before:
+    - Where 3889 forms (r 3.00–3.08e15 cm, 9.7–12.2 kK, ≈ cells 34–36), n(3³P)/n(2³S) is
+      1.04–1.10: CMFGEN's own rates raise S(3889) slightly, they do not lower it.
+    - In the dense shell CMFGEN lowers n(2³S) by 13–24 % and raises He II by 11–20 %.
+    - In the cooler edge (7.4–7.9 kK, ≈ cells 39–40) n(3³P)/n(2³S) is 0.84–0.89.
+    - This is one unconverged iteration from an older state, so it gives a direction only. It
+      gives no sign that SuperLite's He I rate balance over-excites 3³P.
+  - The formal-integral J feedback (T32 against H6; T29, one more solve with the feedback on, as
+    the drift control):
+
+    | core emission (continuum × 1000 km/s) | CMFGEN | H6 | T32 |
+    |---|---|---|---|
+    | 3889 | 1.86 | 2.55 | 1.93 |
+    | 4471 | 0.81 | 1.05 | 0.85 |
+    | 5876 | 8.24 | 4.21 | 4.20 |
+    | 7065 | 4.24 | 3.09 | 3.31 |
+    | 6678 | 1.97 | 1.15 | 1.46 |
+    | 10830 | 5.97 | 4.28 | 3.61 |
+
+    - Without the feedback, n(2³S) is 1.2–2.8 times H6's in c31–40 (less photoionization below
+      2600 Å), and n(3³P)/n(2³S) is 0.46–0.66 of H6's, so S(3889) falls.
+    - In T29 that ratio moves by only 1–3 %, so the T32 change is the feedback, not drift.
+    - 3889/5876 goes from 0.61 to 0.46 (CMFGEN 0.23). 3889 and 4471 reach CMFGEN's; 5876 does not
+      move.
+  - T32 is not a fix.
+    - The J it uses in the rates is the static-MC tally, in cell 35 1.2e-5 for 3889: a tenth of
+      the formal integral's and a quarter of the MC's own group J. That is the in-shell deficit of
+      T22 (0.24–0.70 of the group J at 1500–3000 Å).
+    - After 2 solves it is not converged (median change 0.29 → 0.11; 0.33 in the emitting cells
+      28–37).
+  - Energy: the formal integral against the MC of the same state (1000–25000 Å):
+
+    | | MC | FI | FI/MC | FI/L_bol |
+    |---|---|---|---|---|
+    | H6 (feedback on) | 2.203e42 | 2.423e42 | 1.100 | 1.055 |
+    | T32 (feedback off) | 2.190e42 | 2.083e42 | 0.951 | 0.907 |
+
+    - The MC conserves the luminosity in both (0.994 of in_L_bol overall).
+    - In H6 the formal integral's excess is 18–28 % on the He I lines against 0–13 % in the
+      continuum beside them. Its ∫J/MC (`output.fi_jes`) peaks at 1.06–1.07 in c34–38, where He I
+      forms.
+    - In H6, 60 % of the excess is in the first pass (+6 %) and the scattering passes add +3.7 %.
+      There is no trapped-photon term (`in_nltex_esrates = f`, `in_fi_nes = 12`).
+    - The excess changes sign with the J the populations were solved with, so it is not a fixed
+      property of the formal integral's ray path. Each population set is consistent only with the
+      J it was solved with.
+  - T_e balance (H6 `output.tebal`): T_e is within 0.15 % of the root in c30–42.
+    - Cell 33 lies above it (−16 K, net cooling 1.1 % of the heating). Cells 34–42 lie below it
+      (+2 to +7 K, net heating 0.1–2.8 %).
+    - The largest single collisional term is 3×10³–10⁵ times the net, so these offsets are a few
+      per cent of the local emission, with mixed signs. Summed over c33–39 the net is about +0.04 %.
+    - H6 carries no uniform T_e offset of the kind that makes the formal integral over-emit
+      everywhere.
+  - Open: which J below 4000 Å is right in the shell.
+    - The MC J conserves the luminosity by tally (T25/T26), and the formal-integral J gives more
+      than L_bol in H6. So the burden of proof is on the formal-integral J.
+    - But the static-MC J deficit in the shell needs its own explanation before it is trusted;
+      tally resolution in the narrow shell cells is one candidate.
 
 ### 4.10 Icn twin D22U12N: the shell's temperature was pinned by the root search
 
