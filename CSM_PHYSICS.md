@@ -3194,7 +3194,14 @@ e20iBA the 20 d state.
 
 **Diagnostic (`SL_LDBDIAG`).** Setting the environment variable `SL_LDBDIAG` to a comma list
 of cells (e.g. `57,58,59`) makes the last NLTE iteration write `output.ldbdiag_NNNN` for each
-listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals.
+listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals. Each group row
+gives the wavelength, the final J, then from `nxt_ldb`: τ, Λ*, the Monte Carlo J before the
+DDMC lump, the lump share, J_ext, the thermal and non-thermal-bound-free source functions,
+the line η and κ, the total κ and the final S. It also gives the photoionization,
+dissolved-continuum and stimulated-recombination heating from te_terms in that group. Each
+level row gives n·w, its photoionization, dissolved and stimulated heating, and the part
+`in_te_ldbself` removes. Without the variable nothing changes. Regression ryE8/ryJT6/ry40c
+is byte-identical to before.
 
 **Result e20iBD_1** (one chunk warm from e20iBS_2, flag on, cells 57–59).
 - **The LDB is not the source.** The Λ* ≥ 0.99 groups carry only 4.8/13.7/2.6 % of the photoionization heating. The thick-group treatment is not where the excess comes from.
@@ -3209,14 +3216,6 @@ listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals.
 What remains:
 1. Make the thermal balance use converged populations, or check how the trial populations converge.
 2. Test the fij formal-solution J (≈ 2× J_MC in the Lyman continuum) against the Monte Carlo J. U0 runs with fij 0.
- Each group row
-gives the wavelength, the final J, then from `nxt_ldb`: τ, Λ*, the Monte Carlo J before the
-DDMC lump, the lump share, J_ext, the thermal and non-thermal-bound-free source functions,
-the line η and κ, the total κ and the final S. It also gives the photoionization,
-dissolved-continuum and stimulated-recombination heating from te_terms in that group. Each
-level row gives n·w, its photoionization, dissolved and stimulated heating, and the part
-`in_te_ldbself` removes. Without the variable nothing changes. Regression ryE8/ryJT6/ry40c
-is byte-identical to before.
 
 ## 5. Running
 
