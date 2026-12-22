@@ -90,6 +90,16 @@ module tebalmod
 !-- last te_terms [erg/s/cm^3]
   logical,public :: te_ldbself = .false.
   real*8,public :: te_ldbrm(2) = 0d0
+!-- (te_damped, in_te_damped) the terms at each trial T take the solved
+!-- populations damped toward the stored ones with the weight wpop of the
+!-- next statistical equilibrium, x_old^(1-w) x_T^w per state, renormalized
+!-- per element, and n_e from them.  The stored state follows the solution
+!-- only by w per iteration, so without it the balance is that of a state
+!-- the gas does not reach: where the solve overshoots (a Lambda iteration
+!-- of the Lyman continuum in a group with Lambda* = 0) the heating of
+!-- the undamped H I ground was 3.3 times that of the stored state
+!-- (CSM_PHYSICS 4.16).  The escape probabilities stay those of the solve.
+  logical,public :: te_damped = .false.
 !-- (diagnostics, te_dgon: te_terms splits its NLTE photoionization heating
 !-- [erg/s/cm^3]: te_pig(:,ig) per group, from the levels' photoionization,
 !-- from the dissolved continua below their edges, and less the stimulated
@@ -98,7 +108,7 @@ module tebalmod
   logical,public :: te_dgon = .false.
   real*8,allocatable,public :: te_pig(:,:)   !(3,ng)
   real*8,allocatable,public :: te_pilv(:,:)  !(5,nxa_nlv)
-  public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare
+  public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare,te_damp_pop
 !
 contains
 !
@@ -441,7 +451,7 @@ end subroutine te_terms
 !
 !
 subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,capabs, &
-     capem,gam_ext,x,tnew,ierr,tsolout,xprev,dtinv,scanlu)
+     capem,gam_ext,x,tnew,ierr,tsolout,xprev,dtinv,scanlu,wpop)
 !-----------------------------------------------------------------------
 ! Solve f(T) = 0 with the NLTE populations re-solved at each trial T; x is
 ! the initial guess for the populations (unchanged on return).  tnew is
@@ -450,7 +460,8 @@ subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,ca
 ! bound).  xprev, dtinv (optional): time-dependent statistical equilibrium
 ! (nx_solve_cell).  scanlu (optional, diagnostics): after the solve, write
 ! f(T)/(sum of the magnitudes of the terms) at 41 temperatures within
-! told*exp(+-0.3) to that unit.
+! told*exp(+-0.3) to that unit.  wpop (optional, with te_damped): the
+! weight of the next statistical equilibrium's solution (te_damp_pop).
 !-----------------------------------------------------------------------
   real*8,intent(in) :: told,trad,nel(nxa_nel),neoth,qb,qv,gam_ext
   integer,intent(in) :: ng
@@ -463,6 +474,7 @@ subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,ca
   real*8,intent(out),optional :: tsolout
   real*8,intent(in),optional :: xprev(nxa_nst),dtinv
   integer,intent(in),optional :: scanlu
+  real*8,intent(in),optional :: wpop
   integer :: it,side,ielast,nunc,je
   real*8 :: nelast,xhlast,tlast(te_nterm)
   real*8 :: a,b,c,fa,fb,fc,tsol,lo,hi,step,elc(nxa_nel),scale
@@ -595,6 +607,9 @@ contains
     if(ie == 1) then
        xx = x
        ne = neoth + free_el(xx)
+    elseif(te_damped .and. present(wpop)) then
+       call te_damp_pop(nel,x,xx,wpop)
+       ne = neoth + free_el(xx)
     endif
     if(te_ldbself) then
        call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl, &
@@ -669,6 +684,24 @@ contains
     write(lu,'(a,5es12.4)') '# emitted ',em
   end subroutine lte_bands
 end subroutine te_balance
+!
+!
+pure subroutine te_damp_pop(nel,xo,xx,w)
+!-- (te_damped) the populations xx solved at a trial temperature damped
+!-- toward the stored ones xo as nxt_gas_solve damps them,
+!-- xo^(1-w) xx^w per state, renormalized per element (w >= 1: unchanged)
+  real*8,intent(in) :: nel(nxa_nel),xo(nxa_nst),w
+  real*8,intent(inout) :: xx(nxa_nst)
+  integer :: je,jo,ns
+  if(w >= 1d0) return
+  xx = max(xo,1d-300)**(1d0-w)*max(xx,1d-300)**w
+  do je=1,nxa_nel
+     if(nel(je) <= 0d0) cycle
+     jo = nxa_el(je)%xoff
+     ns = nxa_el(je)%ns
+     xx(jo+1:jo+ns) = xx(jo+1:jo+ns)/sum(xx(jo+1:jo+ns))
+  enddo
+end subroutine te_damp_pop
 !
 !
 pure subroutine te_step(told,tsol,dprev,dloc,tnew)

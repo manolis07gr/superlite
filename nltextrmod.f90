@@ -451,7 +451,7 @@ module nltextrmod
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
-  public :: nxt_set_trap
+  public :: nxt_set_trap,nxt_popweight
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
   public :: nxt_static_line,nxt_static_tally,nxt_sobolev_neighbors,nxt_act_lookup,nxt_window_tally,nxt_esfar
   public :: nxt_useb,nxt_es_cell,nxt_jbw,nxt_bfac
@@ -1507,6 +1507,22 @@ pure function nxt_vtb(v) result(vt)
   if(.not.nxt_estrap) return
   vt = nxt_vturbv(v)
 end function nxt_vtb
+!
+!
+function nxt_popweight(l) result(w)
+!-- (tebalmod te_damped) the weight the next statistical equilibrium of
+!-- cell l gives its solution: 1 without damping, the cell's last adaptive
+!-- weight (nxt_dmpsec), else nxt_damp (Anderson acceleration and Ng
+!-- extrapolation, which modify this step, are not followed)
+  integer,intent(in) :: l
+  real*8 :: w
+  w = 1d0
+  if(.not.nxt_have_mc .or. nxt_damp >= 1d0) return
+  w = nxt_damp
+  if(nxt_dmpsec .and. allocated(nxt_dmpw)) then
+     if(nxt_dmpw(l) > 0d0) w = nxt_dmpw(l)
+  endif
+end function nxt_popweight
 !
 !
 pure function nxt_vturbv(v) result(vt)

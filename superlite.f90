@@ -34,7 +34,7 @@ program superlite
        nx_gth
   use nltedismod, only:nxd_on,nxd_setup
   use bbsobmod
-  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant,te_ldbself
+  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant,te_ldbself,te_damped
   use nltentmod, only:nxn_on,nxn_emax,nxn_de,nxn_init
   use shockciemod, only:shc_read,shc_setup,shc_nel,shc_elz
 
@@ -380,6 +380,9 @@ program superlite
      te_ldbself = in_te_ldbself
      if(lmpi0 .and. te_ldbself) write(6,'(1x,a)') &
           'T_e: the own recombination cycle of each level out of the groups in local detailed balance (in_te_ldbself)'
+     te_damped = in_te_damped
+     if(lmpi0 .and. te_damped) write(6,'(1x,a)') &
+          'T_e: terms with the trial populations damped as the next statistical equilibrium (in_te_damped)'
      if(lmpi0) write(6,'(1x,a,f5.2,2a)') 'T_e from the thermal balance, damping', &
           in_te_damp,', LTE elements at T_ion = ',in_tion
   endif

@@ -23,7 +23,7 @@ subroutine te_update(it)
   implicit none
   integer,intent(in) :: it
   integer :: i,l,ierr,nfail,iel,k,nunc
-  real*8 :: neoth,qb,qv,gext,tnew,dmax,dmin,edep,ne,tsol,edl
+  real*8 :: neoth,qb,qv,gext,tnew,dmax,dmin,edep,ne,tsol,edl,wp
   real*8 :: nel(nxa_nel),x(nxa_nst),nti(nxa_nst),ntx(nxa_nst),beta(nxa_nlin),terms(te_nterm)
   real*8 :: jl(nxa_nlin)
   real*4 :: capabs(nxt_ng)
@@ -76,6 +76,12 @@ subroutine te_update(it)
           'NLTE collisional net cooling, Compton net cooling, external heating'
      write(41,'(a)') '#  cell        T_e       T_old     lte_net     pi_heat     rec_cool    coll_net    compton_net ext_heat'// &
           '    T_root  coll_max  Z  s  u'
+!-- (per-cell convergence: the undamped change of the last statistical
+!-- equilibrium, trial solves at their iteration limit, the distance of
+!-- the root from the new T_e, the population weight of te_damped)
+     write(fname,'(a,i4.4)') 'output.teconv_',impi
+     open(45,file=fname,status='replace')
+     write(45,'(a)') '#  cell   nltex_resid  te_unconv  |T_root/T_e-1|   w_pop  ierr'
   endif
   nfail = 0
   nunc = 0
@@ -170,14 +176,17 @@ subroutine te_update(it)
         open(lu,file=fname,position='append')
         write(lu,'(a,i3,a,f10.1)') '# iteration',it,', T_old',gas_temp(i)
      endif
+!-- (te_damped: the weight of the next statistical equilibrium of the cell)
+     wp = 1d0
+     if(te_damped) wp = nxt_popweight(l)
      if(nxt_dtinv>0d0) then
         call te_balance(gas_temp(i),gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
              nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,gas_capemit(:,i),gext, &
-             nxt_xloc(:,i),tnew,ierr,tsol,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv,scanlu=lu)
+             nxt_xloc(:,i),tnew,ierr,tsol,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv,scanlu=lu,wpop=wp)
      else
         call te_balance(gas_temp(i),gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
              nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,gas_capemit(:,i),gext, &
-             nxt_xloc(:,i),tnew,ierr,tsol,scanlu=lu)
+             nxt_xloc(:,i),tnew,ierr,tsol,scanlu=lu,wpop=wp)
      endif
      if(lu > 0) then
         write(lu,'(a,2f10.1)') '# root, new T',tsol,tnew
@@ -196,6 +205,13 @@ subroutine te_update(it)
      if(ierr/=0) nfail = nfail + 1
      if(te_lastunc) nunc = nunc + 1
      if(lout) then
+        if(allocated(nxt_resid)) then
+           write(45,'(i7,es14.4,l8,es15.4,f10.4,i5)') l,nxt_resid(l),te_lastunc,abs(tsol/tnew-1d0),wp,ierr
+        else
+           write(45,'(i7,es14.4,l8,es15.4,f10.4,i5)') l,-1d0,te_lastunc,abs(tsol/tnew-1d0),wp,ierr
+        endif
+     endif
+     if(lout) then
         x = nxt_xloc(:,i)
         if(nxt_dtinv>0d0) then
            call nx_solve_cell(tnew,gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
@@ -204,6 +220,14 @@ subroutine te_update(it)
         else
            call nx_solve_cell(tnew,gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
                 nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,x,ne,beta,ierr)
+        endif
+!-- (te_damped: the row is that of the damped populations, as the balance)
+        if(te_damped .and. ierr/=1) then
+           call te_damp_pop(nel,nxt_xloc(:,i),x,wp)
+           ne = neoth
+           do iel=1,nxa_nel
+              ne = ne + nel(iel)*sum(nxa_el(iel)%chg*x(nxa_el(iel)%xoff+1:nxa_el(iel)%xoff+nxa_el(iel)%ns))
+           enddo
         endif
         do k=1,nxa_nlin
            jl(k) = nx_jline(k,nxt_ng,nxt_nug,nxt_jg(:,l),nxt_jb(k,l),nxt_ljb(k,l))
@@ -262,6 +286,7 @@ subroutine te_update(it)
      gas_temp(i) = tnew
   enddo
   if(lout) close(41)
+  if(lout) close(45)
   if(lmpi0) write(6,'(1x,a,i3,a,f6.3,a,f6.3,a,i4,a,i4)') 'T_e (it',it,'): change factor', &
        dmin,' ..',dmax,' (rank 0), cells without root:',nfail, &
        ', with unconverged trial populations:',nunc
