@@ -12,7 +12,7 @@ subroutine te_update(it)
   use gridmod
   use sourcemod, only:src_tsh
   use inputparmod
-  use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin
+  use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin,nxa_nlv,nxa_lvion,nxa_lvel
   use nltexmod, only:nx_solve_cell,nx_jline,nx_vtb,nx_pcsg,nx_bfscl
   use nltexmod, only:nx_pc_on,nx_kcg,nx_jcg,nx_pc_vtb
   use nltextrmod
@@ -32,6 +32,8 @@ subroutine te_update(it)
 !-- (te_secant: ln T and ln of the root of the last iteration)
   real*8,allocatable,save :: ltp(:),lrp(:)
   logical :: lout,ltr
+  integer :: kd,ig,lv
+  character(64) :: dname
   character(24) :: fname
 !-- (diagnostics: cells whose balance function is tabulated, from the
 !-- environment variable SL_TESCAN, a comma-separated list of cell numbers)
@@ -206,6 +208,17 @@ subroutine te_update(it)
         do k=1,nxa_nlin
            jl(k) = nx_jline(k,nxt_ng,nxt_nug,nxt_jg(:,l),nxt_jb(k,l),nxt_ljb(k,l))
         enddo
+!-- (diagnostics, SL_LDBDIAG: the cell's heating per group and level)
+        kd = 0
+        if(allocated(nxt_dgcell)) then
+           do k=1,size(nxt_dgcell)
+              if(nxt_dgcell(k)==l) kd = k
+           enddo
+        endif
+        if(kd > 0) then
+           if(.not.allocated(nxt_dgg)) kd = 0
+        endif
+        te_dgon = kd > 0
         if(te_ldbself) then
            call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,gas_capemit(:,i),nel,x,ne, &
                 gext,terms,beta=beta,jl=jl,ldbt=gas_temp(i),ldbx=nxt_xloc(:,i),ldbne=nxt_neloc(i))
@@ -215,6 +228,31 @@ subroutine te_update(it)
         endif
         write(41,'(i7,2f12.1,6es12.4,f12.1,es12.4,i4,2i6)') l,tnew,gas_temp(i),terms,tsol, &
              te_cmax(1),nint(te_cmax(2)),nint(te_cmax(3)),nint(te_cmax(4))
+        if(te_dgon) then
+           te_dgon = .false.
+           write(dname,'(a,i4.4)') 'output.ldbdiag_',l
+           open(44,file=dname,status='replace')
+           write(44,'(a,i5,a,i4,a,2f10.1,a,2es12.4)') '# cell',l,' iteration',it,'  T_e, T_old',tnew,gas_temp(i), &
+                '  te_ldbrm heat, cool [erg/s/cm3]',te_ldbrm
+           write(44,'(a,6es12.4)') '# terms (lte_net pi_heat rec_cool coll_net compton ext) [erg/s/cm3]',terms
+           write(44,'(a,3es12.4)') '# sum over groups of pi heating: photoionization, dissolved, stimulated',sum(te_pig,dim=2)
+           write(44,'(a)') '# per group: J [erg/s/cm2/Hz/sr] of the rates and of the thermal balance; then '// &
+                'tau, Lambda*, J_IMC, J_DDMClump, J_ext, S_th, S_nbf, eta_l, kappa_l, kappa, S (nxt_ldb); '// &
+                'then 4 pi heating per group [erg/s/cm3]: photoionization, dissolved, stimulated'
+           write(44,'(a)') '#    ig     lam[A]           J         tau        Lam*       J_IMC     J_lump'// &
+                '       J_ext        S_th       S_nbf       eta_l     kappa_l       kappa           S'// &
+                '      pi_ph      pi_dis     pi_stim'
+           do ig=1,nxt_ng
+              write(44,'(i7,f11.3,1p,15es12.4)') ig,2.99792458d18/nxt_nug(ig),nxt_jg(ig,l),nxt_dgg(:,ig,kd),te_pig(:,ig)
+           enddo
+           write(44,'(a)') '# per level: lv Z ion n_l*w [cm-3], 4 pi heating [erg/s/cm3]: photoionization, '// &
+                'dissolved, stimulated, te_ldbself removed'
+           do lv=1,nxa_nlv
+              if(all(te_pilv(2:5,lv)==0d0)) cycle
+              write(44,'(3i6,1p,5es12.4)') lv,nxa_el(nxa_lvel(lv))%z,nxa_lvion(lv),te_pilv(:,lv)
+           enddo
+           close(44)
+        endif
      endif
      call nxt_ali_off
      if(nxn_on) call nxn_done

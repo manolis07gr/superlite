@@ -3192,6 +3192,17 @@ is not measured. The next step is to print that sum and the per-group heating wi
 to find which groups carry the excess. The flag stays off. emB2 stays the 2 d analog and
 e20iBA the 20 d state.
 
+**Diagnostic (`SL_LDBDIAG`).** Setting the environment variable `SL_LDBDIAG` to a comma list
+of cells (e.g. `57,58,59`) makes the last NLTE iteration write `output.ldbdiag_NNNN` for each
+listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals. Each group row
+gives the wavelength, the final J, then from `nxt_ldb`: τ, Λ*, the Monte Carlo J before the
+DDMC lump, the lump share, J_ext, the thermal and non-thermal-bound-free source functions,
+the line η and κ, the total κ and the final S. It also gives the photoionization,
+dissolved-continuum and stimulated-recombination heating from te_terms in that group. Each
+level row gives n·w, its photoionization, dissolved and stimulated heating, and the part
+`in_te_ldbself` removes. Without the variable nothing changes. Regression ryE8/ryJT6/ry40c
+is byte-identical to before.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;

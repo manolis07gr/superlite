@@ -90,6 +90,14 @@ module tebalmod
 !-- last te_terms [erg/s/cm^3]
   logical,public :: te_ldbself = .false.
   real*8,public :: te_ldbrm(2) = 0d0
+!-- (diagnostics, te_dgon: te_terms splits its NLTE photoionization heating
+!-- [erg/s/cm^3]: te_pig(:,ig) per group, from the levels' photoionization,
+!-- from the dissolved continua below their edges, and less the stimulated
+!-- recombination; te_pilv(:,lv) per level, its population n_l w_l, the
+!-- same three parts, and the te_ldbself heating removed)
+  logical,public :: te_dgon = .false.
+  real*8,allocatable,public :: te_pig(:,:)   !(3,ng)
+  real*8,allocatable,public :: te_pilv(:,:)  !(5,nxa_nlv)
   public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare
 !
 contains
@@ -197,6 +205,15 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
   hkto = 0d0
   if(lls) hkto = hh/(kb*ldbt)
   te_ldbrm = 0d0
+  if(te_dgon) then
+     if(allocated(te_pig)) then
+        if(size(te_pig,2)/=ng) deallocate(te_pig)
+     endif
+     if(.not.allocated(te_pig)) allocate(te_pig(3,ng))
+     if(.not.allocated(te_pilv)) allocate(te_pilv(5,nxa_nlv))
+     te_pig = 0d0
+     te_pilv = 0d0
+  endif
 !-- LTE opacities and Compton
   do ig=1,ng
      if(hkt*nug(ig) < 700d0) then
@@ -244,7 +261,22 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
         if(lsc) jh = jh*nx_bfscl(ig)
         sst = sst + jh*exp(-hkt*(nu-nxa_lvnu0(lv)))* &
              (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+        if(te_dgon) te_pig(3,ig) = te_pig(3,ig) - 4d0*pi*nel(iel)*xs*jh*exp(-hkt*(nu-nxa_lvnu0(lv)))* &
+             (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
      enddo
+!-- (diagnostics: the photoionization of the level per group, as te_pisums)
+     if(te_dgon) then
+        nll = nel(iel)*x(o+nxa_lvs(lv))*wg(lv)
+        te_pilv(1,lv) = nll
+        do ig=1,min(nxa_g1(lv),ng)
+           wq = jg(ig)*(nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+           if(lsc) wq = wq*nx_bfscl(ig)
+           if(te_ntemin > 0d0 .and. hh*nug(ig) > te_ntemin) wq = fh*wq
+           te_pig(1,ig) = te_pig(1,ig) + 4d0*pi*nll*wq
+           te_pilv(2,lv) = te_pilv(2,lv) + 4d0*pi*nll*wq
+        enddo
+        te_pilv(4,lv) = -4d0*pi*nel(iel)*xs*sst
+     endif
 !-- (level dissolution: the dissolved continuum below the edge takes
 !-- h(nu0 - nu) from the gas per photoionization and gives it per
 !-- recombination, as CMFGEN's QUAD_MULTI)
@@ -265,6 +297,13 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
            else
               ph = ph + jg(ig)*(dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
               ps = ps + jg(ig)*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
+           endif
+           if(te_dgon) then
+              wq = jg(ig)
+              if(lsc) wq = wq*nx_bfscl(ig)
+              te_pig(2,ig) = te_pig(2,ig) + 4d0*pi*nel(iel)*x(o+nxa_lvs(lv))*wg(lv)*wq* &
+                   (dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
+              te_pig(3,ig) = te_pig(3,ig) - 4d0*pi*nel(iel)*xs*wq*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
            endif
            pr = pr + hh*(nug(ig) - nxa_lvnu0(lv))*dsp
         enddo
@@ -300,11 +339,16 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
         endif
      endif
      sh0 = nel(iel)*(x(o+nxa_lvs(lv))*wg(lv)*(qa(lv) + fh*qb(lv) + ph) - xs*(sst + ps))
+     if(te_dgon) then
+        te_pilv(3,lv) = 4d0*pi*nel(iel)*x(o+nxa_lvs(lv))*wg(lv)*ph
+        te_pilv(4,lv) = te_pilv(4,lv) - 4d0*pi*nel(iel)*xs*ps
+     endif
      if(lls) then
         hpart = max(sh0,0d0)
         dhl = min(dhl,hpart)
         sh0 = sh0 - dhl
         te_ldbrm(1) = te_ldbrm(1) + 4d0*pi*dhl
+        if(te_dgon) te_pilv(5,lv) = 4d0*pi*dhl
      endif
      sm = sm + sh0
      se(iel) = se(iel) + 4d0*pi*abs(sh0)

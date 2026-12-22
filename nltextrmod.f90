@@ -186,6 +186,16 @@ module nltextrmod
 !-- detailed balance at 228-504 and 504-912 A, 4 pi Int dnu of Lambda* S,
 !-- J_ext and the Monte Carlo estimate)
   real*8,allocatable :: nxt_ldbd(:,:,:)       !(3,2,ncell)
+!-- (diagnostics, environment variable SL_LDBDIAG = comma-separated cell
+!-- numbers: per group of those cells the parts of J and of the source
+!-- function of nxt_ldb; te_update writes them to output.ldbdiag_*.
+!-- nxt_dgg(:,ig,k): tau across the cell, Lambda* (0: not in local detailed
+!-- balance), J of the IMC tally, the DDMC lump's share, J_ext, S of the
+!-- thermal emission (kappa_emit B), S of the NLTE bound-free emission,
+!-- eta_l and kappa_l of the lines inside the group, kappa, and the S that
+!-- J = Lambda* S + J_ext takes)
+  integer,allocatable,public :: nxt_dgcell(:)
+  real*8,allocatable,public :: nxt_dgg(:,:,:)   !(11,ng,size(nxt_dgcell))
   real*4,allocatable,public :: grd_capnbf(:,:) !(ng,ncell) NLTE bound-free part of grd_cap
 !-- NLTE recombination emission per group, in the units of the Planck group
 !-- integrals times opacity (int eta dnu/(sigma T^4/pi)): DDMC source spectrum
@@ -1690,7 +1700,28 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   real*8 :: w,tau,s,u,ls,jx,wl,pl,pu,hv
   real*8 :: eml(ng),abl(ng)
   logical :: ldiag,lln
+  integer :: kd,ios,n
+  character(256) :: env
 !
+!-- (diagnostics: the cells of SL_LDBDIAG)
+  if(.not.allocated(nxt_dgcell)) then
+     call get_environment_variable('SL_LDBDIAG',env,status=ios)
+     n = 0
+     if(ios == 0 .and. len_trim(env) > 0) n = count([(env(k:k)==',',k=1,len_trim(env))]) + 1
+     allocate(nxt_dgcell(n))
+     if(n > 0) read(env,*,iostat=ios) nxt_dgcell
+     if(ios /= 0) then
+        deallocate(nxt_dgcell)
+        allocate(nxt_dgcell(0))
+     endif
+  endif
+  if(size(nxt_dgcell) > 0) then
+     if(allocated(nxt_dgg)) then
+        if(size(nxt_dgg,2)/=ng) deallocate(nxt_dgg)
+     endif
+     if(.not.allocated(nxt_dgg)) allocate(nxt_dgg(11,ng,size(nxt_dgcell)))
+     nxt_dgg = 0d0
+  endif
   ldiag = allocated(nxt_nug)
   if(ldiag) ldiag = size(nxt_nug)==ng
 !-- (the lines' terms need the populations and escape probabilities of the cells)
@@ -1706,6 +1737,15 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   nxt_ldbd = 0d0
   do i=1,ncell
      if(vol(i)<=0d0) cycle
+     kd = 0
+     do k=1,size(nxt_dgcell)
+        if(nxt_dgcell(k)==i) kd = k
+     enddo
+     if(kd > 0) then
+        nxt_dgg(1,:,kd) = cap(:,i)*dr(i)
+        nxt_dgg(3,:,kd) = nxt_jg(:,i)
+        nxt_dgg(10,:,kd) = cap(:,i)
+     endif
 !-- DDMC lump: shared as the source spectrum
      if(nxt_jlsum(i)>0d0 .and. nlump(i)>0) then
         w = 0d0
@@ -1724,6 +1764,7 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
               if(nxt_jg(ig,i) + jx > 0d0) nxt_fiso(ig,i) = (nxt_fiso(ig,i)*nxt_jg(ig,i) + jx)/(nxt_jg(ig,i) + jx)
            endif
            nxt_jg(ig,i) = nxt_jg(ig,i) + jx
+           if(kd > 0) nxt_dgg(4,ig,kd) = jx
         enddo
      endif
 !-- local detailed balance
@@ -1757,8 +1798,11 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
 !-- (the lines see the continuum's own radiation: their photons that the
 !-- continuum absorbs are their escape, not their incident intensity)
         if(lln) nxt_jgc(ig,i) = ls*s + nxt_jxsum(ig,i)/(4d0*pi*vol(i)*nxt_dnug(ig))
+        if(kd > 0) nxt_dgg([2,6,7,8,9],ig,kd) = [ls,planck(ig,i)*capemit(ig,i)/cap(ig,i)*u/nxt_dnug(ig), &
+             grd_emnbf(ig,i)/cap(ig,i)*u/nxt_dnug(ig),eml(ig),abl(ig)]
         if(eml(ig)>0d0) s = (cap(ig,i)*s + eml(ig))/max(cap(ig,i) + abl(ig),0.5d0*cap(ig,i))
         jx = nxt_jxsum(ig,i)/(4d0*pi*vol(i)*nxt_dnug(ig))
+        if(kd > 0) nxt_dgg([5,11],ig,kd) = [jx,s]
         ib = 0
         if(ldiag) then
            wl = cc/nxt_nug(ig)
