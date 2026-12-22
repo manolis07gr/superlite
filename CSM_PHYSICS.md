@@ -3194,7 +3194,22 @@ e20iBA the 20 d state.
 
 **Diagnostic (`SL_LDBDIAG`).** Setting the environment variable `SL_LDBDIAG` to a comma list
 of cells (e.g. `57,58,59`) makes the last NLTE iteration write `output.ldbdiag_NNNN` for each
-listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals. Each group row
+listed cell. Its header gives T_e, T_old, `te_ldbrm` and the te_terms totals.
+
+**Result e20iBD_1** (one chunk warm from e20iBS_2, flag on, cells 57–59).
+- **The LDB is not the source.** The Λ* ≥ 0.99 groups carry only 4.8/13.7/2.6 % of the photoionization heating. The thick-group treatment is not where the excess comes from.
+- **H I ground dominates.** 60–90 % of the heating comes from the H I ground state at 504–912 Å.
+- **The formula is right.** te_terms equals n₁·σ·J, computed from the same J, to 7 %.
+- **The J in those groups is about 2× the Monte Carlo J.** In those groups Λ* = 0 and there is no J_ext, so this J is the `in_nltex_fij` formal solution (5–912 Å). In c58, 51 groups at τ 26–38 have no Monte Carlo J and get their J from the DDMC lump.
+- **Same-state check.** On BD's own final state, the J-based heating agrees with te_terms in c57 and c59 to 8 %: 1.31e44 against 1.41e44 erg/s, and 0.94e44 against 1.02e44.
+- **c58 is the exception.** It differs by 3.3× (4.7e44 against 1.54e45), and its H I ground population in te_terms is 3.3× the written one (8.6e7 against 2.6e7 cm⁻³). The T_e solve reports one cell with unconverged trial populations.
+- **The 9–31× of e20iBS_2 was mostly not physics.** It was the difference between the trial populations the thermal balance uses and the final written state, in an NLTE that is not converged (median change 0.4–0.5 against `in_nltex_tol` 0.02, 7–35 cells at the iteration limit).
+- **In BD c57 and c59 relax.** T_root falls to 17.0 and 15.4 kK, close to the J-based ≈ 14 kK.
+
+What remains:
+1. Make the thermal balance use converged populations, or check how the trial populations converge.
+2. Test the fij formal-solution J (≈ 2× J_MC in the Lyman continuum) against the Monte Carlo J. U0 runs with fij 0.
+ Each group row
 gives the wavelength, the final J, then from `nxt_ldb`: τ, Λ*, the Monte Carlo J before the
 DDMC lump, the lump share, J_ext, the thermal and non-thermal-bound-free source functions,
 the line η and κ, the total κ and the final S. It also gives the photoionization,
