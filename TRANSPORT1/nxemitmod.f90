@@ -24,8 +24,69 @@ module nxemitmod
   private
   real*8,parameter :: cinv = 1d0/pc_c
   public :: nx_emitwl,nx_place,nx_reemit,line_mu,nx_linees,nx_ilem,nx_lineabs
+  public :: nx_caset,nx_ceset,nx_ceafter,nx_emkind
 !
 contains
+!
+!
+  pure subroutine nx_caset(ptcl2,ip,e,wl)
+!-- (SL_CELLEM) the absorption of this step: process ip, comoving energy and
+!-- wavelength (tallied per cell by particle_advance)
+    type(packet2),intent(inout) :: ptcl2
+    integer,intent(in) :: ip
+    real*8,intent(in) :: e,wl
+    ptcl2%cap = ip
+    ptcl2%cae = e
+    ptcl2%caw = wl
+  end subroutine nx_caset
+!
+!
+  pure subroutine nx_ceset(ptcl2,kd,org,e,wl)
+!-- (SL_CELLEM) the emission of this step: outcome kind (0: other), origin,
+!-- comoving energy and wavelength
+    type(packet2),intent(inout) :: ptcl2
+    integer,intent(in) :: kd,org
+    real*8,intent(in) :: e,wl
+    ptcl2%cek = kd
+    ptcl2%ceo = org
+    ptcl2%cee = e
+    ptcl2%cew = wl
+  end subroutine nx_ceset
+!
+!
+  pure subroutine nx_ceafter(ptcl2,kd,org,e,wl,mu,vx)
+!-- (SL_CELLEM) the emission just placed by nx_reemit or nx_lineabs: an IMC
+!-- packet has lab energy and wavelength, a DDMC one comoving
+    type(packet2),intent(inout) :: ptcl2
+    integer,intent(in) :: kd,org
+    real*8,intent(in) :: e,wl,mu,vx
+    real*8 :: f
+    if(ptcl2%stat == 'dead') return
+    if(ptcl2%itype == 2) then
+       call nx_ceset(ptcl2,kd,org,e,wl)
+    else
+       f = 1d0-mu*vx*cinv
+       call nx_ceset(ptcl2,kd,org,e*f,wl/f)
+    endif
+  end subroutine nx_ceafter
+!
+!
+  pure integer function nx_emkind(code)
+!-- (SL_CELLEM) the outcome kind of the diagnostic code packet%em
+    integer,intent(in) :: code
+    select case(mod(mod(code,10000),100))
+    case(3)
+       nx_emkind = em_bf
+    case(4)
+       nx_emkind = em_line
+    case(5)
+       nx_emkind = em_2ph
+    case(2)
+       nx_emkind = em_thermal
+    case default
+       nx_emkind = 0
+    end select
+  end function nx_emkind
 !
 !
   pure subroutine nx_emitwl(kind,idx,wlcmf,ic,rndstate,wlc,ig,lout)
@@ -215,6 +276,7 @@ contains
     e0 = e0*help
     call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
     ptcl%em = nxt_emcode(kind,idx)
+    ptcl%lem = nxt_emline(kind,idx)
     ptcl%icem = 0
     if(nxt_emloc(ptcl%em)) ptcl%icem = ic
     ptcl%ilem = nx_ilem(kind,idx,wlcmf)

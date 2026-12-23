@@ -27,6 +27,32 @@ c-- element Z 0-30) and wavelength band (flx_emband edges [cm])
       real*8,parameter :: flx_emband(flx_nemb+1) = [0d0,912d-8,1500d-8,
      &  2000d-8,3000d-8,5000d-8,7000d-8,1d-4,2.5d-4,1d-3,1d99]
       real*8 :: flx_emch(0:6,0:30,flx_nemb) = 0d0
+c-- (SL_EMION=t) the same for line and bound-free emission by ion stage
+c-- (1 = neutral; packet%em + 10000 stage) and the bands flx_eiband [cm]:
+c-- output.emitchan_ion. Off by default (packet%em < 10000).
+      logical :: flx_emion = .false.
+      integer,parameter :: flx_neib = 9
+      real*8,parameter :: flx_eiband(flx_neib+1) = [912d-8,2000d-8,
+     &  3000d-8,4000d-8,5000d-8,5500d-8,6100d-8,7000d-8,1d-4,2.5d-4]
+      real*8 :: flx_emi(3:4,6,30,flx_neib) = 0d0
+c-- (SL_EMION) per NLTE line: escaped by band of flx_eiband (last
+c-- emission in the line), emitted (sources and re-emissions) and
+c-- absorbed (IMC: at the resonance and continuum diverted to the line)
+c-- in the iteration: output.emitchan_line
+      real*8,allocatable :: flx_lesc(:,:),flx_lemt(:),flx_labs(:)
+c-- (SL_CELLEM) per cell, comoving energy [erg] of the iteration within
+c-- the formal integral's range flx_cewl [cm]: emitted by the outcome
+c-- 1 line, 2 bound-free, 3 thermal (free-free and LTE opacities),
+c-- 4 two-photon, 5 other (shock, X-ray, radiation release) and origin
+c-- 1 source, 2 re-emission after an absorption, 3 continuum absorption
+c-- diverted into a line (in_nltex_cdestmc); absorbed by the process
+c-- 1 NLTE bound-free, 2 other continuum (thermal pool), 3 continuum
+c-- diverted into a line, 4 fast-electron (X-ray), 5 Sobolev line
+c-- resonance, 6 static line profile, 7 line core after an electron
+c-- scattering: output.cellem_mc
+      logical :: flx_cellem = .false.
+      real*8 :: flx_cewl(2) = 0d0
+      real*8,allocatable :: flx_cem(:,:,:),flx_cab(:,:)
 !-- sampled devation of group luminosity
       real*8,allocatable :: flx_lumdev(:,:,:) !(flx_ng,flx_nmu,flx_nom)
 !-- number of escaped particles per group

@@ -12,6 +12,8 @@ module particlemod
 !-- 2 thermal emissivity, 3 bound-free, 4 line, 5 two-photon, 6 shock;
 !-- + 100 Z of the emitting element for 3-5
      integer :: em = 0
+!-- (SL_EMION) NLTE line of the last emission, 0 for any other process
+     integer :: lem = 0
 !-- cell of the last thermal or bound-free emission (part of the cell's
 !-- source function), 0 after any other emission (nxt_ldb)
      integer :: icem = 0
@@ -49,6 +51,11 @@ module particlemod
 !-- scattering on this step, and the comoving energy (nxt_esfar, nxt_efsum)
      integer :: kfa = 0
      real*8 :: efa = 0d0
+!-- (SL_CELLEM) an absorption on this step: process, comoving energy and
+!-- wavelength; and the re-emission: outcome kind, origin (0: none),
+!-- comoving energy and wavelength (nx_caset, nx_ceset, particle_advance)
+     integer :: cap = 0, cek = 0, ceo = 0
+     real*8 :: cae = 0d0, caw = 0d0, cee = 0d0, cew = 0d0
 !-- (nxt_esrates) lines ahead of the packet whose profiles were tested for
 !-- its whole path at its last electron scattering: their resonances are
 !-- passed without absorption until the next scattering or emission

@@ -13,6 +13,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
   use inputparmod
   use dopplermod
   use comptonmod
+  use fluxmod, only:flx_emion,flx_cellem
   use nlteatommod, only:nxa_lnu,nxa_lwl
   use nltexmod, only:nx_nmub,nx_mub
   use nltextrmod
@@ -141,8 +142,10 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
            ptcl2%kfa = kres
            ptcl2%efa = e*elabfact
            d = 0d0
+           if(flx_cellem) call nx_caset(ptcl2,7,e*elabfact,wl/elabfact)
            call nx_lineabs(kres,ic,ix,elabfact,dvdr(ix),x,vx,wl,ig,e,e0,mu,totevelo, &
                 ptcl,ptcl2,rndstate)
+           if(flx_cellem) call nx_ceafter(ptcl2,nx_emkind(ptcl%em),2,e,wl,mu,vx)
            return
         endif
      endif
@@ -529,8 +532,10 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         if(kres>0) then
            ptcl2%kfa = kres
            ptcl2%efa = e*(1d0-mu*vx*cinv)
+           if(flx_cellem) call nx_caset(ptcl2,7,e*(1d0-mu*vx*cinv),wl/(1d0-mu*vx*cinv))
            call nx_lineabs(kres,ic,ix,1d0-mu*vx*cinv,dvdr(ix),x,vx,wl,ig,e,e0,mu,totevelo, &
                 ptcl,ptcl2,rndstate)
+           if(flx_cellem) call nx_ceafter(ptcl2,nx_emkind(ptcl%em),2,e,wl,mu,vx)
            return
         endif
      endif
@@ -594,15 +599,19 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
            endif
         endif
         if(nxt_ntemin>0d0 .and. pc_h*pc_c*elabfact/wl>nxt_ntemin) then
+           if(flx_cellem) call nx_caset(ptcl2,4,e*elabfact,wl/elabfact)
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
         elseif(kpm > 0) then
+           if(flx_cellem) call nx_caset(ptcl2,3,e*elabfact,wl/elabfact)
            ptcl2%kab = kpm
            ptcl2%eab = e*elabfact
            ptcl2%npdiv = ptcl2%npdiv + 1
            call nxt_activate_line(ic,kpm,rndstate,kind,idx,wlcmf,wtb)
         elseif(r1*grd_cap(ig,ic) < grd_capnbf(ig,ic)) then
+           if(flx_cellem) call nx_caset(ptcl2,1,e*elabfact,wl/elabfact)
            call nxt_bfabs(ic,ig,pc_c*elabfact/wl,rndstate,kind,idx,wlcmf,wtb)
         else
+           if(flx_cellem) call nx_caset(ptcl2,2,e*elabfact,wl/elabfact)
            call nxt_kpacket(ic,rndstate,kind,idx,wlcmf,wtb)
         endif
 !-- (in_nltex_cdestmc: the continuum-destruction share of a line outcome)
@@ -663,7 +672,16 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      endif
      if(lremit) then
         call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
+!-- (SL_CELLEM) the re-emission (comoving), of a diverted absorption apart
+        if(flx_cellem) then
+           if(kpm > 0) then
+              call nx_ceafter(ptcl2,kind,3,e,wl,mu,vx)
+           else
+              call nx_ceafter(ptcl2,kind,2,e,wl,mu,vx)
+           endif
+        endif
         ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
         ptcl%icem = 0
         if(nxt_emloc(ptcl%em)) ptcl%icem = ic
         ptcl%ilem = nx_ilem(kind,idx,wlcmf)
@@ -775,9 +793,17 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      mucmf = (mu-vx*cinv)/(1d0-mu*vx*cinv)
      wtb = 1d0
      if(kres>0) then
+!-- (SL_EMION diagnostics: the line absorbed; static profiles are Z >= 3,
+!-- never the H-alpha of nxt_haab)
+        if(flx_emion) then
+           ptcl2%kab = kres
+           ptcl2%eab = e*elabfact
+        endif
+        if(flx_cellem) call nx_caset(ptcl2,6,e*elabfact,wl/elabfact)
         call nxt_activate_line(ic,kres,rndstate,kind,idx,wlcmf,wtb)
         if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
      else
+        if(flx_cellem) call nx_caset(ptcl2,2,e*elabfact,wl/elabfact)
         call nxt_kpacket(ic,rndstate,kind,idx,wlcmf,wtb)
         if(nxt_kkill) kind = em_kill
      endif
@@ -805,7 +831,9 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      e = e*help
      e0 = e0*help
      call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
+     if(flx_cellem) call nx_ceafter(ptcl2,kind,2,e,wl,mu,vx)
      ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
      ptcl%icem = 0
      if(nxt_emloc(ptcl%em)) ptcl%icem = ic
      ptcl%ilem = nx_ilem(kind,idx,wlcmf)
@@ -842,6 +870,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
 !-- absorbed: macro-atom in the upper level
         ptcl2%kab = kres
         ptcl2%eab = e*elabfact
+        if(flx_cellem) call nx_caset(ptcl2,5,e*elabfact,wl/elabfact)
         if(nxt_tau0>0d0) then
 !-- benchmark: pure scattering in the same line
            kind = em_line
@@ -878,7 +907,9 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         e = e*help
         e0 = e0*help
         call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
+        if(flx_cellem) call nx_ceafter(ptcl2,kind,2,e,wl,mu,vx)
         ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
         ptcl%icem = 0
         if(nxt_emloc(ptcl%em)) ptcl%icem = ic
         ptcl%ilem = nx_ilem(kind,idx,wlcmf)

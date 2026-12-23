@@ -1054,6 +1054,8 @@ c     ---------------------------
       integer :: isnd3f(flx_ng,flx_nmu,flx_nom)
       real*8 :: snd3f(flx_ng,flx_nmu,flx_nom)
       real*8 :: help,emch(0:6,0:30,flx_nemb)
+      real*8 :: emi(3:4,6,30,flx_neib)
+      real*8,allocatable :: lt1(:),lt2(:,:)
 c
 c-- flux dim==3
       n = flx_ng*flx_nmu*flx_nom
@@ -1075,6 +1077,39 @@ c
       emch = flx_emch
       call mpi_reduce(emch,flx_emch,size(emch),MPI_REAL8,MPI_SUM,
      &  impi0,MPI_COMM_WORLD,ierr)
+      if(flx_emion) then
+       emi = flx_emi
+       call mpi_reduce(emi,flx_emi,size(emi),MPI_REAL8,MPI_SUM,
+     &  impi0,MPI_COMM_WORLD,ierr)
+       if(allocated(flx_lesc)) then
+        allocate(lt2(size(flx_lesc,1),size(flx_lesc,2)))
+        lt2 = flx_lesc
+        call mpi_reduce(lt2,flx_lesc,size(lt2),MPI_REAL8,MPI_SUM,
+     &   impi0,MPI_COMM_WORLD,ierr)
+        deallocate(lt2)
+        allocate(lt1(size(flx_lemt)))
+        lt1 = flx_lemt
+        call mpi_reduce(lt1,flx_lemt,size(lt1),MPI_REAL8,MPI_SUM,
+     &   impi0,MPI_COMM_WORLD,ierr)
+        lt1 = flx_labs
+        call mpi_reduce(lt1,flx_labs,size(lt1),MPI_REAL8,MPI_SUM,
+     &   impi0,MPI_COMM_WORLD,ierr)
+        deallocate(lt1)
+       endif
+      endif
+c-- (SL_CELLEM) per-cell emission and absorption
+      if(flx_cellem .and. allocated(flx_cem)) then
+       allocate(lt1(size(flx_cem)))
+       lt1 = reshape(flx_cem,[size(flx_cem)])
+       call mpi_reduce(lt1,flx_cem,size(lt1),MPI_REAL8,MPI_SUM,
+     &  impi0,MPI_COMM_WORLD,ierr)
+       deallocate(lt1)
+       allocate(lt2(size(flx_cab,1),size(flx_cab,2)))
+       lt2 = flx_cab
+       call mpi_reduce(lt2,flx_cab,size(lt2),MPI_REAL8,MPI_SUM,
+     &  impi0,MPI_COMM_WORLD,ierr)
+       deallocate(lt2)
+      endif
 c
       end subroutine reduce_fluxtally
 c

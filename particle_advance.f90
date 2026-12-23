@@ -20,6 +20,7 @@ subroutine particle_advance
   use sourcemod
   use nltexmod, only:nx_nmub,nx_mub
   use nltextrmod, only:nxt_pmcap,nxt_pmcapn
+  use nltextrmod, only:nxt_cemit,nxt_cabs
   use nltextrmod, only:nxt_on,nxt_jbsum,nxt_jbcnt,nxt_jxsum,nxt_jlsum,nxt_jlosum,nxt_jlown,nxt_lgrp,nxt_static_tally,nxt_tabs, &
        nxt_jwsum,nxt_jwsq,nxt_window_tally,nxt_haem,nxt_haab,nxt_kha,nxt_efsum,nxt_efcnt,nxt_jmsum
   implicit none
@@ -101,7 +102,8 @@ subroutine particle_advance
 !$omp    grp_ng,grp_wl,grd_igeom,grd_sig,grd_cap,grd_capsc,grd_eamp, &
 !$omp    trn_tauddmc,trn_taulump,trn_noampfact,trn_errorfatal, &
 !$omp    grd_vxarr,grd_methodswap,t_pckt_stat,transport,diffusion, &
-!$omp    in_puretran,in_io_dogrdtally,in_nomp,nxt_on,nxt_lgrp,nxt_kha) &
+!$omp    in_puretran,in_io_dogrdtally,in_nomp,nxt_on,nxt_lgrp,nxt_kha,flx_emion,flx_labs,flx_lemt, &
+!$omp    flx_cellem) &
 !$omp private(ptcl,ptcl2,cache, &
 !$omp    specarr,glumps,llumps, &
 !$omp    x,y,z,mu,om,wl,e,e0,ix,iy,iz,ic,ig,icold,igold,ixold,limc, &
@@ -230,6 +232,8 @@ subroutine particle_advance
         ptcl2%kem = 0
         ptcl2%kab = 0
         ptcl2%kfa = 0
+        ptcl2%cap = 0
+        ptcl2%ceo = 0
         icold = ic
         igold = ig
         ixold = ix
@@ -275,6 +279,26 @@ subroutine particle_advance
         if(ptcl2%kfa>0) then
            nxt_efsum(ptcl2%kfa,icold) = nxt_efsum(ptcl2%kfa,icold) + ptcl2%efa
            nxt_efcnt(ptcl2%kfa,icold) = nxt_efcnt(ptcl2%kfa,icold) + 1d0
+        endif
+!-- (SL_EMION: the line absorbed and the line re-emitted on this step)
+        if(flx_emion) then
+           if(ptcl2%kab>0) then
+!$omp atomic
+              flx_labs(ptcl2%kab) = flx_labs(ptcl2%kab) + ptcl2%eab
+           endif
+           if(ptcl2%kfa>0) then
+!$omp atomic
+              flx_labs(ptcl2%kfa) = flx_labs(ptcl2%kfa) + ptcl2%efa
+           endif
+           if(ptcl2%kem>0) then
+!$omp atomic
+              flx_lemt(ptcl2%kem) = flx_lemt(ptcl2%kem) + ptcl2%eem
+           endif
+        endif
+!-- (SL_CELLEM: the absorption and the re-emission of this step in its cell)
+        if(flx_cellem) then
+           if(ptcl2%cap>0) call nxt_cabs(icold,ptcl2%cap,ptcl2%cae,ptcl2%caw)
+           if(ptcl2%ceo>0) call nxt_cemit(icold,ptcl2%cek,ptcl2%ceo,ptcl2%cee,ptcl2%cew)
         endif
 !-- (diagnostics: Halpha absorbed at its resonances and emitted by the macro-atom)
         if(nxt_kha>0) then

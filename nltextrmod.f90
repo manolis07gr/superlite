@@ -169,6 +169,8 @@ module nltextrmod
 !-- diffusion limit, J = S to second order in 1/tau, with no Monte Carlo
 !-- tally of the radiation from elsewhere: Lambda* = 1)
   logical,public :: nxt_ldbone = .false.
+!-- this rank is the master rank (set in superlite; diagnostics written by one rank)
+  logical,public :: nxt_lmpi0 = .true.
   real*8,allocatable,public :: nxt_jxsum(:,:) !(ng,ncell)
 !-- (the J of the groups without the emission of the NLTE lines inside them,
 !-- which the lines themselves see: in the groups in local detailed
@@ -428,6 +430,9 @@ module nltextrmod
   real*8,public :: nxt_dopmc = 0d0
   real*8,parameter,public :: nxt_dopx = 4d0, nxt_dopw = 2d0
   integer,public :: nxt_dopz = 3
+!-- (in_nltex_dophom: obsolete, kept so that old inputs read. The slow-cell
+!-- test is always on the velocity scale of the flow, max(|dv/dr|,v/r) r.)
+  logical,public :: nxt_dophom = .false.
   logical,allocatable,public :: nxt_lstat(:)  !(nlin) static profile in slow cells
   logical,public :: nxt_anystat = .false.     !an active line with a static profile
 !-- (nxt_dopes: the static lines of the slow cells escape their trapping
@@ -458,7 +463,8 @@ module nltextrmod
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
   public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
-  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
+  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc,nxt_emline
+  public :: nxt_cemit,nxt_cabs
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
   public :: nxt_set_trap,nxt_popweight
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
@@ -1760,6 +1766,7 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   endif
   if(.not.allocated(nxt_ldbd)) allocate(nxt_ldbd(3,2,ncell))
   nxt_ldbd = 0d0
+  if(nxt_ldbtau>0d0) call nxt_ldbdump(ncell,ng,vol,dr,cap)
   do i=1,ncell
      if(vol(i)<=0d0) cycle
      kd = 0
@@ -1840,6 +1847,88 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
      enddo
   enddo
 end subroutine nxt_ldb
+!
+!
+subroutine nxt_ldbdump(ncell,ng,vol,dr,cap)
+!-----------------------------------------------------------------------
+! Diagnostic (environment SL_LDBDUMP=t, off by default; changes nothing
+! else): rank 0 appends to output.nltex_ldbg, per call of nxt_ldb (one per
+! iteration), each cell's groups in local detailed balance (tau = kappa dr
+! >= nxt_ldbtau): per cell a line
+!   cell, groups at 504-912 A, LDB ones, 10 <= tau < nxt_ldbtau,
+!   nxt_ldbtau <= tau < 3 nxt_ldbtau, the same at 228-504 A, LDB groups of
+!   the cell, groups that changed state since the previous call
+! and then the indices of its LDB groups and their absorption opacity kappa
+! [1/cm] (read by Tools/cell_jtest, SL_LDBG).
+!-----------------------------------------------------------------------
+  integer,intent(in) :: ncell,ng
+  real*8,intent(in) :: vol(ncell),dr(ncell)
+  real*4,intent(in) :: cap(ng,ncell)
+  logical,save :: linit = .false., lon = .false.
+  integer,save :: ncall = 0
+  logical,allocatable,save :: prev(:,:)
+  character(len=8) :: arg
+  integer :: ios,i,ig,ib,nl,nf,cnt(4,2)
+  integer :: lst(ng)
+  real*8 :: tau,wl
+  logical :: lnow(ng),lfirst
+!
+  if(.not.linit) then
+     linit = .true.
+     call get_environment_variable('SL_LDBDUMP',arg,status=ios)
+     if(ios==0) lon = arg(1:1)=='t' .or. arg(1:1)=='T' .or. arg(1:1)=='1'
+     if(lon .and. nxt_lmpi0) write(6,'(1x,a)') 'NLTE LDB: per-group dump to output.nltex_ldbg (SL_LDBDUMP)'
+  endif
+  if(.not.lon .or. .not.nxt_lmpi0) return
+  if(.not.allocated(nxt_nug)) return
+  if(size(nxt_nug)/=ng) return
+  lfirst = .not.allocated(prev)
+  if(lfirst) then
+     allocate(prev(ng,ncell))
+     prev = .false.
+  endif
+  ncall = ncall + 1
+  if(ncall==1) then
+     open(4,file='output.nltex_ldbg',status='replace')
+     write(4,'(a,f8.2)') '# LDB groups (tau = kappa dr >= nxt_ldbtau) per nxt_ldb call; nxt_ldbtau =',nxt_ldbtau
+     write(4,'(a)') '# cell  n504 ldb504 t10-30 t30-90  n228 ldb228 t10-30 t30-90  nldb nflip, then the LDB group indices'
+  else
+     open(4,file='output.nltex_ldbg',status='old',position='append')
+  endif
+  write(4,'(a,i6)') '# call',ncall
+  do i=1,ncell
+     cnt = 0
+     nl = 0
+     nf = 0
+     lnow = .false.
+     if(vol(i)>0d0) then
+        do ig=1,ng
+           tau = cap(ig,i)*dr(i)
+           lnow(ig) = tau>=nxt_ldbtau
+           wl = cc/nxt_nug(ig)
+           ib = 0
+           if(wl>=504d-8 .and. wl<912d-8) ib = 1
+           if(wl>=228d-8 .and. wl<504d-8) ib = 2
+           if(ib>0) then
+              cnt(1,ib) = cnt(1,ib) + 1
+              if(lnow(ig)) cnt(2,ib) = cnt(2,ib) + 1
+              if(tau>=10d0 .and. tau<nxt_ldbtau) cnt(3,ib) = cnt(3,ib) + 1
+              if(tau>=nxt_ldbtau .and. tau<3d0*nxt_ldbtau) cnt(4,ib) = cnt(4,ib) + 1
+           endif
+           if(lnow(ig)) then
+              nl = nl + 1
+              lst(nl) = ig
+           endif
+        enddo
+     endif
+     if(.not.lfirst) nf = count(lnow .neqv. prev(:,i))
+     prev(:,i) = lnow
+     write(4,'(i6,8i7,2i7)') i,cnt(:,1),cnt(:,2),nl,nf
+     if(nl>0) write(4,'(20i6)') lst(1:nl)
+     if(nl>0) write(4,'(1p,10e12.4)') cap(lst(1:nl),i)
+  enddo
+  close(4)
+end subroutine nxt_ldbdump
 !
 !
 pure function nxt_lsldb(tau) result(ls)
@@ -3484,6 +3573,8 @@ end function nxt_emloc
 pure function nxt_emcode(kind,idx) result(code)
 !-- emission process for the diagnostics (packet%em): 2 thermal emissivity,
 !-- 3 bound-free, 4 line, 5 two-photon, + 100 Z of the element
+!-- (+ 10000 ion stage of the line or bound-free emitter with SL_EMION)
+  use fluxmod, only:flx_emion
   integer,intent(in) :: kind,idx
   integer :: code
   code = 2
@@ -3491,12 +3582,63 @@ pure function nxt_emcode(kind,idx) result(code)
   select case(kind)
   case(em_line,em_lines)
      code = 4 + 100*nxa_el(nxa_lel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lion(idx))%stage
   case(em_bf)
      code = 3 + 100*nxa_el(nxa_lvel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lvion(idx))%stage
   case(em_2ph)
      code = 5 + 100*nxa_el(nxa_ion(nxt_2pion(idx))%el)%z
   end select
 end function nxt_emcode
+!
+!
+pure function nxt_emline(kind,idx) result(k)
+!-- (SL_EMION diagnostics, packet%lem) the NLTE line of a line emission, 0 otherwise
+  use fluxmod, only:flx_emion
+  integer,intent(in) :: kind,idx
+  integer :: k
+  k = 0
+  if(flx_emion .and. (kind==em_line .or. kind==em_lines) .and. idx>0) k = idx
+end function nxt_emline
+!
+!
+subroutine nxt_cemit(ic,kind,org,e,wlc)
+!-- (SL_CELLEM) the comoving energy e emitted in cell ic at comoving
+!-- wavelength wlc by the outcome kind (0: other) of origin org (fluxmod)
+  use fluxmod, only:flx_cellem,flx_cem,flx_cewl
+  integer,intent(in) :: ic,kind,org
+  real*8,intent(in) :: e,wlc
+  integer :: c
+  if(.not.flx_cellem) return
+  if(wlc < flx_cewl(1) .or. wlc > flx_cewl(2)) return
+  select case(kind)
+  case(em_line,em_lines)
+     c = 1
+  case(em_bf)
+     c = 2
+  case(em_thermal)
+     c = 3
+  case(em_2ph)
+     c = 4
+  case default
+     c = 5
+  end select
+!$omp atomic
+  flx_cem(c,org,ic) = flx_cem(c,org,ic) + e
+end subroutine nxt_cemit
+!
+!
+subroutine nxt_cabs(ic,iproc,e,wlc)
+!-- (SL_CELLEM) the comoving energy e absorbed in cell ic at comoving
+!-- wavelength wlc by the process iproc (fluxmod)
+  use fluxmod, only:flx_cellem,flx_cab,flx_cewl
+  integer,intent(in) :: ic,iproc
+  real*8,intent(in) :: e,wlc
+  if(.not.flx_cellem) return
+  if(wlc < flx_cewl(1) .or. wlc > flx_cewl(2)) return
+!$omp atomic
+  flx_cab(iproc,ic) = flx_cab(iproc,ic) + e
+end subroutine nxt_cabs
 !
 !
 pure subroutine nxt_kredraw(ic,state,kind,idx,wlc,wt)

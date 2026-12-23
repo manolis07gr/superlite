@@ -1,37 +1,52 @@
 {
- "ibn_V3": {
-  "L_3500_10000": 1.5367e+42,
+ "ibn_H6": {
+  "L_3500_10000": 1.6413e+42,
   "bands": {
-   "3700-4500": 1.7747,
-   "4500-5300": 1.4948,
-   "6200-7000": 0.6731,
-   "7000-8000": 0.5582,
-   "8000-9000": 0.3858
+   "3700-4500": 1.8517,
+   "4500-5300": 1.4501,
+   "6200-7000": 0.6772,
+   "7000-8000": 0.572,
+   "8000-9000": 0.3849
   },
   "lines": {
    "CaII8500": {
-    "ew": 42.01,
-    "peak": 1.306
+    "ew": 27.9,
+    "peak": 1.213
    },
    "HeI5876": {
-    "ew": 104.95,
-    "peak": 3.431
+    "ew": 110.61,
+    "peak": 3.532
    },
    "HeI6678": {
-    "ew": 54.32,
-    "peak": 2.108
+    "ew": 50.66,
+    "peak": 2.076
    },
    "HeI7065": {
-    "ew": 124.49,
-    "peak": 3.538
+    "ew": 132.13,
+    "peak": 3.696
    },
    "HeII4686": {
-    "ew": 19.11,
-    "peak": 1.466
+    "ew": 20.98,
+    "peak": 1.536
    }
   },
   "lineset": "ibn",
-  "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi V3: F4Tb2 + 11 its with in_nltex_fij2 1500-4000 A at 60 km/s, 2 passes, 1 ray/cell (fij 5-912 A kept), FI L/injected 0.941. Replaces ibn_F4Tb2 (FI L/injected 0.815): L +16.5%, 4500-5300 -7.6%, 7000-8000 -6.6% (normalized at 5300-5900, which rose 18%), Ca II 8500 EW 81->42 A, He II 4686 EW 15.3->19.1 A"
+  "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi H6 (CSM_PHYSICS 4.9: cell 33 held at 11700 K for one chunk from W10, then H2-H6 free, ldb 30, dopmc 2, lgrid), FI-only rerun of the H6 state, 12-pass recipe (stopped at pass 10 by in_fi_nestol), within 0.1% of the in-run FI. Replaces ibn_V3 (not converged). The FI carries the open FI-over-MC excess (FI/MC 1.10 at 1000-25000 A); the MC bands of H6 are in Tools/regress/README.md. CaII8500 is a blend metric set by its left continuum window, not a Ca II measure."
+ },
+ "ibn_H6_mc": {
+  "L_3500_10000": 1.5026e+42,
+  "bands": {
+   "3700-4500": 1.7661,
+   "4500-5300": 1.4655,
+   "6200-7000": 0.6813,
+   "7000-8000": 0.5583,
+   "8000-9000": 0.4035
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo of D22SCoNi H6 (mean of its last 2 iterations, output.flx_luminos), beside the FI record ibn_H6: the primary comparison with CMFGEN for this model; a fix of the FI-over-MC excess must leave it passing. Check with: check ibn_H6_mc RUNDIR (a run of >= 2 iterations from the H6 state).",
+  "source": "mc"
  },
  "icn_D22U12S": {
   "L_3500_10000": 1.725e+42,

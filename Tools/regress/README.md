@@ -32,6 +32,7 @@ level, even though its bands relative to the data are stable to 0.07.
 | slsn_X30 | the mean of four FI-only spectra (`in_fi_only`, `in_nltex_esrates = t`, `in_fi_nes = 0` by design), one on each of the final states of `x30_jt1b`-`e`; check the mean of the same four | a single state's FI is not converged in 7000-8000 A (below). Earlier: one FI on `re2_x30`, FI/MC L 1.005; tkill hybrid with 12 passes put 3700-4500 A 0.11 low (L 1.072) |
 | slsn_X30_mc | Monte Carlo, `--mc --mcits 2`; a new chunk drops its first iteration | the first-iteration offset of X30 was a bug, fixed (below) |
 | iin_D16A20H | runH5 12-pass FI | |
+| ibn_H6 | `in_fi_only` on the H6 state, H6's own FI settings (`in_fi_nes = 12`, `in_fi_nesdv = 60`, `in_fi_nestol = 1e-3`, Doppler profiles on the comoving line grid) | the in-run FI of H6 and the FI-only rerun agree within 0.1 % (bands 0.005 %, EWs 0.1 %) |
 
 Use the same recipe for the check as for the record.
 
@@ -219,6 +220,15 @@ its floor may be drift rather than noise. With the floors, the chunk-c FI passes
   0.68 against 1.11 0.94 0.92 before) and towards it at +22/+14 d (2019hgp +22 d red 1.41 1.51 2.11
   against 1.59 1.87 2.76). D22U12S moves by 0.02-0.08.
 
+Monte Carlo records (`--mc`, no lines): `ibn_H6_mc`, the Monte Carlo of H6 beside `ibn_H6`.
+Check a run directory of at least two iterations from the record's state:
+
+    python3 Tools/regress_analogs.py check ibn_H6_mc RUNDIR
+
+The bands and L are exact bin-overlap integrals of `output.flx_luminos` (mean of the last two
+iterations, the `mcits` of the record) over the bins of `output.flx_grid`. Iteration-to-iteration
+noise is ≤ 0.6 % per band in H6, well inside the 3 % tolerance.
+
 ## icn_E06f (replaces icn_E06u) and icn_D22U12S re-recorded with in_nltex_tecdest
 
 `in_nltex_tecdest` is on by default: the thermal balance's solves of the rates use each cell's own
@@ -242,7 +252,57 @@ with C II 64.7 and O I 8446 33.1 A.  icn_D22U12S (4 iterations with the option f
 against its old record (bands <= 0.003, EWs <= 0.6 A) and is re-recorded from that run.  slsn_X30 and
 iin_D16A20H have `in_tesolve = f`, never reach the option, and keep their records.
 
-## ibn_V3 (replaces ibn_F4Tb2)
+## ibn_H6 (replaces ibn_V3)
+
+V3 was not converged: 3 more iterations raise its UV by 4-8 % and L by 1.7 % (CSM_PHYSICS 4.9).
+ibn_H6 is the converged D22SCoNi state H6 (cell 33 held at 11700 K for one chunk from W10, then
+the free chunks H2-H6, ≲ 1 % per chunk; CSM_PHYSICS 4.9). The record is the FI-only rerun of
+the H6 state with the build of 9459175 and H6's own FI settings. It reproduces the in-run FI of
+H6 within 0.1 %: bands within 0.005 %, L identical, EWs within 0.1 %. (The rerun's coarse passes
+stopped at pass 10 by `in_fi_nestol`; the in-run FI ran 12.) ibn_V3 fails against it by design:
+
+| | ibn_V3 | ibn_H6 | |
+|---|---|---|---|
+| 3700-4500 / 5300-5900 | 1.775 | 1.852 | +4.3 % |
+| 4500-5300 / 5300-5900 | 1.495 | 1.450 | -3.0 % |
+| 6200-7000, 7000-8000, 8000-9000 | 0.673, 0.558, 0.386 | 0.677, 0.572, 0.385 | ≤ 2.5 % |
+| L(3500-10000 A) | 1.537e42 | 1.641e42 | +6.8 % |
+| He I 5876 / 6678 / 7065 EW | 105 / 54 / 124 A | 111 / 51 / 132 A | |
+| He II 4686 EW | 19.1 A | 21.0 A | CMFGEN 12.5 A |
+| CaII8500 EW | 42.0 A | 27.9 A | CMFGEN 4.2 A (same metric) |
+
+Two caveats:
+
+1. **The formal integral of this state carries an open excess over the Monte Carlo.** FI/MC is
+   1.10 in L at 1000-25000 A (largest at 1000-4000 A; CSM_PHYSICS 4.9,
+   T13-T19). From V3_4 to H6 the FI L(3500-10000 A) rises 6.8 % while the Monte Carlo's falls
+   3.4 %. So this record is a regression anchor for the FI, not a validation. A later fix of the
+   FI excess will fail it by design and must be checked against the Monte Carlo bands below,
+   which are the primary comparison with CMFGEN for this model: a fix must not move them.
+
+   Monte Carlo of H6 (record `ibn_H6_mc`, `--mc`: `output.flx_luminos`, the bins over each band,
+   mean of the last two iterations; the two agree to ≤ 0.6 % in every band; V3_4 fails it in
+   4500-5300 A, +4.4 %, and L, +3.5 %):
+
+   | | 3700-4500 | 4500-5300 | 6200-7000 | 7000-8000 | 8000-9000 | L(3500-10000 A) |
+   |---|---|---|---|---|---|---|
+   | V3_4 MC | 1.747 | 1.530 | 0.675 | 0.545 | 0.398 | 1.555e42 |
+   | H6 MC | 1.766 | 1.466 | 0.681 | 0.558 | 0.404 | 1.503e42 |
+
+   (bands over the 5300-5900 A mean; L in erg/s). First recorded with a parse of
+   `output.flx_grid` that took the header's last token as the first bin edge, which put every bin
+   one bin (0.33 % in wavelength) too blue; with the header parsed (as csm-icn bbb157f) the
+   values move by ≤ 0.2 % and every PASS/FAIL above stands.
+
+2. **CaII8500 is a blend metric, not a Ca II measure.** The 8400-8750 A region is a blend in both
+   codes, with no isolated triplet. Its EW is set by the continuum windows: from V3_4 to H6 the mean
+   FI flux in the line window (8460-8700 A) changes by -1.5 % and the right window (8720-8760 A)
+   by +0.1 %, while the left window (8400-8440 A) rises by 6.8 %, part of a 7-13 % rise over
+   8000-8450 A from the FI excess above. CMFGEN's EW in this region is 4 to 78 A depending on the
+   continuum windows (4.2 A with this metric). In absolute flux H6/CMFGEN is 0.93 in the left
+   window (V3 0.87), 1.14 in the line window (1.15) and 1.23 in the right window (1.23).
+
+## ibn_V3 (replaced by ibn_H6; replaced ibn_F4Tb2)
 
 The Ibn analog is re-recorded with the second NLTE J band, `in_nltex_fij2`, at
 1500-4000 A, 60 km/s, 2 passes and 1 ray per cell. The run is D22SCoNi V3: F4Tb2
@@ -278,7 +338,9 @@ terms every band moves toward CMFGEN (FI/CMFGEN):
   radiation-driven heating of cells 34-35, where T_e rises by about 500 K.
 - The 5300-7000 A bands now overshoot CMFGEN by 4-11 %, as Fe II pseudo-continuum.
 
-The FI-only rerun of the V3 state against this record is still to be run.
+The FI-only rerun of the V3 state (`in_fi_only`, 1 iteration) PASSED against the ibn_V3
+record: bands and L within 0.1 %, EWs within 0.6 %.
+
 
 ## slsn_X30_mc re-recorded with the static-profile criterion over the radius
 
