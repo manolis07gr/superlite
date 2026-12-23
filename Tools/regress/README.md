@@ -125,8 +125,8 @@ larger than the 3 % band tolerance.  The intended check (a code change, FI-only 
 
 **Open: static-cell J.**  The MC-vs-FI J of static cells is an open question (Ibn: in static cells
 the MC UV J is 0.2-0.6 of the FI's at the same chi/eta, with no leak; the cause is not yet
-separated, q87 running).  X30 has 70 static cells (`in_nltex_dopmc = 2`, H and He static with
-`in_nltex_dopz = 1`), and the lines that form there may move when that is resolved.  A split of
+separated, q87 running).  X30 had 70 static cells (`in_nltex_dopmc = 2`, H and He static with
+`in_nltex_dopz = 1`); with the radius criterion (below) it has none.  A split of
 FI/MC into static- and Sobolev-cell contributions needs an instrumented FI (emergent flux by
 emitting cell); the committed code has none.
 
@@ -279,3 +279,22 @@ terms every band moves toward CMFGEN (FI/CMFGEN):
 - The 5300-7000 A bands now overshoot CMFGEN by 4-11 %, as Fe II pseudo-continuum.
 
 The FI-only rerun of the V3 state against this record is still to be run.
+
+## slsn_X30_mc re-recorded with the static-profile criterion over the radius
+
+The slow-cell test of `in_nltex_dopmc` now compares max(|dv/dr|, |v/r|)·r, not the velocity span
+across a cell, with the Doppler widths (CSM_PHYSICS, `in_nltex_dopmc`).  X30's 70 static cells
+were an artefact of its fine zoning; it now has none.  Other records: E06f had no static
+cells before or after (Monte Carlo byte-identical); slsn_X30 passes at +0.0 % (FI-only on a saved
+state; FI 2.8e-7 from the old build, so ibn_V3 is unaffected).  slsn_X30_mc fails against the new
+code by design and is re-recorded from `rA_x30mc` (3 iterations from `re2_x30`'s state,
+`--mc --mcits 2`, its 2-3):
+
+| | old slsn_X30_mc | new | change |
+|---|---|---|---|
+| 3700-4500 | 1.7997 | 2.1813 | +21.2 % |
+| 4500-5300 | 1.4605 | 1.7624 | +20.7 % |
+| 6200-7000 | 0.8117 | 0.7107 | -12.4 % |
+| 7000-8000 | 0.4532 | 0.4405 | -2.8 % |
+| 8000-9000 | 0.2882 | 0.2911 | +1.0 % |
+| L(3500-10000 A) | 6.732e42 | 5.822e42 | -13.5 % |

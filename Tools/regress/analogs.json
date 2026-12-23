@@ -288,18 +288,18 @@
   "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings, dopmc 2, in_nltex_esrates t, in_nltex_jtrap 1): mean of four fi-only spectra (in_fi_nes 0) on the final states of x30_jt1b..e (re2_x30 + 4 chunks of 4 MC its); Tools/regress/README.md"
  },
  "slsn_X30_mc": {
-  "L_3500_10000": 6.7316e+42,
+  "L_3500_10000": 5.8223e+42,
   "bands": {
-   "3700-4500": 1.7997,
-   "4500-5300": 1.4605,
-   "6200-7000": 0.8117,
-   "7000-8000": 0.4532,
-   "8000-9000": 0.2882
+   "3700-4500": 2.1813,
+   "4500-5300": 1.7624,
+   "6200-7000": 0.7107,
+   "7000-8000": 0.4405,
+   "8000-9000": 0.2911
   },
   "lines": {},
   "lineset": "none",
   "mcits": 2,
-  "note": "Monte Carlo bands of re2_x30 (its 5-6 of 6, in_nltex_esrates t, from x30/c6); a check chunk must drop its first iteration (warm-start offset, Tools/regress/README.md)",
+  "note": "Monte Carlo bands of rA_x30mc (its 2-3 of 3 from re2_x30's state, in_nltex_esrates t, static-profile criterion max(|dv/dr|,|v/r|)*r_c < dopmc*v_D: 0 static cells, was 70); a check chunk must drop its first iteration (warm-start offset, Tools/regress/README.md)",
   "source": "mc"
  }
 }
