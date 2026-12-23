@@ -1,0 +1,11 @@
+# IIn visual check: model spectra at 2, 20 and 40 d
+
+Model spectra of the SuperLite twin of Dessart et al. (2016) model A, for a by-eye comparison with
+the closest-phase SN 1998S spectra (analogs, not fits). Each file starts with `#` header lines
+(run, build, spectrum type, L_bol, the structure's parameters, the recipe, the convergence
+status and the closest observed spectrum), then lambda [A] and L_lambda [erg/s/A], rest frame,
+mean over 5 A bins, 4 significant figures.
+
+- `iin_day02_fuD2.txt`: 2 d, U1 baseline, FI nes 0, 1150-10000 A; provisional (3 iterations).
+- `iin_day20_fuU1L.txt`: 20 d, U1 baseline u1L_6, FI nes 0, 1150-10000 A; provisional.
+- `iin_day40_fw40c_preU1.txt`: 40 d, pre-U1 record (T held fixed), FI 3500-10000 A.
