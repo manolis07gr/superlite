@@ -207,6 +207,13 @@ module nltextrmod
   real*8,allocatable,public :: nxt_neothloc(:) !(gas_ncell) electrons per atom from the other elements
   real*4,allocatable,public :: gas_capnbf(:,:) !(ng,gas_ncell)
   real*4,allocatable,public :: gas_emnbf(:,:) !(ng,gas_ncell)
+!-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent) group opacity of the
+!-- channels of the LTE-opacity term (physical_opacity_nlte): 1 core shells
+!-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption, 4 its
+!-- emission, 5 thermal share of the LTE lines; and the scale of the top
+!-- states' re-emission (in_nltex_topemit: 1 'kirc', 'econ' per cell)
+  real*4,allocatable,public :: gas_capch(:,:,:) !(ng,gas_ncell,5)
+  real*8,allocatable,public :: gas_topes(:) !(gas_ncell)
 !-- lines and groups
   integer,allocatable,public :: nxt_lgrp(:)   !(nlin) group of the line
   integer,allocatable,public :: nxt_isrt(:)   !(nlin) position of line k in the active list, 0 if inactive

@@ -457,6 +457,24 @@ c-- detected shocks and in_shock_rs1..rs2), where the CIE cooling flow's
 c-- own < 100 A emission is otherwise absorbed by the top states' core
 c-- shells of the shock gas (CSM_PHYSICS 4.11); elsewhere kept (off: kept)
       logical :: in_shock_nocore = .false.
+c-- emission counterpart of the core-shell absorption of the top states
+c-- (Verner & Yakovlev 1995; without in_nltex_topcore): 'none' absorption
+c-- only (heats); 'kirc' Kirchhoff at T_e with the actual top-state
+c-- population (recombination-continuum shape kappa*B_nu(T_e)); 'econ' the
+c-- same shape, scaled per cell so the emission equals the absorption of
+c-- the last Monte Carlo J (net zero in the thermal balance)
+      character(4) :: in_nltex_topemit = 'none'
+c-- the core-shell absorption of the NLTE ions (and of the top states with
+c-- in_nltex_topemit = 'none') makes fast photoelectrons at every photon
+c-- energy, not only above in_nt_emin: into the non-thermal deposition
+c-- (heat, ionization, excitation shares), only the heat share heats.
+c-- Needs in_nt_emin > 0 (the deposition and its shares; off: as before)
+      logical :: in_nltex_corent = .false.
+c-- diagnostic: the LTE-opacity term of the thermal balance (tebal lte_net)
+c-- split by channel into output.teldiag_NNNN (core shells of the NLTE ions,
+c-- of the top states, LTE bound-free, LTE lines, rest; each below/above
+c-- in_nt_emin)
+      logical :: in_te_ldiag = .false.
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -642,6 +660,7 @@ c-- runtime parameter namelist
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
      & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,in_shock_nocore,
+     & in_nltex_topemit,in_nltex_corent,in_te_ldiag,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
@@ -859,6 +878,9 @@ c
       call inserti(in_nltex_maxit,in_i,ii)
       call insertl(in_nltex_topcore,in_l,il)
       call insertl(in_shock_nocore,in_l,il)
+      call insertc(in_nltex_topemit,in_c,ic)
+      call insertl(in_nltex_corent,in_l,il)
+      call insertl(in_te_ldiag,in_l,il)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)
@@ -1074,6 +1096,9 @@ c
       if(in_tion/='hydr'.and.in_tion/='elec'.and.in_tion/='nebu')
      &  stop 'in_tion: hydr|elec|nebu'
       if(in_tion=='nebu'.and..not.in_nltex) stop 'in_tion: NLTE ions'
+      if(in_nltex_topemit/='none'.and.in_nltex_topemit/='kirc'.and.
+     &  in_nltex_topemit/='econ')
+     &  stop 'in_nltex_topemit: none|kirc|econ'
       if(in_te_damp<=0d0.or.in_te_damp>1d0) stop 'in_te_damp: (0,1]'
       if(len_trim(in_fi_mask)>0.and..not.in_fi_doppler)
      &  stop 'in_fi_mask: needs in_fi_doppler'
