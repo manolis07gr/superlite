@@ -15,6 +15,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
   use inputparmod
   use nltextrmod, only:nxt_on,nxt_ntemin,nxt_kq,grd_capnbf,nxt_bfabs,nxt_kpacket,nxt_kkill,nxt_pkill,nxt_kredraw,em_kill, &
        nxt_nonthermal,nxt_emcode,nxt_emloc,em_line,em_lines,nxt_cdestmc,nxt_pmf,nxt_pmpick,nxt_activate_line,nxt_pdest,nxt_pmcap
+  use nltextrmod, only:nxt_kfl,nxt_kfluor
   use nxemitmod, only:nx_emitwl,nx_place,line_mu,nx_linees,nx_ilem
   implicit none
 !
@@ -60,7 +61,7 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
 !-- NLTE macro-atoms: absorption and re-emission
   integer :: kind,idx,ilo,ihi,imid
   real*8 :: nu,wlcmf,wlc,mucmf
-  logical :: lout,lddmc
+  logical :: lout,lddmc,lfl
 
   integer,pointer :: ix, ic, ig
   integer,parameter :: iy=1, iz=1
@@ -564,7 +565,12 @@ pure subroutine diffusion11(ptcl,ptcl2,vx,vy,vz,cache,rndstate,&
               endif
            endif
         endif
-        if(nxt_ntemin>0d0 .and. pc_h*nu>nxt_ntemin) then
+!-- (in_nltex_kfluor: the K-alpha share re-emitted as fluorescence)
+        lfl = .false.
+        if(nxt_kfl .and. kpm==0) call nxt_kfluor(iiig,ic,rndstate,lfl,kind,idx,wlcmf)
+        if(lfl) then
+           continue
+        elseif(nxt_ntemin>0d0 .and. pc_h*nu>nxt_ntemin) then
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
         elseif(kpm > 0) then
            ptcl2%npdiv = ptcl2%npdiv + 1

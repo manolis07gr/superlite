@@ -186,6 +186,34 @@ c     --------------------------------------------
 c
 c
 c
+      pure function bfxs_kshell(nz,ne,e) result(xs)
+c     ---------------------------------------------
+      implicit none
+      integer,intent(in) :: nz,ne
+      real*8,intent(in) :: e
+      real*8 :: xs
+************************************************************************
+* Photoionization cross-section of the 1s shell [Mb] of an ion with
+* ne >= 3 electrons (a core shell), the Verner & Yakovlev (1995) fit
+* of bfxs_inner: the K-shell share of the core-shell absorption
+* (in_nltex_kfluor).
+************************************************************************
+      real*8 :: p1,y,q,a,b
+      xs = 0d0
+      if(nz<1 .or. nz>30) return
+      if(ne<3 .or. ne>nz) return
+      if(e<bf_ph1(1,1,nz,ne)) return
+      if(bf_ph1(2,1,nz,ne)<=0.) return
+      p1 = -bf_ph1(5,1,nz,ne)
+      y = e/bf_ph1(2,1,nz,ne)
+      q = -0.5*p1 - ll(1) - 5.5
+      a = bf_ph1(3,1,nz,ne)*((y - 1.0)**2 + bf_ph1(6,1,nz,ne)**2)
+      b = sqrt(y/bf_ph1(4,1,nz,ne)) + 1.0
+      xs = a*y**q*b**p1
+      end function bfxs_kshell
+c
+c
+c
 !      subroutine write_verner
 !c     -----------------------
 !      implicit none

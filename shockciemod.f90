@@ -25,7 +25,12 @@ module shockciemod
 !-- shock cells: cumulative normalized spectrum at each table temperature
   integer,allocatable :: shc_cell(:)            !(ncell) index of the shock cell, 0: none
   real*8,allocatable :: cum(:,:,:)              !(nw,nt,nshock)
+!-- (in_shock_hfrac) hard-band mixture: share hfrac drawn from the bins
+!-- 1..nh (all above the energy of shc_bias), weighted
+  real*8 :: hfrac = 0d0
+  integer :: nh = 0
   public :: shc_read,shc_setup,shc_sample,shc_tmin,shc_tmax,shc_group_frac
+  public :: shc_bias
 !
 contains
 !
@@ -128,14 +133,42 @@ pure real*8 function shc_tmax()
 end function shc_tmax
 !
 !
-subroutine shc_sample(l,t,r1,r2,r3,wl)
+subroutine shc_bias(f,emin,nhard)
+!-- (in_shock_hfrac) the share f of the photons at each table temperature is
+!-- drawn from the spectrum above emin [eV] (the bins wholly above it), the
+!-- rest from the whole spectrum.  The drawn probability of bin b is
+!-- q_b = (1-f) p_b + f p_b/P_h (hard bins), (1-f) p_b (others), with P_h
+!-- the hard share at that temperature; the photon has the weight p_b/q_b,
+!-- so the emitted energy is the same in expectation in every bin
+  real*8,intent(in) :: f,emin
+  integer,intent(out) :: nhard
+  real*8 :: lwc
+  hfrac = 0d0
+  nh = 0
+  if(f>0d0 .and. emin>0d0 .and. nw>0) then
+!-- (bin edges ascending in wavelength: the hard bins come first)
+     lwc = log10(12398.42d0/emin)
+     do while(nh<nw)
+        if(ledg(nh+2)>lwc) exit
+        nh = nh + 1
+     enddo
+     if(nh>0 .and. nh<nw) hfrac = f
+     if(hfrac==0d0) nh = 0
+  endif
+  nhard = nh
+end subroutine shc_bias
+!
+!
+subroutine shc_sample(l,t,r1,r2,r3,wl,w)
 !-- comoving wavelength [cm] of a photon of shock cell l emitted by gas at
-!-- temperature t (table range), from three uniform random numbers
+!-- temperature t (table range), from three uniform random numbers; w the
+!-- weight of the hard-band mixture (shc_bias; 1 without it)
   integer,intent(in) :: l
   real*8,intent(in) :: t,r1,r2,r3
   real*8,intent(out) :: wl
+  real*8,intent(out),optional :: w
   integer :: n,j,a,b,m
-  real*8 :: x
+  real*8 :: x,x2,ph
   n = shc_cell(l)
 !-- table temperature: neighbour in log T with the linear weight
   x = (log10(t) - logt(1))/(logt(2) - logt(1))
@@ -143,12 +176,27 @@ subroutine shc_sample(l,t,r1,r2,r3,wl)
   x = x - (j-1)
   if(r1 < x) j = j + 1
   j = min(max(j,1),nt)
-!-- bin: first with cum >= r2
+!-- (hard-band mixture: r2 picks the component and, rescaled, the bin)
+  x2 = r2
+  ph = 0d0
+  if(hfrac>0d0) then
+     ph = cum(nh,j,n)
+     if(ph>1d-8 .and. ph<1d0) then
+        if(r2<hfrac) then
+           x2 = r2/hfrac*ph
+        else
+           x2 = (r2-hfrac)/(1d0-hfrac)
+        endif
+     else
+        ph = 0d0
+     endif
+  endif
+!-- bin: first with cum >= x2
   a = 0
   b = nw
   do while(b-a>1)
      m = (a+b)/2
-     if(cum(m,j,n) >= r2) then
+     if(cum(m,j,n) >= x2) then
         b = m
      else
         a = m
@@ -156,6 +204,16 @@ subroutine shc_sample(l,t,r1,r2,r3,wl)
   enddo
 !-- uniform in log lambda within the bin
   wl = 1d-8*10d0**(ledg(b) + r3*(ledg(b+1) - ledg(b)))
+  if(present(w)) then
+     w = 1d0
+     if(ph>0d0) then
+        if(b<=nh) then
+           w = 1d0/((1d0-hfrac) + hfrac/ph)
+        else
+           w = 1d0/(1d0-hfrac)
+        endif
+     endif
+  endif
 end subroutine shc_sample
 !
 !

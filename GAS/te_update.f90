@@ -32,6 +32,7 @@ subroutine te_update(it)
 !-- LTE-opacity term, gas_capch)
   logical :: lch,lcb,lct
   real*8 :: ecore,fhs,bgv,jhv,hktn,ck,dg(2,4),wdg(2,4)
+  integer :: kf
   integer :: kc
 !-- per cell: previous proposed change of ln T and damping weight
   real*8,allocatable,save :: dprev(:),dloc(:)
@@ -135,7 +136,7 @@ subroutine te_update(it)
 !-- (Shull & van Steenberg), or of all NLTE species (Spencer-Fano,
 !-- nltentmod) with the share in_nt_lumg of the injected energy, of which
 !-- only the heat share heats
-     edep = nxt_ntdep(nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),gas_cap(:,i))
+     edep = nxt_ntdep(nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),nxt_capdep(i))
 !-- (in_nltex_corent: the core-shell absorption below in_nt_emin makes fast
 !-- photoelectrons too: into the deposition, out of the LTE-opacity term,
 !-- its heat share into the external heating below)
@@ -149,6 +150,8 @@ subroutine te_update(it)
            if(pc_h*nxt_nug(ig) > te_ntemin) cycle
            ck = gas_capch(ig,i,1)
            if(lct) ck = ck + gas_capch(ig,i,2)
+!-- (in_nltex_kfluor: not the K-alpha share)
+           if(nxt_kfl) ck = max(ck - sum(gas_capfl(ig,i,:)),0d0)
            ecore = ecore + ck*nxt_jg(ig,l)*nxt_dnug(ig)
         enddo
         ecore = 4d0*pc_pi*ecore
@@ -168,6 +171,14 @@ subroutine te_update(it)
 !-- absorption by the LTE elements (NLTE bound-free is in the NLTE terms)
      capabs = gas_cap(:,i) - gas_capnbf(:,i)
      capem = gas_capemit(:,i)
+!-- (in_nltex_kfluor: the K-alpha share of the core-shell absorption leaves
+!-- the cell as fluorescence, the Monte Carlo re-emits it: not heat)
+     if(nxt_kfl) then
+        do kf=1,nxt_nfl
+           capabs = capabs - gas_capfl(:,i,kf)
+        enddo
+        capabs = max(capabs,0.)
+     endif
 !-- (in_nltex_topemit = 'econ': the top states' core shells re-emit what
 !-- they absorb, net zero: both out of the balance)
      if(lch .and. in_nltex_topemit=='econ') then
@@ -180,6 +191,7 @@ subroutine te_update(it)
            if(pc_h*nxt_nug(ig) > te_ntemin) cycle
            ck = gas_capch(ig,i,1)
            if(lct) ck = ck + gas_capch(ig,i,2)
+           if(nxt_kfl) ck = max(ck - sum(gas_capfl(ig,i,:)),0d0)
            capabs(ig) = max(capabs(ig) - sngl(ck),0.)
         enddo
      endif
