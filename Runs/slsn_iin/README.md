@@ -366,6 +366,27 @@ in r−i and Hα is 3–5 times the tolerance. More packets would beat it: ×4 f
 
 The next test is a bracket that holds the shell and inner CSM (cells 46–48 and 51–55) at T_R instead of the hydro T. It will be run only if the same bracket removes the trough in D16A20H with the bands within tolerance. Targets: He I EW toward 9–10 Å, and the decrement up from 1.8.
 
+### CSM energy released as radiation (`in_lumg_rad = 1`): parked
+
+Input-only test of the variable-T recipe (T solved, `in_nt_lumg = 1`, run `u1ro_xL0` on the original
+structure). Same run with `in_nt_lumg = 0`, `in_lumg_rad = 1` (`u1ro_xR`, 2 iterations warm): the non-shock
+`lumg` energy is emitted as a Planck at the cell's T_R instead of being deposited as fast electrons.
+
+- Line production is unchanged: Sobolev Hα 8.65e41 erg/s (8.45e41), He I 5876 1.24e42 (1.22e42), same cell
+  shares (95 % in cells 1–50). T_e in cells 50–80 moves by ≤ 1 kK; the He I 2³S median of cells 52–62 is 4.1e-11 (4.8e-11).
+- The added outer continuum dilutes every line. FI against `slsn_X30`: L +31 % (+13 %), Hα EW 75 Å (115),
+  Hβ 4.9 (21), He I 5876 −2.0 (5.4). Monte Carlo UV/red 1.83 (3.00) at the same L.
+- The FI and the Monte Carlo disagree more with it: FI/MC 1.29 at 1000–4000 Å and 0.84 at 4000–25 000 Å
+  (1.18 and 1.05 without). That gap is not yet explained, so part of the EW drop may be the FI's treatment
+  of this emission rather than physics.
+
+Not an improvement for X30 against CMFGEN's model X or SN 2010jl; `u1ro_xL0` stays the best variable-T state.
+
+CMFGEN's model X held the HERACLES temperature: "time dependence is implicitly taken into account since
+we fix the temperature" (Dessart et al. 2015, §3.2; §3.1: CMFGEN uses HERACLES's density, temperature and velocity). Like for like with CMFGEN is therefore the
+fixed-T run (`in_tesolve = f`). The solved T_e of cells 51–70 (13–15 kK, against HERACLES's 17–19) is a
+physics difference, radiative equilibrium against the RHD gas T, to be judged against observations.
+
 ## Regression analog
 
 `slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the mean of the four fi-only spectra on the
