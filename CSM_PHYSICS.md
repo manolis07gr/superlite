@@ -121,8 +121,8 @@ macro-atom are `nltextrmod.f90`; `GAS/nlteh_gas_update.f90` is
 | `in_nltex_cdestf` (default f; with `in_nltex_cdest`) | Line-overlap correction of the continuum destruction. Hummer & Rybicki's P is the result for an isolated line: per line the pump n_l B_lu P J_c of the rates is (P/r) times the continuum's absorption inside that line's core, P/r ≈ (2/√π)√ln(1/r) > 1, and in a line forest whose cores tile a group every line claims the same continuum photons (in truth the continuum's emission inside the overlapping cores). Per group and cell the tables sum Σ n_l B_lu (1 − g_l n_u/g_u n_l) P hν over the group's lines and compare it with the continuum's absorption 4π κ_c Δν (per J_c); where the sum is larger, every P of the group is scaled by the ratio, in the escape (β + P) and in the pump (P J_c) alike, so the term still cancels in LTE. The macro-atom takes the scaled P with the tables, the rates of the next solve the factors of the last tables (`nx_pcsg`; the solve goes element by element, the factor sums all elements' lines of a group). Found in the Icn model E06f (c2): Σ P-pump / continuum absorption is 1.5–2.3 (median) and up to 7.5 in the groups at 504–2000 Å of every cell, also outside the injection zone (cell 24: 287 groups above 1); the macro-atom cannot deliver a pump larger than the continuum's absorption, and Lucy's equilibrium property failed where J_c is large: the line emission n_u A (β + P) hν V of the tables' populations over the Monte Carlo's line de-activations of the same iteration (scratch tally) was 1.88 in the injection cells 30–36, flat over iterations (1.97 at cell 34; 1.02 at cells 24 and 46), while the line absorption the rates assume matched the packets' to 1.00–1.03 in the optical but not at < 1000 Å (8100 against 780 ×10⁴¹ erg/s). The formal integral integrates those populations, and its optical emission was 1.41 times the Monte Carlo's. With `in_nltex_cdestf` (4 iterations) the ratio is 1.65 (1.71 at cell 34); the cap acts in half the groups below 912 Å and in 90 % of those at 912–2000 Å in cells 30–36. Without continuum destruction it is 1.22. What remains is the pump below the cap, which the Monte Carlo never delivers as a line activation (a continuum absorption goes to the bound-free and thermal channels). Experimental, off by default; off it is byte-identical (E06f, icn_D22U12S, slsn_X30, iin_D16A20H: state, flx_luminos and tot_energy of one iteration). | `nltextrmod.f90` (`nxt_tables`, `nxt_pcs`, `nxt_gas_solve`), `nltexmod.f90` (`nx_el_step`, `nx_pcsg`) |
 | `in_nltex_cdestmc` (default f; with `in_nltex_cdestf`) | The pump P J_c of the continuum destruction delivered by the Monte Carlo. With `in_nltex_cdestf` alone the pump stays an upward rate of the statistical equilibrium that no packet delivers: a continuum absorption goes to the bound-free and thermal channels, never to a line's upper level, so Lucy's equilibrium property fails by the pump (E06f: the rates assume 8100 ×10⁴¹ erg/s of line absorption below 1000 Å in cells 30–36, the packets give 780). With this option a continuum absorption in group g of cell c (transport and DDMC, at the comoving group) activates the upper level of one of the group's lines with probability f = Σ n_l B_lu (1 − stim) P hν / (4π κ_c Δν), f ≤ 1 by the line-overlap factors (violations are counted in the log), the line drawn by its share of the pump; the packet keeps its comoving energy. The same P (scaled) is in the escape, the rates and the tables. The lists (lines above 10⁻⁶ of their group's pump) are rebuilt with the tables; the rates and the heating take the factors of the last tables per cell. A line de-activation of the macro-atom escapes with β (+ the trapped-photon electron scattering) and is destroyed by the continuum with P: with this option the share P/(β + P) of a line outcome enters the continuum channels of the line's group at once (bound-free by the group's NLTE bound-free share, else the thermal pool) instead of leaving as a line photon, so a destroyed photon is not absorbed and diverted again; at most 100 diversions per packet (the count of packets at the cap is in the log). Experimental, off by default; off it is byte-identical (E06f, icn_D22U12S, slsn_X30, iin_D16A20H: state, flx_luminos and tot_energy of one iteration); E06f from the c2 state, 6 iterations with `in_nltex_cdestf`: the emission-weighted change of the populations falls 0.77, 0.48, 0.31, 0.26, 0.27, and the line emission of the tables over the Monte Carlo's line de-activations in cells 30–36 is 1.49, 1.34, 1.32, 1.29, 1.28, 1.26 (optical 1.61 to 1.41; 1.88 without the option), with the line absorption below 1000 Å at 2.9 times the packets' (10.4 without), no group with f > 1, and about 4600 packets per iteration at the diversion cap (rank 0). The CMFGEN benchmark of §4.4 could not be rerun with the option (its inputs are lost). As a stand-in, iin_D16A20H was run from its record state for 4 iterations, stock against `in_nltex_cdestf` + `in_nltex_cdestmc` (`in_nltex_cdestse` and `in_nltex_tecdest` off). x(H I) with the options over stock is 0.93–1.08 per cell (median 1.007). In cells 29–57, where Fe III holds 30–99 % of the iron, it is 0.999–1.008, except 0.948 at cell 57. J at 504–912 Å is 0–4 % lower inside cell 56 and 3–6 % lower outside cell 59. No group has f > 1, and about 1050 packets per iteration reach the diversion cap (rank 0). | `nltextrmod.f90` (`nxt_tables`: `pm_init`, `pm_lists`; `nxt_pmpick`, `nxt_gas_solve`), `nltexmod.f90` (`nx_el_rates`, `nx_bfscl`), `tebalmod.f90` (`te_terms`, `te_pisums`), `GAS/te_update.f90`, `TRANSPORT1/transport11.f90`, `TRANSPORT1/diffusion11.f90` |
 | `in_nltex_cdestse` (default f; with `in_nltex_cdestmc`) | The statistical-equilibrium side of `in_nltex_cdestmc`. For symmetry the share f of a group's continuum absorption that the Monte Carlo diverts to the lines would leave the continuum: with this option the bound-free photoionization and stimulated recombination of the rates and the tables take J (1 − f) in group g (also the dissolved continuum, whose opacity is in κ_c), and so do the heating terms of the thermal balance (LTE/free-free absorption, photoionization and dissolved-continuum heating; Compton scattering is not changed). f is that of the last tables, one iteration behind the populations, and the loop is unstable: E06f from the c2 state, 6 iterations, the undamped change of the populations is 1.5–4.8 every iteration, Lucy's ratio of the injection cells alternates (1.58, 1.76, 0.97, 1.49, 0.86, 1.24), the line absorption below 1000 Å is 51, 376 and 1055 times the packets' on the even iterations, and 2000–10000 packets per iteration reach the diversion cap (rank 0). Off, the rates and the heating keep the whole J, and the bound-free channel counts the diverted share twice, once as line pump and once as photoionization. Measured (E06f from the 6-iteration state above, 2 iterations, option on against off): T_e of the thermal balance is higher with it on by 1.3–3 % at cells 24–26, 5.5–8.6 % at 27–41 (8.3 % at 30–36) and 2.4–3.8 % at 42–43, within 1 % elsewhere; the NLTE photoionization heating is 1.35–1.9 times higher in cells 27–43. The heating is higher although J is lower; the population response that causes it is not traced. So the omitted symmetry is an inconsistency of order 8 % in T_e in the injection zone. Open: damping f does not remove the oscillation. A scratch test relaxed the f of the rates and the heating linearly, 0.3 of the new f each iteration, with the Monte Carlo diversion on the current f (E06f from the c2 state, 6 iterations). Lucy's ratio of the injection cells still alternates (1.63, 0.95, 1.32, 0.95, 1.11 at iterations 2–6), and the line absorption below 1000 Å reaches 135–703 times the packets'. The f itself hardly moves: in cells 30–36 the mean of min(f, 1) over the groups below 912 Å goes 0.64, 0.56, 0.58, 0.46, 0.52, 0.40, and 0.94–0.98 over those at 912–2000 Å. The populations swing by factors 2–6 per iteration at almost the same f. So the oscillation is the statistical equilibrium's response to taking that share of J out of the bound-free rates, not the lag of f. Next steps would be damping on the populations' side, or a partial symmetry. Off by default; with the default f the code is that of `in_nltex_cdestmc` above (byte-identical with `in_nltex_cdestmc` off: E06f and icn_D22U12S, state, flx_luminos and tot_energy of one iteration). | `nltextrmod.f90` (`nxt_cdestse`, `nxt_gas_solve`, `nxt_tables`), `GAS/te_update.f90`, `superlite.f90` |
-| `in_nltex_tecdest` (default t) | The continuum destruction in the thermal balance's own solves of the rates (`te_update`) with each cell's group opacity κ_c, J_c and microturbulence. `nxt_gas_solve` sets these module arrays (`nx_kcg`, `nx_jcg`, `nx_pc_vtb`) per cell, `te_update` did not: the solves inside `te_balance` took those of the last cell of the rank's previous `nxt_gas_solve`. E06f (2 iterations, the default continuum destruction, T_e of the thermal balance after the second): with the option T_e is 1.6–4.5 % higher in cells 28–43 (+4.5 % at 37–39, +1.6 to +3.9 % at 30–36, +2.6/+1.8 % at the dense shell, cells 42/43) and within 0.2 % elsewhere. The other cell's arrays did not show up as a dependence on the number of ranks: 1 and 3 ranks agree to 0.4 % in cells 1–46 with and without the option. Open, not yet checked: in the outer, thin cells 52–80 the T_e of 1 and 3 ranks differ by up to a factor 2 (cell 62: 9246 and 4844 K), the same with and without the option; a second root of the thermal balance is suspected rather than Monte Carlo noise. With the option on, the results equal those of the fix in a scratch build exactly. A correction, on by default since the Icn analogs were recorded again with it (§4.10); off it is byte-identical to the code before the flag (E06f, icn_D22U12S, slsn_X30, iin_D16A20H: state, flx_luminos and tot_energy of one iteration). Converged E06f (10 iterations with the option from the c2 state, last step ≤ 0.25 % per iteration in cells 34–41, the drift still monotonic, est. +1.4 % to come in cells 37–39): T_e +5.6 to +10.9 % in cells 34–41 over 4 iterations without it (cell 38 13.9 → 15.4 kK), the FI-only spectrum (12 passes) 3700–4500 Å 1.552 → 1.593 of 5300–5900 Å, C III 4650 9.6 → 14.7 Å, C II 6580 65.8 → 63.7 Å, O I 8446 35.5 → 27.0 Å. D22U12S: T_e within 0.7 % in cells 25–45, bands ≤ 0.003, EWs ≤ 0.6 Å. Runs with `in_tesolve = f` (slsn_X30, iin_D16A20H) never call `te_update` and are unaffected. | `GAS/te_update.f90` |
-| `in_nltex_jtrap` (default 0: off) | Trapped radiation in the statistical equilibrium. Where τ_es v/c ≥ 1 (τ_es from the outer edge) photons diffuse out more slowly than the flow carries them: with T held fixed (as in CMFGEN) the field there is B(T_e). A steady-state Monte Carlo loses that radiation (each packet escapes within its flight), and in IIn model A (D16A20H) its J in the ejecta was 0.02–0.3 B(T_e) in every band: C III 20 and He I 60 times their LTE fractions, He III 0.25 against 0.83, and the C III 4650 / He II 4686 emission of the ejecta. With x0 = `in_nltex_jtrap` the rates take J = (1 − w) J_MC + w B(T_e), w = 1 − exp(−(x/x0)²), x = τ_es v/c, in the groups and in the incident intensities of the lines (no ALI where w > 10⁻³). The squared form keeps w ≈ 0 in the dense shell: 1 − exp(−x/x0) leaked w ≈ 0.1 there and raised He II 4686 again (1.08 → 1.19 of the continuum); a hard switch left jumps of ×240 in C IV at the threshold, the smooth weight none. D16A20H with x0 = 1 and `in_fi_hotscale`: C III / He II 4650/4686 peak over continuum 1.27/1.26 → 1.13/1.10 (CMFGEN 1.00, SN 1998S 1.04), optical continuum +4 % (`Runs/iin_day20/D16A20H/README.md`). | `nltextrmod.f90` (`nxt_set_trap`, `nxt_gas_solve`), `GAS/nltex_gas_update.f90` |
+| `in_nltex_tecdest` (default t) | The continuum destruction in the thermal balance's own solves of the rates (`te_update`) with each cell's group opacity κ_c, J_c and microturbulence. `nxt_gas_solve` sets these module arrays (`nx_kcg`, `nx_jcg`, `nx_pc_vtb`) per cell, `te_update` did not: the solves inside `te_balance` took those of the last cell of the rank's previous `nxt_gas_solve`. E06f (2 iterations, the default continuum destruction, T_e of the thermal balance after the second): with the option T_e is 1.6–4.5 % higher in cells 28–43 (+4.5 % at 37–39, +1.6 to +3.9 % at 30–36, +2.6/+1.8 % at the dense shell, cells 42/43) and within 0.2 % elsewhere. The other cell's arrays did not show up as a dependence on the number of ranks: 1 and 3 ranks agree to 0.4 % in cells 1–46 with and without the option. In the outer, thin cells 52–80, T_e from 1 and 3 ranks differs by up to a factor 2 (cell 62: 9246 against 4844 K), with and without the option. This is not a code path that depends on the rank, and not a second root. Each rank count reproduces its T to every digit, and the random streams are seeded by rank, so 1 and 3 ranks are two Monte Carlo realizations. The scan of the balance (`SL_TESCAN`) is monotonic over T_old·e^±0.3 with one root, and the band J of the two runs agrees within 1–6 % there. One term sets T: the collisional net exchange of O II ⁴S–²D (the upper term of [O II] 3726/3729) is 10³–10⁴ times every other term (cell 62 at T_old: −2.8e-13 against +1.8e-14 erg/s/cm³ in the two runs; photoionization heating 1.6e-16). The radiation fixes n(²D)/n(⁴S) at 1.2–3.3 × 10⁻² at any T_e, near Boltzmann at ~7000 K, so the balance is the gross exchange times (1 − b(²D)), and b is set by the lines' incident J (tallies with an iteration-to-iteration noise of 0.1 dex), the O III recombination into ²D and the trial solves' tolerance. A ±15 % change in the [O II] line J turns the sign of f and moves the root by ×2–5: an ill-conditioned T_e of the thin cells, not an error of the solver. Remedies: (i) more packets in the outer CSM, or the existing averages over iterations, `in_nltex_jbavg` and `in_nltex_javg` (runs only; `in_te_damp` and `in_te_secant` act on all cells); (ii) the expectation in place of the tally for the weak and forbidden lines of thin cells; (iii) a tighter population tolerance in the trial solves when one pair dominates the balance. (ii) and (iii) are code changes and have not been made. Remedy (i) tested: 4 more iterations from each final state with `in_nltex_jbavg` = `in_nltex_javg` = 0.6. The spread of 1 and 3 ranks shrinks in cells 52–66, but the outer cells are not brought together. The roots of the balance in the last iteration are 10.1 / 8.3 kK (1 / 3 ranks) at cell 62 (×1.22, ×2 before) and 8.2 / 7.4 kK at cell 64; at cell 78 it is above 8.6 against 3.3 kK. With 1 rank the steps are still limited by the ±30 % bracket (cell 62: 4.8, 7.3, 8.9, 9.6 kK). Each scan stays monotonic with one root, and O II sets every term. Inner cells: within 1.9 % (cells 4–12; 0.5 % before). The formal integral of 3 ranks over 1 rank: continuum within 1 % from 1000 Å to 2.5 µm, He I 5876 1.00, C II 6580 1.02, O I 7774 1.05, C III 4650 0.98, He II 4686 1.20 (net flux within ±1500 km/s; before, 0.83, 0.91, 1.09, 0.95, 0.85). The 4 iterations themselves move the lines more than the rank count does, in the same direction at both: O I 7774 ×2.1–2.2, C III 4650 ×1.55–1.60, [O II] 3727 ×1.2. A control without the averages (3 ranks, 4 + 4 + 4 + 4 iterations from the same state) separates them. After its first chunk the EWs (the record's measure) equal those with the averages within the floors of `icn_E06f`: C III 4650 44.8 against 47.4 Å, C II 6580 69.6 against 66.1, O I 7774 3.4 against 6.2, O I 8446 37.3 against 41.6. The bands agree within 1 %. The ×2 of O I 7774 was its net flux within ±1500 km/s, which is near zero; it changes sign between chunks, while the EW stays within its floor (3.4–12.7 Å). Over the four chunks C III 4650 still rises (39.5 → 44.8, 48.8, 48.8, 55.5 Å), while the bands (≤ 1.5 %) and C II, O I 7774 and O I 8446 change within the floors. All these runs (the 1/3-rank pairs above, the averages and the control) used `in_nltex_esrates = f` in the Monte Carlo and in the formal integral, unlike the E06f record (`re2_e06f_a`/`b`, §4.10). Their lines are those of the replaced esrates-f state (C II 6580 60–70 Å, C III 4650 40–56 Å, 3700–4500 Å 2.1–2.2), not those of `icn_E06f` (18.0, 3.3, 1.52). The record's own lineage is converged within its floors: a third chunk (`re2_e06f_c`, FI `re2_e06f_cfi`) gives bands within 1.6 %, C III 4650 −1.7, C II 6580 21.4, O I 8446 13.6 Å. The same test on the record's lineage (`in_nltex_esrates = t`, no averages, 4 iterations from `re2_e06f_b` with 3 and with 1 rank, then the record's FI recipe on each state) shows the same rank dependence of the outer cells and no effect on the record's metrics. The 3-rank run reproduces `re2_e06f_c` to every digit of T. Cells 1–51 agree within 0.8 % (108 K). In cells 52–66 T_e of 3 over 1 rank is 0.78–1.98 (cell 62: 8439 against 4406 K, cell 60: 8486 against 4837 K), in cells 67–80 0.60–1.82, and neither run settles there: T in each cell moves by 10–50 % from iteration to iteration. The roots of the last balance are 6.6 / 7.9 kK (3 / 1 rank) at cell 62, 8.2 / 9.6 kK at cell 64 and 4.9 / 1.6 kK at cell 78, and O II sets the largest term in each. The FI of 3 ranks against 1 rank: bands 1.522/1.519, 1.185/1.192, 0.647/0.641, 0.514/0.522, 0.353/0.360 (within 1.8 %), L 5.363/5.367e42; EWs C III 4650 −1.7/0.8, C III 5696 12.9/14.8, C IV 5801 −13.6/−11.0, C II 6580 21.4/22.6, O I 7774 −10.1/−9.7, O I 8446 13.6/9.8 Å. Every difference is within the floors of `icn_E06f` (largest: O I 8446 3.8 against 7.45 Å, C IV 2.6 against 4.8, C III 4650 2.5 against 9.4), and both lie within the floors and 3 % of the record. These FIs used the radiation-field files the new runs write (`output.nltex_jgc` with the others), which the record's state predates; both rank counts have them. So the factor-2 spread of the outer T_e is real at both settings of `in_nltex_esrates`, but on the record's lineage it does not reach the spectrum beyond the floors. The inner cells (≤ 50) agree within 0.4 %. With the option on, the results equal those of the fix in a scratch build exactly. A correction, on by default since the Icn analogs were recorded again with it (§4.10); off it is byte-identical to the code before the flag (E06f, icn_D22U12S, slsn_X30, iin_D16A20H: state, flx_luminos and tot_energy of one iteration). Converged E06f (10 iterations with the option from the c2 state, last step ≤ 0.25 % per iteration in cells 34–41, the drift still monotonic, est. +1.4 % to come in cells 37–39): T_e +5.6 to +10.9 % in cells 34–41 over 4 iterations without it (cell 38 13.9 → 15.4 kK), the FI-only spectrum (12 passes) 3700–4500 Å 1.552 → 1.593 of 5300–5900 Å, C III 4650 9.6 → 14.7 Å, C II 6580 65.8 → 63.7 Å, O I 8446 35.5 → 27.0 Å. D22U12S: T_e within 0.7 % in cells 25–45, bands ≤ 0.003, EWs ≤ 0.6 Å. Runs with `in_tesolve = f` (slsn_X30, iin_D16A20H) never call `te_update` and are unaffected. | `GAS/te_update.f90` |
+| `in_nltex_jtrap` (default 0: off) | Trapped radiation in the statistical equilibrium. Where τ_es v/c ≥ 1 (τ_es from the outer edge) photons diffuse out more slowly than the flow carries them: with T held fixed (as in CMFGEN) the field there is B(T_e). A steady-state Monte Carlo loses that radiation (each packet escapes within its flight), and in IIn model A (D16A20H) its J in the ejecta was 0.02–0.3 B(T_e) in every band: C III 20 and He I 60 times their LTE fractions, He III 0.25 against 0.83, and the C III 4650 / He II 4686 emission of the ejecta. With x0 = `in_nltex_jtrap` the rates take J = (1 − w) J_MC + w B(T_e), w = 1 − exp(−(x/x0)²), x = τ_es v/c, in the groups and in the incident intensities of the lines (no ALI where w > 10⁻³). The squared form keeps w ≈ 0 in the dense shell: 1 − exp(−x/x0) leaked w ≈ 0.1 there and raised He II 4686 again (1.08 → 1.19 of the continuum); a hard switch left jumps of ×240 in C IV at the threshold, the smooth weight none. D16A20H with x0 = 1 and `in_fi_hotscale`: C III / He II 4650/4686 peak over continuum 1.27/1.26 → 1.13/1.10 (CMFGEN 1.00, SN 1998S 1.04), optical continuum +4 % (`Runs/iin_day20/D16A20H/README.md`). SLSN-IIn X30, 8 iterations at x0 = 0.5 / 2 against 1: U−B −0.11 / +0.06 mag, B−V −0.10 / 0.00, L(> 3000 Å) −5 % / +3 %, against an iteration noise of σ ≈ 0.01 mag in these colours; the Hα (σ 16 %) and r−i (σ 0.033 mag) differences are within the noise (`Runs/slsn_iin/README.md`). | `nltextrmod.f90` (`nxt_set_trap`, `nxt_gas_solve`), `GAS/nltex_gas_update.f90` |
 | `in_fi_hotscale`, `in_fi_escale` (default f) | With `in_lumg_tkill`: the formal integral scales the continuum and line emissivity of each hot cell of the hybrid by the share of its fixed-T emissivity that the Monte Carlo injects (`nxt_fhot`). Their absorption is killed, so the injection is all the power such a cell has, and the formal integral then conserves energy as the Monte Carlo does (pass 1 of D16A20H, 900 Å–2.5 µm: 2.0×10⁴³ against 1.97×10⁴³ erg/s). `in_fi_escale` extends the cap to every cell that is not thermalized, at its injection plus thermal absorption of the last iteration (`output.lumg_power`): in D16A20H it lowered the optical continuum by 10 % and raised Hα (1.27 → 1.35 of the continuum), so it stays off. | `SOURCE/sourceenergy.f90`, `formalmod.f90` (`fhot`) |
 | `in_lumg_tsolve_cut` (default 0: off; needs `in_lumg_tkill`) | Fixed-T lumg hybrid with T_e from the thermal balance in part of the grid: the cells that receive an injection below this share of their thermal emissivity and are neither hot nor thermalized get T_e from `te_update` (as `in_tesolve`, with its damping inputs and the injection as external heating); the others keep the input T. The cells are chosen once, at the first iteration (at the warm-start T_e with `in_nltex_init`, which then sets T_e in every cell, so the state should come from the same hybrid) and listed in the log. A dense shell held at an unresolved post-shock T emits far more than it receives. Runs with `in_tesolve = t` (e.g. the 2 d e2X chunks) are not affected. Bit-identical spectra with the option off (D16A02D, D16A20H, D16A40 FI-only regressions). Functional test on the 2 d hybrid e2A, cut 0.5, 2+2 iterations from e2A, FI recipe as fwE2A: the cut selects c19–28 (the inner ejecta); their T_e falls 5–19% and is still falling after 4 iterations. Flash EWs fall (fwTS4 vs fwE2A, Å): N III 4640 3.48 vs 4.55, He II 4686 8.27 vs 10.79, blend 25.6 vs 32.6, C III 5696 0.19 vs 0.33, He I 5876 4.08 vs 4.51, Hα 150 vs 161. The MC Hα EW falls the same way (e2A 230, after 2 it 130, after 4 it 116), so the drop is in the state, not an FI artefact. Not converged; not a default. | `SOURCE/sourceenergy.f90` (`nxt_tsolve`), `GAS/te_update.f90`, `GAS/gas_update.f`, `superlite.f90` |
 | `in_nltex_jbbeta` (default f; experimental) | Incident intensity of the Sobolev lines in the rates, weighted by the escape probability of each direction. Sobolev's mean intensity over the line is J̄ = (1 − β̄)S + ⟨β(μ) I_inc(μ)⟩, the mean over directions of the escape probability times the intensity that reaches the resonance. The resonance estimator Σ e c/(ν|Q|)/(4πV) is the plain mean ⟨I_inc⟩, and the rates took β̄⟨I_inc⟩: right where β or I_inc is isotropic (homologous flows, a diffuse field), wrong where the radiation of a core comes along the directions of small |Q(μ)|. In a wind of nearly constant velocity the radial escape is (dv/dr)/(v/r) times the tangential one, and the core is seen radially: in the CMFGEN benchmark wind (dv/dr = 0.02–0.10 v/r beyond 2×10¹⁵ cm) the core's pumping of a thick line is 0.49, 0.27, 0.10 and 0.05 times β̄⟨I_inc⟩ at 2.2, 3.1, 6.2 and 10×10¹⁵ cm, and in a constant-velocity wind (τ₀ = 30) ⟨I_inc⟩/S grows from 1.09 at the core to 127 at 8 R_c (`Tests/benchmarks/wind`). With the weight β(μ)/β̄ = (1 − e^(−τ))/(τβ̄) on each crossing (`nxt_jbw`; β̄ from the cell's escape table with the transport's K) the estimator is ⟨βI_inc⟩/β̄, and β̄J_b in the rates is Sobolev's term: in the pure-scattering benchmarks it is S within the noise (χ²/dof 0.81–1.46 for constant velocity, a IIn-like shell and an accelerating–decelerating wind), and its terms are bounded (≤ 1/β̄; the plain ones grow as 1/|Q|). Homologous flows: the weight is 1 (to 7×10⁻¹⁰). Most lines of a wind get too few crossings for the estimator (fewer than 30 per cell and iteration: in the IIn benchmarks the Lyman lines, Hα beyond 1.1×10¹⁵ cm and most metal lines), and the J of their group stands in for it, which has the same fault. The Monte Carlo therefore tallies the path length of every flight in eight bins of |μ| (edges 0, 0.5, 0.75, 0.88, 0.94, 0.97, 0.985, 0.995, 1; analytic along the straight flight, μ = z/√(p² + z²)), and the stand-in is weighted by Σ_b f_b β_b/Σ_b Δμ_b β_b, with f_b the group's share in bin b (the DDMC and local-detailed-balance part isotropic) and β_b the bin means of the escape probability (per-cell tables against K, `nx_betab_table`, `nx_bfac`): 1 for an isotropic field or a thin line; for a core seen within μ > 0.97 exact to 10⁻⁴ for any depth, within a bin to 7.5 % (`test_nltex`). In the constant-velocity benchmark (τ₀ = 30) the incident intensity the rates take, estimator or weighted group J, is 0.80–1.29 times S in every cell out to 10¹⁶ cm; before, it was 2.4–3.6 times S at 1.2–2×10¹⁵ cm and 22–112 times beyond 4×10¹⁵ cm. Off by default: in the CMFGEN H/He wind it takes b₁ further from CMFGEN's comoving-frame solutions, not closer. At 2.5×10¹⁵–1.5×10¹⁶ cm b₁ with it is 1.4–4.6 times `blk`'s; without it (`rayGq_hhe`) 0.86–1.5 times, and 0.9–1.3 times CMFGEN's Sobolev `sob` from 2.5×10¹⁵ cm out (§4.4). Probably because in a comoving-frame solution the core radiation that reaches a resonance has been processed by the electron scattering and the lines on the way, which the weighting of an isolated line leaves out. | `nltextrmod.f90` (`nxt_jbw`, `nxt_btab`, `nxt_bfac`, `nxt_jmsum`), `nltexmod.f90` (`nx_betab_table`, `nx_bfac`), `TRANSPORT1/transport11.f90`, `particle_advance.f90` |
@@ -132,7 +132,7 @@ macro-atom are `nltextrmod.f90`; `GAS/nlteh_gas_update.f90` is
 | `in_nltex_topcore` (default f) | Leaves the core shells (Verner & Yakovlev 1995) of the top states (the ion one stage above each element's last model ion, with its full core) out of the opacity. These shells enter as absorption only, so where the tops hold an element (hot, dilute gas) they heat the thermal balance at every T; this is the suspected cause of the outer-CSM runaway (§4.3). The model ions' core shells and their Auger term are unchanged. Diagnostic switch, off by default. It is a bracket, not a fix: the absorption is real heating, and what is missing is the further ionization (and recombination cooling) of the real ions above the top; with the switch on that heating is lost, so T_e where line cooling balances it (inner CSM) is biased low. The fix is to extend the atoms above the tops (Fe VIII+ first). Off, the code path is guarded by `if(.not.in_nltex_topcore)` and is byte-identical: the FI-only spectra of iin_D16A02D, iin_D16A20H and iin_D16A40 are cmp-identical to their references, and the regression PASSes at +0.0 % (the Icn, Ibn and SLSN records were not rerun). On: §4.3 (outer-CSM runaway). | `GAS/physical_opacity_nlte.f`, `inputparmod.f` |
 | `in_nt_sf`, `in_nt_sfemax` = 1000, `in_nt_sfde` = 1; `in_nt_lumg` | Fast electrons (from X-rays above `in_nt_emin`, or γ-rays and positrons) share their energy among heating, ionization and excitation of all NLTE species by the Spencer–Fano degradation (Kozma & Fransson 1992), as CMFGEN's non-thermal solver (Li, Dessart & Hillier 2012), in place of Shull & van Steenberg's shares for H I and He I. One electron is injected at `in_nt_sfemax` eV on a uniform grid of `in_nt_sfde` eV and degraded from the top down. A finished bin pushes its collisions to the bins the electrons land in (linear split), which conserves the number of electrons exactly. Secondaries follow Opal et al. (1971) with width 0.6 I. The Coulomb loss is n_e(2πe⁴/E) ln(2E/ħω_p) (Kozma & Fransson's form, as CMFGEN). Ionization acts on the levels of the ground term of each ion. It uses the subshell fits of Arnaud & Rothenflug (1985), read as `nt_ar.dat` from the model-atom directory (`Tools/cmfgen2superlite_nt.py` writes it from CMFGEN's `arnaud_rothenflug` data), or Lotz (1967) with the subshell thresholds of Verner et al. (1996) for ions without fits (Co). Excitation runs from every level above 10⁻⁴ of its element (in ions above 10⁻³) to every level above with a line or a tabulated collision strength. Allowed lines (A > 10³ s⁻¹, or no collision strength) use van Regemorter with the neutral or ion Gaunt factor; the others use the collision strength at the table's highest temperature, constant in energy. Ionization routes of ions below 10⁻³ of the most populated target are left out, keeping at least the ten most populated ions. Each cell is solved from its populations once per population solve and per thermal balance. The rate matrix gets the ionization rate of each state and the excitations between states (`nx_el_matrix`); the thermal balance gets the heat share. The Monte Carlo deposits a fast electron into heat, the continuum state of an ionized ion (energy I) or the upper state of an excitation (energy ε) by the cell's cumulative shares (`nxn_pick`, gathered across ranks). `in_nt_lumg` is the share of the `lumg` energy of each cell deposited by fast electrons: the decay deposition over the injected energy, e.g. 0.75 for the StaNdaRT toy01 at 19.5 d, where L_bol is 1.32 times the deposition. Those source packets enter through the same channels, and the cell's thermal heating keeps only their heat share. `output.nltex_nt_<rank>` lists per cell the deposited power and the shares of heat, ionization and excitation. | `nonthermmod.f90`, `nltentmod.f90`, `nltexmod.f90`, `nltextrmod.f90` (`nxt_nonthermal`), `GAS/te_update.f90`, `SOURCE/interior_source.f90` |
 | `in_nltex_vturb`, `in_nltex_vturbmax` (km/s; the scattering with `in_thm_thermal`), `in_nltex_esrates`, `in_nltex_esdamp` | Electron scattering of line photons trapped in their Sobolev resonance zones. A photon of a thick line is absorbed and re-emitted about 1/β times before it escapes, while its comoving frequency drifts across the line core, |x| < x_c ≈ √ln(τ/√π) Doppler widths. That is a path of several Sobolev lengths v_D/\|Q\|, on which an electron can scatter it out of the line with a Doppler shift of hundreds of km/s: to the red it escapes, to the blue the flow brings it back to the line. Point resonances (the Sobolev approximation) have no such path. In a IIn wind σ_es v_D/\|Q\| ≈ 0.1–0.4 where Hα forms, so the trapped scattering is as likely as a scattering on the whole free path, and it builds the red shoulder of the Balmer lines (CMFGEN's comoving-frame transfer of the observer spectrum includes it). Per emission its probability is β_es = σ_es v_D ⟨y(τ_μ)⟩_μ/K × exp(−K Γλ/(4π²⟨\|Q\|⟩v_e)), with y = τG(τ) for complete redistribution over a Doppler profile (`nx_ytrap`; tabulated, and checked by a Monte Carlo of a resonance in `Tests/unit/test_estrap.f90`). The exponential is the escape of the scattered photon, shifted by v_e = √(2kT/m_e), through the Lorentz wings of the line (radiative damping Γ; off with `in_nltex_esdamp = f`, Doppler profiles as CMFGEN's iterations): Lyα and the low Lyman lines of a dense wind keep their photons. v_D² = 2kT/m + v_turb², with v_turb linear in v from `in_nltex_vturb` (v = 0) to `in_nltex_vturbmax` (outer edge), as CMFGEN's VTURB_MIN/MAX. By default the formal integral adds the emissivity n_u A β_es hν/4π of every line, redistributed with the angle-averaged thermal-electron kernel, to the resonances, with the populations of the iterations, which do not include it: as CMFGEN's observer spectrum adds the incoherent scattering to iterations with coherent scattering. CMFGEN's iterations with incoherent scattering change n₃ by < 10 % and Hα by 4 % in the H/He benchmark, so the populations need not see it. With `in_nltex_esrates` (experimental) the statistical equilibrium, the macro-atom and the transport have it as well. A line de-activation emits, with probability β_es/(β + β_es), the photon scattered by a thermal electron (comptonmod kernel about the line centre, new direction), and the rates and the macro-atom have the escape probability β + β_es. A photon that an electron scatters into the Doppler profile of a Sobolev line (in the transport, and the scattered line emission at its first step) is absorbed there with the depth of the profile over its further path, τ = (K/2\|q\|) e^(−x²) erfcx(a/2 − x), a = σ_es v_D/\|q\|, x the offset in Doppler widths, positive on the side it drifts in from (`nxt_esfar`): the Sobolev depth K/\|q\| ahead of a line and (K/\|q\|) erfc(\|x\|)/2 behind it without the scattering, and the profile against the electrons, K φ(x)/(σ_es v_D), where electrons scatter it many times per Doppler width of drift; the lines ahead have then been tested for its whole path, and it passes their resonances until it scatters again. The rates take this absorption from its tally per line and cell, as the incident intensity (β J_b + E c/(4πVνK))/(β + β_es) (the static lines of a slow cell: β_es J_es, J_es the group J averaged over the electron kernel). Where the tally has fewer than 30 events its expectation stands in for it, σ_es v_D ⟨W(K/\|Q(μ)\|)⟩_μ J_es/K (`nx_bew`), with W(t) = ∫₋₅⁵ (1 − e^(−t erfc(−x)/2)) dx the window in which `nxt_esfar` absorbs where the flow drifts the photon across the profile before it scatters again (tabulated, `nx_wwin`; `test_estrap`). W is wider than the core of β_es (W/y = 1.7 at t = 200, 1.1 at 10⁸) because the photons that land ahead of the core drift into it and pass the resonance. In the outer H/He wind Lyα gets a few hundredths of a packet per cell and iteration, Lyβ–Lyζ none, and even Hα has 30 events only below 1.075×10¹⁵ cm (where the tally is 0.8–1.36 times β_es J_es): before, those lines had the escape β_es without its inflow (a zero tally), or once in a while tens of times its mean, and x(H I) of the outer wind swung by 2.4 between iterations (`rayGe_hhe`); with the expectation by at most 15 % (`rayGf_hhe`, five solves from `rayG_hhe`). Its b₁ at 2.5, 3.6, 5.9 and 9.5×10¹⁵ cm: 8.9, 77, 807, 7110, against 6.0, 52, 583, 4150 without `in_nltex_esrates` (`rayG_hhe`) and CMFGEN's 4.2, 37, 312, 1620 (`ies`) and 3.9, 47, 496, 2650 (`blk`): the trapped-photon scattering in the rates makes the outer wind 1.4–1.7 times more neutral, away from `ies`. Redistributing the Rayleigh-scattered photons of the Lyα wing with the thermal electrons as well, as `ies` does (`in_rayleigh = 'lymes'`, `rayGel_hhe`, six iterations from `rayG_hhe`), raises b₁ there by another 1.3–1.8 (2.8–5.7 times `ies`' at 2.5–9.5×10¹⁵ cm), so `in_nltex_esrates` stays off by default. In the H/He benchmark (six iterations from the Sobolev state, Doppler profiles in the escape as in CMFGEN's iterations, `in_nltex_esdamp = f`; `cmf_hhe_esy`) the layer just above the photosphere ionizes as in `ies` but much less (x_HI ≤ 0.15 at 1.06–1.10×10¹⁵ cm, 0.20 without it, 0.006 in `ies`), the Balmer continuum comes 7–10 % closer to `ies`', and the formal integral with the Monte Carlo J gives Hα, Hβ, Pβ 103.4, 25.2, 59.1 Å (without it 91.3, 17.3, 55.4; `ies` 100.9, 21.1, 55.2); but b₁ of the outer wind rises to 3.7 times `ies`' (1150 against 311 at 5.9×10¹⁵ cm; 366 without it) and the converging Balmer series goes into emission (3650–4000 Å 17 % above `ies`, 3 % below without it). In the full-metal wind (four iterations from the hybrid, `cmf_m002re_dm16e`, formal integral with 12 scattering passes) Hα, Hβ, Pβ are 87.4, 15.8, 56.7 Å against CMFGEN's 87.2, 17.5, 50.5 (without it 98.5, 19.8, 52.7), the optical continuum 2–4 % brighter relative to CMFGEN's than without it, and b₁, b₃ of the outer wind 15 and 7 % lower (where CMFGEN's are already 6 and 1.2 times SuperLite's). Earlier versions, which took the incident intensity of the scattered photons from the group J and let only the Sobolev resonances absorb them, over-ionized the H/He wind 2–150 times (Hα 198 Å) and put the converging Balmer series of the full-metal wind into emission at 2.6 times CMFGEN's flux. Sharing a line's photons between the line and its wings in the transport alone (rates with β) keeps the populations but takes Pβ from 56 to 34 Å. The red shoulder depends on the microturbulence (CMFGEN H/He wind, EW of +300–2700 km/s on the air scale: 21, 25 and 38 Å for 1, 10–20 and 50 km/s; §4.4). The microturbulence also sets the Doppler widths of the lines in the formal integral (`in_fi_doppler`), and with `in_fi_nes` the trapped photons come from the iterated J of the formal integral instead of β_es. | `nltexmod.f90` (`nx_ytrap`, `nx_es_table`, `nx_bes`, `nx_wq`, `nx_jes`), `nltextrmod.f90` (`nxt_esfar`, `nxt_efsum`), `TRANSPORT1/nxemitmod.f90` (`nx_linees`, `nx_lineabs`), `TRANSPORT1/transport11.f90`, `particle_advance.f90`, `formalmod.f90` |
-| `in_nltex_dopmc`, `in_nltex_dopz`, `in_nltex_dopes` | Static Doppler profiles of the NLTE lines in the Monte Carlo transport of slow cells, for the overlapping line forest of a slow wind (default `in_nltex_dopmc` = 2; homologous ejecta have no slow cells: the slowest cells of toy01 and DDC10 change by 390 and 290 km/s, against 2 Doppler widths of a few km/s). Where the velocity changes across a cell by less than `in_nltex_dopmc` Doppler widths (velocity span and \|v/r\|Δr), a Sobolev resonance would lie beyond the cell. There a packet sees the active lines of the elements from Z = `in_nltex_dopz` (default 3) within 4 Doppler widths of its comoving frequency as opacity K/(√π v_D) e^(−x²) per unit length, except the line it was emitted in, whose trapping stays with the Sobolev escape of the macro-atom. Its flights end after a drift of half a Doppler width, so the opacity follows the comoving frequency and a drift through a profile has the Sobolev depth K/\|Q\|. An absorbed packet activates the macro-atom in the upper level of the line chosen by its share of the opacity, and line photons leave along the directions of their Sobolev escape. The incident intensity of these lines is the path-length estimator over a window 4–6 Doppler widths from the line, on the side the comoving frequency drifts in from (blue where the projected velocity gradient of the flight is positive); a drift through the window gives the Sobolev crossing e c/(ν\|Q\|). Inside the profile of a thick line the photons drifting in are absorbed in the wing, so the intensity there is about 1/τ of the incident one: the first version estimated it there, and the incident intensity of Hα in the H/He wind fell to 1 % of the Sobolev estimate, that of Hβ to 3 %. H and He lines keep their Sobolev resonances in slow cells (`in_nltex_dopz` = 3). In a dense wind an electron scatters a photon about as often as it drifts across a Doppler width. A static profile absorbs every photon scattered into the core of a thick line, while the macro-atom's Sobolev escape treats each absorption as a whole trapping episode, with no escape by electron scattering. Static H and He lines (`in_nltex_dopz` = 1) thus took the electron-scattering wings out of the Balmer lines of the H/He wind (EW of Hα 82 Å and Hβ 8 Å, against 102 and 22 Å with resonances and 101 and 21 Å in CMFGEN's comoving-frame model), cut the wind's Lyman-continuum J to a quarter and raised b₁ fourfold. With resonances, the scattered photons that point resonances miss and the absorptions that the Sobolev macro-atom over-converts appear to offset each other: that configuration agrees with CMFGEN. `in_nltex_dopes` (default t; needs `in_nltex_vturb` ≥ 0 and `in_thm_thermal`) gives the static lines of the slow cells the electron scattering of their trapped photons in the rates and the macro-atom, as `in_nltex_esrates` does for all lines: escape probability β + β_es, incident intensity (β J_b + β_es J_es)/(β + β_es), and the scattered emission (em_lines). The transport scatters photons into the static cores explicitly, and without the escape the macro-atom converted every one of them: in the full-metal benchmark the hybrid moved 2.6×10⁴¹ erg/s from the UV to the optical (1100–2000 Å at 0.52 of CMFGEN's luminosity, 5000–10 000 Å at 1.27–1.30); with it 1.03 and 1.07–1.09 after ten iterations, as with coherent scattering, and against CMFGEN's model with incoherent scattering in its iterations the spectral shape agrees within 4 % from 1100 Å to 2.5 µm but at 3000–3650 Å, Hα, Hβ and Pβ within 12, 14 and 4 % (§4.4). With it the static H and He lines of the H/He wind keep their wings (Hα 93, Hβ 18.5, Pβ 49 Å after four iterations, `cmf_hhe_dm5d`, against 82, 8, 38 Å without it), but b₁ of the outer wind stays 2.5–4 times CMFGEN's (84–92 against 37 at 3.6×10¹⁵ cm) and b₃, b₄ 10–30 % below, as without it: H and He keep their resonances by default. In the full-metal wind static H and He lines with this escape (`cmf_m002re_dm10s`) put the converging Balmer series into emission as well (1.36 times CMFGEN's flux at 3650–4000 Å). `test_dopmc`. | `nltextrmod.f90` (`nxt_static_line`, `nxt_static_tally`, `nxt_sobolev_neighbors`, `nxt_useb`, `nxt_es_cell`), `nltexmod.f90` (`nx_esm`), `TRANSPORT1/transport11.f90`, `TRANSPORT1/nxemitmod.f90`, `particle_advance.f90` |
+| `in_nltex_dopmc`, `in_nltex_dopz`, `in_nltex_dopes` | Static Doppler profiles of the NLTE lines in the Monte Carlo transport of slow cells, for the overlapping line forest of a slow wind (default `in_nltex_dopmc` = 2). A cell is slow where the velocity changes over the radius by less than `in_nltex_dopmc` Doppler widths, max(\|dv/dr\|, \|v/r\|)·r < `in_nltex_dopmc`·v_D (the radial and the lateral gradient, at the cell centre, with the smallest Doppler width of the cell's lines): there the Sobolev length v_D/\|Q\| exceeds r/`in_nltex_dopmc` in every direction and the Sobolev approximation fails. Homologous ejecta have no slow cells (\|dv/dr\|·r = v). There a packet sees the active lines of the elements from Z = `in_nltex_dopz` (default 3) within 4 Doppler widths of its comoving frequency as opacity K/(√π v_D) e^(−x²) per unit length, except the line it was emitted in, whose trapping stays with the Sobolev escape of the macro-atom. Its flights end after a drift of half a Doppler width, so the opacity follows the comoving frequency and a drift through a profile has the Sobolev depth K/\|Q\|. An absorbed packet activates the macro-atom in the upper level of the line chosen by its share of the opacity, and line photons leave along the directions of their Sobolev escape. The incident intensity of these lines is the path-length estimator over a window 4–6 Doppler widths from the line, on the side the comoving frequency drifts in from (blue where the projected velocity gradient of the flight is positive); a drift through the window gives the Sobolev crossing e c/(ν\|Q\|). Inside the profile of a thick line the photons drifting in are absorbed in the wing, so the intensity there is about 1/τ of the incident one: the first version estimated it there, and the incident intensity of Hα in the H/He wind fell to 1 % of the Sobolev estimate, that of Hβ to 3 %. H and He lines keep their Sobolev resonances in slow cells (`in_nltex_dopz` = 3). In a dense wind an electron scatters a photon about as often as it drifts across a Doppler width. A static profile absorbs every photon scattered into the core of a thick line, while the macro-atom's Sobolev escape treats each absorption as a whole trapping episode, with no escape by electron scattering. Static H and He lines (`in_nltex_dopz` = 1) thus took the electron-scattering wings out of the Balmer lines of the H/He wind (EW of Hα 82 Å and Hβ 8 Å, against 102 and 22 Å with resonances and 101 and 21 Å in CMFGEN's comoving-frame model), cut the wind's Lyman-continuum J to a quarter and raised b₁ fourfold. With resonances, the scattered photons that point resonances miss and the absorptions that the Sobolev macro-atom over-converts appear to offset each other: that configuration agrees with CMFGEN. `in_nltex_dopes` (default t; needs `in_nltex_vturb` ≥ 0 and `in_thm_thermal`) gives the static lines of the slow cells the electron scattering of their trapped photons in the rates and the macro-atom, as `in_nltex_esrates` does for all lines: escape probability β + β_es, incident intensity (β J_b + β_es J_es)/(β + β_es), and the scattered emission (em_lines). The transport scatters photons into the static cores explicitly, and without the escape the macro-atom converted every one of them: in the full-metal benchmark the hybrid moved 2.6×10⁴¹ erg/s from the UV to the optical (1100–2000 Å at 0.52 of CMFGEN's luminosity, 5000–10 000 Å at 1.27–1.30); with it 1.03 and 1.07–1.09 after ten iterations, as with coherent scattering, and against CMFGEN's model with incoherent scattering in its iterations the spectral shape agrees within 4 % from 1100 Å to 2.5 µm but at 3000–3650 Å, Hα, Hβ and Pβ within 12, 14 and 4 % (§4.4). With it the static H and He lines of the H/He wind keep their wings (Hα 93, Hβ 18.5, Pβ 49 Å after four iterations, `cmf_hhe_dm5d`, against 82, 8, 38 Å without it), but b₁ of the outer wind stays 2.5–4 times CMFGEN's (84–92 against 37 at 3.6×10¹⁵ cm) and b₃, b₄ 10–30 % below, as without it: H and He keep their resonances by default. In the full-metal wind static H and He lines with this escape (`cmf_m002re_dm10s`) put the converging Balmer series into emission as well (1.36 times CMFGEN's flux at 3650–4000 Å). `test_dopmc`. | `nltextrmod.f90` (`nxt_static_line`, `nxt_static_tally`, `nxt_sobolev_neighbors`, `nxt_useb`, `nxt_es_cell`), `nltexmod.f90` (`nx_esm`), `TRANSPORT1/transport11.f90`, `TRANSPORT1/nxemitmod.f90`, `particle_advance.f90` |
 | `in_nltex_auger` | X-ray inner-shell photoionization of the NLTE ions with the Auger electron in the rates: an ion with at least 4 electrons goes up two stages, a Li-like one up one, at the rate 4π∫J σ_core dν/hν of the core shells (Verner & Yakovlev 1995, as in the X-ray opacity). Default on (off with `in_nobfopac`); it matters only where the J has X-rays and metals are NLTE (ζ Pup: N V, O V and the top stages of Ca and Fe from 10³–10⁶ below CMFGEN's to within 1.5–8, §4.7). | `nltexmod.f90` (`aug_rates`, `nx_el_matrix`) |
 | `in_nltex_fij`, `in_nltex_fijwl1`, `in_nltex_fijwl2`, `in_nltex_fijdv`, `in_nltex_fijnes` | (1 on, 0 off; default on with an X-ray source, `in_xray_table`, else off) The J of the groups between `in_nltex_fijwl1` and `in_nltex_fijwl2` [Å] (default 5–912) in the rates from the formal solution, every iteration after the transport: `fi_spectrum` in a J mode, `in_nltex_fijnes` (3) electron-scattering passes on a comoving grid of `in_nltex_fijdv` (300) km/s from the Monte Carlo J, with the source functions of the iteration; the J of its last pass averaged over each group replaces the Monte Carlo J, except in the groups in local detailed balance. For the X-rays and the He II continuum of a thin wind, where the Monte Carlo has few packets (ζ Pup, §4.7). | `formalmod.f90` (`jgout`), `superlite.f90` (`fij_update`) |
 | `in_nltex_overlap` (km/s; 0: off) | Overlapping lines in the Sobolev rates and the macro-atom. A photon trapped in the resonance zone of a thick line is absorbed also by the lines whose Doppler profiles reach its own: Lyβ's by O I 1025.76 Å, 11.7 km/s to its red (the Bowen fluorescence of O I 8446 and 11 287 Å); the converging members of a series; blends of multiplets. Point resonances keep each line's trapped photons to itself. The lines within this separation are a line's partners. Per cell the code solves the Sobolev zone of the line and those partners whose profiles reach it (`nx_ovl_zone`): complete redistribution over Doppler profiles (thermal and `in_nltex_vturb` widths), with the comoving frequency drifting to the red by \|Q(μ)\| per unit length. Each grid cell of a quarter Doppler width absorbs a photon in proportion to each line's depth there, averaged over the directions. Per emission this gives the escape from the zone, ρβ (ρ = 1 for a line alone; a blend of two equal lines escapes as one line of their summed depth), and the probability P_kj that partner j absorbs the photon. The photons line k gives to a partner j of the same element, n_u(k) A_k P_kj, are linear in k's upper population. They de-excite k and excite j in the element's rate matrix, so a blend converges like a single line. Partners of other elements enter through k's escape probability, ρβ + Σ_j P_kj, and their photons that k absorbs, Σ_j K_j S_j P_jk/K_k, with their populations of the moment; that coupling is one-sided (Lyβ and O I). The zone's incident intensity (that of its bluest line) is absorbed with the factor of detailed balance, ρβ + Σ_j P_kj − Σ_j K_j P_jk/K_k over all partners, so LTE stays exact. The macro-atom escapes the zone and hands the net photons of each pair to the partner's macro-atom (a channel that activates it). Zones are made at the first iteration of a cell's statistical equilibrium and again every tenth while a population has moved by more than 10 % since. Partners thinner than 10⁻³ for the mean projected gradient stay out of a zone. The thermal balance keeps the cell's zones for its trial temperatures. On cells of the full-metal benchmark that costs 0.14–0.19 s per cell (48–55 iterations, against 0.02–0.04 s and 12–37 without the overlap). With the partners of the element lagged as well, the blends of He I, C, N and Fe ran into the iteration limit. In the IIn wind O I absorbs a trapped Lyβ photon with probability χ(O I)/χ(Lyβ) ≈ 1.3×10⁻⁴ per emission, 300–3000 times its escape probability. So O I converts it long before it escapes, n = 3 empties into the ground state, and O I 3d ³D° is pumped (§4.4). `test_overlap`. | `nltexmod.f90` (`nx_ovl_init`, `nx_ovl_zone`, `nx_ovl_cell`, `nx_ovl_terms`), `nltextrmod.f90` (`ovl_tables`, `em_ovl`), `tebalmod.f90` |
@@ -2716,6 +2716,601 @@ formal integral without the passes is within 1σ in every band (L 1.014 of the M
 (without/with the passes: Hα 158.5/131.0, Hβ 48.5/32.6, He I 5876 9.5/3.0, He II 4686 4.3/1.7,
 C III 4650 10.9/0.4 Å). The Monte Carlo spectrum is too coarse to choose between them, so this is an
 unvalidated systematic of the formal integral for the hybrid models.
+
+**The shell's T_e with `in_nltex_cdestf` + `in_nltex_cdestmc` + `in_nltex_tecdest` converges slowly
+(E06f).** From the 12-iteration state above, 25 more iterations (21 T_e updates: 10 with the default
+damped step, 11 with `in_te_secant`) lower T_e in every shell cell. Between the start and the end,
+cell 34 goes 15.64 → 14.22 kK, cell 38 13.34 → 12.40, cell 41 12.14 → 10.37 and cell 43
+11.02 → 9.53. The drift is
+0.3–0.5 % per iteration and still falling at the end. At every update the thermal-balance root R
+lies below T_old, mostly by 0.5–1 %. No cell's R − T changed sign, except cell 43 once by +1 K.
+The secant step mostly stays at its 0.5 fallback because g = d ln R/d ln T ≈ 1: the root moves down with T as fast as T does. It is not a
+thermal instability. Split per ion (cells 39–41), the collisional cooling of every major coolant
+falls as the shell cools: S III, C III, Si III, Co III and O II by 30–75 %, Mg II by 27 %; Co II,
+Fe II and S II stay flat. C II is a net collisional heater in cells 39–40, and O I is not among the
+ten largest terms. Total collisional cooling falls by 33–76 %. Photoionization heating and
+recombination cooling cancel to 2 %, and the remainder is free-free plus collisional cooling. The
+LTE-opacity term (`te_terms` terms(1)) is 97–99 % free-free (C, O, He and Ne ions), plus 1–3 %
+from the lines of the NLTE ions above their model atoms. There is no LTE bound-free and no line of a
+non-NLTE element, since every element present has a model atom; so nothing is counted twice. A scan
+of the balance function at the J of one iteration (`SL_TESCAN`, cells 34–43, T_old × 0.74–1.35,
+populations re-solved at each T) finds exactly one root per cell, 0–0.6 % below T_old. It is stable
+(net heating below it), with no second, cooler root down to 7.7–10.5 kK. So at fixed J the cell's
+balance is unique and near the current T, and the drift is the feedback of the Monte Carlo J. Each
+step down in T lowers the next iteration's photoionization heating by about as much, which is
+physical but slow. The formal-integral spectrum (the record recipe) moves steadily with the drift.
+After the first 6 of the 25 iterations, against the end: 3700–4500 Å 1.93 → 2.08 over 5300–5900 Å; C III 4650
+−4.2 → −4.7, C III 5696 5.5 → −0.6, C II 6580 42.6 → 31.1, O I 8446 23.4 → 15.6 Å; L(3500–10000 Å)
+6.19 → 6.11 ×10⁴² erg/s. Observed (2019hgp +9 d / 2021csp +14 d): blue 2.02 / 1.80, C III 4650 −4.6
+/ 5.3, C II 1.0 / 6.5, O I 8446 4.6 / −4.8 Å. The blue band and C III approach the observations, but
+C II and O I remain 5–30 and ~3 times too strong. They are still falling, so these values are upper
+bounds for this option set. The options are not defaults. The `icn_E06f` record (defaults with
+`in_nltex_tecdest`) is converged by its own criterion and is not affected.
+
+**Formal integral against the Monte Carlo per band: where the FI excess comes from (Icn control state
+`ctl_S3`, nes 12).** Over 1000–25000 Å the formal integral (FI) gives 1.076 of the Monte Carlo L of
+the same state. Per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10–25 kÅ) the ratio is 0.92, 0.95, 1.09,
+1.14, 1.16, 1.14, 1.10, 1.08, 1.12, so the excess is in the optical and near-IR. The relaxed
+`clf_S3d` state gives 1.048. Its regression metrics are 2.096, 1.401, 0.722, 0.544, 0.399, and C II 6580
+is 1.7 Å, O I 7774 −6.6 Å and O I 8446 5.4 Å. Against `icn_E06f` every metric fails `regress_analogs.py check`, as `ctl_S3fi` does too. This is a
+change of model, not a regression, and the record is not replaced. The diagnostic `output.fi_jes`
+(per cell, ∫J dν of the last pass over the Monte Carlo's) gives 1.08, 1.05 and 1.03 in cells 35, 41 and 55 of
+`clf_S3d`.
+
+*Established: the excess builds up inside the electron-scattering passes.* Pass 1 uses the Monte
+Carlo J as the scattering source, and its L (9.41e42 erg/s) is 0.996 of the Monte Carlo
+(9.45e42). Passes 2–12 raise it monotonically to 1.018e43 (+8 %): about 1 % per pass at first,
+with steps of +2.5 % and +0.2 % after the two Ng accelerations, and 0.03 % per pass at the end
+(largest change of a cell's J 4e-4). So the passes have converged, and the FI−MC difference is the
+self-consistent J of the passes rising above the Monte Carlo's. It does so mainly in cells 30–37
+(per-cell J_FI/J_MC 1.10–1.23). Pass 1 cannot show such an excess, because its scattering source
+σJ_MC is fixed: photons emitted in excess at high τ_es are absorbed by the electrons and not
+re-emitted.
+
+*Ruled out.*
+- The scattering by the LTE lines (`grd_capsc`), which the FI re-emits with the Monte Carlo J. With that
+  term on the J of the passes (scratch build, `SL_FICAPSC`), the FI becomes 0.4–2.3 % brighter in
+  3–10 kÅ, widening the gap. Its gross change Σ capsc (J_FI − J_MC) 4πV is +6e42 erg/s (ratio
+  1.06–1.17 per band, again cells 31–36), and only about a tenth of it escapes.
+- The frequency redistribution of the electron scattering. The Monte Carlo scatters off thermal
+  electrons (`in_thm_thermal`; `in_nltex_esrates` is off, so `nxt_esfar`/`kskip` are inactive). The
+  passes redistribute their scattering emissivity with the same thermal kernel (`es_kernel`), and
+  `etrap`/`rescat` enter only with `in_fi_nes = 0`.
+- The NLTE line resonances. Both use the Sobolev depth K/|Q(μ)| per ray (the Monte Carlo with a
+  floor of 1e-3 max(|dv/dr|, v/r) on Q).
+- The FI's 10 km/s grid (code reading).
+- The line emission of the FI against the continuum destruction of the Monte Carlo
+  (`in_nltex_cdestmc`). The FI emits χβS, and the Monte Carlo's line de-activations escape with the
+  share β/(β+P), so both emit the β channel. The P channel goes into the continuum in both: through
+  `nxt_pdest` in the Monte Carlo, and through the thermal and bound-free emissivity of the state in
+  the FI.
+
+*Withdrawn: the line/continuum split.* An attempt to separate the line and continuum parts by
+masking the NLTE lines in the FI ran in two modes. Mode 1 sets the line source to 0, leaving pure
+absorbers. Mode 0 removes the lines. Each was compared with the Monte Carlo's channels by last
+emission (scratch build `SL_EMION`). It is not reliable, for three reasons.
+1. The masked FI still re-emits the unmasked Monte Carlo J (line light included) through σJ_MC at
+   `in_fi_nes = 0`. With mode 0, the lines-removed FI is 1.07–6.7 times brighter than with 12
+   passes.
+2. It also re-emits that light through capsc·J_MC at any nes.
+3. With the passes, it starts from J_MC and converges slowly at this τ_es. After 12 passes the
+   masked L still falls by 2.3 % per pass (6.4e42 → 2.0e42), and the lines-removed L by 0.4 % per
+   pass.
+
+So the masked continuum transmissions T_FI (0.27–0.52 over 5–10 kÅ with `SL_FICAPSC`) are upper
+bounds. The Monte Carlo's continuum transmission, 0.6–0.85 of them, does not show that the Monte
+Carlo blankets more. The per-element mask (He, C, O) differences are affected the same way.
+
+*Lead, not established.* The energy balance per cell with the Monte Carlo J (`output.fi_ebal`,
+scratch `SL_FIDUMP`) puts the lines' net β-channel emission 4πVχβ(S − J_b) at 5.7–7.5 % of their
+gross emission in exactly cells 30–37, against ±1–2 % elsewhere. J_b is the rates' own resonance
+estimator, `nxt_jb`. The cell totals leave out the P channel, so they do not close against
+`grd_emit` and cannot be read as an energy error. Untested is whether the damping of the populations
+between iterations leaves S out of step with the last J_b.
+
+*Test across classes.* The mechanism needs a source in excess of the Monte Carlo's J where τ_es
+traps it, so it should vanish where either is small. The FI/MC ratio is about 0.98 and flat in the
+Ibn twin, and flat or bluer in the IIn D16A40 and D16A02D, while the Icn control state and IIn
+D16A20H are red-heavy. Since pass 1 matches the Monte Carlo, the growth L(last pass)/L(pass 1) − 1
+should track FI/MC − 1 class by class, and the excess should sit in the cells with high τ_es and a
+large (S − J_b)/S. The growth is 1.08 for `ctl_S3fi` and 1.06 for `clf_S3dfi`; across the other FI
+runs it ranges from 1.00 to 1.24. These have not yet been matched to their classes' FI/MC.
+
+*Resolution of the lead and the class test (scratch builds; no defaults changed).* The two
+paragraphs above are superseded as follows.
+
+- **Populations, lag and noise.** Each iteration solves the populations from the previous Monte
+  Carlo J and then runs the Monte Carlo with them. An FI-only warm start keeps them as saved. So
+  the FI pairs S(P_n), solved from J_{n−1} and damped, with J_n.
+  - The thermal balance closes in c30–37 (residual ≤ 1e-4, dT −0.2 to +0.1 %), and the LTE,
+    bound-free and deposition terms of `fi_ebal` agree with `output.tebal`. The lines' net
+    radiative loss with the saved populations is 4.6 times the collisional net cooling.
+  - With the energy balance R = (E − A)_cont + (Lem − Labs)_β + (Pem − Pabs) − grd_emit, c30–37
+    give R = +1.75e43 erg/s, 1.9 × grd_emit. One undamped update (`in_nlteh_damp = 1`) lowers it
+    to +1.11e43.
+  - A re-solve of the statistical equilibrium at the saved T_e and Monte Carlo J, undamped and
+    before the FI (scratch `SL_FIRESOLVE`), gives R = −2.9e42 and −2.7e42 on two Monte Carlo
+    realizations of the state. The imbalance therefore came from the lag and the damping. The
+    small negative remainder is reproducible; candidates are the warm start's J_c in LDB-thick
+    groups and T_e not being re-solved.
+  - The FI excess does not move with any of this. FI/MC over 1–25 kÅ is 1.076 (saved), 1.071
+    (undamped), 1.074 and 1.070 (re-solved, two realizations), with growth 1.08. C II 6580 is
+    23.5–25.6 Å and O I 8446 12.4–14.7 Å across all four, which is the realization scatter
+    (±1 Å).
+- **Convergence floor of the shell.**
+  - The NLTE change per iteration in c29–37 is 5–7 % in ctl, flat over 6 iterations. Along the
+    clf chain it falls 0.58 → 0.09 over 22 iterations, then stalls.
+  - The per-line J_b of two Monte Carlo realizations at the same state differ by σ ≈ 5–7 % (median
+    |ΔJ_b/J_b|/√2 = 0.034–0.046). The median ratio is 1.0000 ± 2e-4, so J_b is unbiased.
+  - The cells' largest changes are set by minor states (x = 1e-4–1e-3).
+  - The shell has therefore reached the Monte Carlo noise floor of J_b, and damping, Ng or
+    Anderson acceleration cannot push it lower. More packets or an average of J_b over iterations
+    could. The outer cells' oscillation (0.3–2.7) has negligible spectral weight.
+  - The Icn analog states (the record lineage, ctl, clf) are not NLTE-converged to `in_nltex_tol`
+    in the shell, and their grades carry this.
+- **Where the FI excess comes from: trapped-photon electron scattering.**
+  - The passes resolve the line profiles, so J inside a thick line approaches S, and each pass
+    scatters that J with the thermal kernel (formalmod: "the trapped photons' scattering is
+    already in the emissivity"). The FI therefore contains the electron scattering of trapped
+    line photons.
+  - With `in_nltex_esrates = f` (ctl) neither the Monte Carlo nor the rates do. `nx_linees` acts
+    only with esrates or static profiles, and ctl has `in_nltex_dopmc = 0`, so no static cells.
+  - Per process, with the per-cell tally (`SL_CELLEM`, csm-ibn 221315d) in c30–37 over 1–25 kÅ:
+    - FI line emission χβS is 1.10 times the Monte Carlo's line emission. The FI's line absorption
+      at its line-centre J is 1.11 times the Monte Carlo's. Continuum absorption agrees (1.007).
+    - FI NLTE bound-free emission equals the Monte Carlo's re-emission-origin bound-free emission
+      to 0.1 % (5.47e43). The Monte Carlo's further 2.0e43 comes from continuum absorption that
+      the cdestmc pump diverts into lines.
+    - The SE carries that pump as P·J_c in the line rates and as the reduced photoionization, so
+      χβS counts the pumped upper levels.
+    - The saved and re-solved population sets change these by ≤ 0.4 %.
+  - The FI's line-centre J exceeds J_b(MC) by 1.15–1.77 for C II 6578/6583 and 1.05–1.31 for
+    C III 4650/4651 in c30–37.
+- **Pairing of `in_nltex_esrates` and the FI recipe (ctl, FI/MC over 1–25 kÅ; FI on the saved
+  populations, no re-solve).** The FI runs on the populations that the last Monte Carlo
+  iteration used, and is compared with that iteration.
+
+| state | esrates | in_fi_nes | FI/MC | per band (912, 2, 3, 4, 5, 5.5, 6.1, 7, 10 kÅ) |
+|---|---|---|---|---|
+| `ctl_S3` | f | 12 | 1.074 | .906 .941 1.094 1.135 1.169 1.122 1.092 1.071 1.122 |
+| `ctl_es2` | t | 0 | 1.067 | 1.011 1.047 1.112 1.073 1.094 1.052 1.051 1.043 1.034 |
+| `ctl_es2` | t | 12 | 1.319 | .993 1.061 1.425 1.421 1.503 1.410 1.352 1.295 1.240 |
+
+  - With esrates = t the Monte Carlo and the rates carry the trapped photons' scattering (escape
+    β + bes, emission of the scattered photons off the line centre). The FI recipe that the code
+    pairs with it is nes = 0: `trapped_es` emits n_u A bes hν/4π, and J_MC carries their further
+    scattering. On `ctl_es2` (four iterations from `ctl_es`, eight from `ctl_S3`) it gives the
+    Monte Carlo's band ratios to ≤ 0.03: 2.066 1.469 .713 .550 .466 against 2.041 1.439 .718
+    .558 .470. The EWs are C III 4650 −8.2, C III 5696 0.0, C IV 5801 −4.6, C II 6580 13.4,
+    O I 7774 −11.1 and O I 8446 9.7 Å, against −6.6, −1.7, −3.7, 19.0, −12.0 and 4.7 Å in the
+    Monte Carlo, whose own EWs scatter by 5–12 Å between realizations.
+  - The residual of the paired recipe is +5–11 % at 3–7 kÅ and +7 % in total. The esrates = f
+    pairing with the passes (+7.4 % on `ctl_S3`) and Ibn (+7.9 %) have the same size. In the
+    shell (c25–39) the LDB groups' Λ*S is 1.4–1.7 times the Monte Carlo's J at 228–504 and
+    504–912 Å, in both states. Whether this is the common residual is under test (LDB off).
+  - esrates = t with the passes counts the trapped scattering twice: the passes grow the
+    luminosity by 1.277 (pass 1 9.79e42, pass 12 1.25e43 erg/s).
+  - The J split on the record's lineage (FI-only from `re2_e06f_c`, esrates = t, the record's FI
+    recipe but for `in_fi_nes`, `output.fi_jes`: ∫J dν of the last pass over the Monte Carlo per
+    cell, 1000–25000 Å and its thirds on the log grid, 1000–2920, 2920–8550, 8550–25000 Å).
+    12 passes repeat the double count: L 1.006e43 after pass 1, 1.382e43 after pass 12 (×1.37,
+    L_bol 1.010e43), FI/MC 1.14–1.19 in cells 1–21 and 1.39–1.85 in cells 29–80. One pass (`jsp_c1`)
+    keeps L (1.006e43). Its J is the formal solution of the Monte Carlo's own emissivities, and
+    it is within 3–5 % of the Monte Carlo J in cells 1–21 and 45–80 (red third 0.99–1.03). The
+    excess sits in the dense shell's ultraviolet: FI/MC 1.32–1.48 in cells 29–41 (cell 37 1.48),
+    1.58–1.80 in the blue third, 1.09–1.19 in the middle third and 1.02–1.04 in the red third.
+    So the formal solution of the shell's emissivity gives 1.6–1.8 times the Monte Carlo J at
+    1000–2920 Å there, while the escaping L agrees. Not yet explained.
+  - Per group (the 327 Monte Carlo groups at 1000–2920 Å; the FI J averaged over each group in ν;
+    Sobolev τ of every model-atom line from the saved populations). Every group of cells 29–41 holds
+    10–76 saturated lines (Σ(1 − e^−τ) median 11–76 per group), so no group there is line-free. The
+    excess is not the in-line J that the Monte Carlo's path-length estimator leaves out. At the
+    frequencies of the FI with no line of τ > 0.1 within ±30 km/s (0.6–37 % of them) the FI J is
+    still 1.42–1.82 times the Monte Carlo J over 1000–2920 Å (2000–2920 Å: 1.24–1.89). The 10th
+    percentile of the FI J in each group is 1.20–1.37 times it, in the median group. The ratio
+    follows the line strength across cells (cell 25: Σ 5–37, 1.21; cells 29–37: Σ 11–76,
+    1.58–1.80), but not one for one: cell 45, Σ 3–25, gives 1.09. `in_nltex_fij` = 0 and
+    `in_nltex_fij2` is off on E06f, so its bound-free rates at 1000–2920 Å use the Monte Carlo J.
+    With the FI J in its place (σ ∝ ν⁻³, the Monte Carlo J kept below 1000 Å) the photoionization
+    rates of levels with edges in the band rise by ×1.4–1.8 in cells 29–37 (×1.2–1.5 in 25 and 41).
+    The edges are approximate, from the levels' energies: Mg II 3p ~1170 Å ×1.39–1.53, C II 3s
+    ~1250 Å ×1.43–1.48, C II 3p ~1540 Å ×1.48–1.61, O I 3s ⁵S ~2770 Å ×1.53–1.84.
+  - CMFGEN as referee (D22U12S: the `re2_u12s_b` state, which `cmf_u12s` carries; a one-pass FI
+    on it, `jsp_u`, 1000–25000 Å, keeps L at 2.33e42 against L_bol 2.53e42 in the range; CMFGEN's
+    comoving J from `JH_AT_CURRENT_TIME`, r²J interpolated in log r to the cell centres). CMFGEN's
+    radii span 2.85–3.37e15 cm, cells 27–48; cells below 27 would be extrapolated and are left out.
+    Over 1000–2920 Å:
+
+| cell | T_e [K] | FI/MC | CMFGEN/MC | CMFGEN/FI | line-free: FI/MC, CMFGEN/MC |
+|---|---|---|---|---|---|
+| 29 | 6582 | 1.169 | 1.138 | 0.973 | 1.42, 1.40 |
+| 33 | 7934 | 1.388 | 1.350 | 0.973 | 1.46, 1.31 |
+| 37 | 6813 | 1.272 | 1.314 | 1.033 | 1.46, 1.45 |
+| 41 | 5803 | 1.060 | 1.128 | 1.064 | 1.34, 1.50 |
+| 45 | 5426 | 1.011 | 1.143 | 1.131 | 1.19, 1.39 |
+
+    By sub-band CMFGEN follows the FI within 0.87–1.08 in cells 29–41: both are below the Monte Carlo
+    at 1000–1300 Å (0.63–0.92) and above it at 1600–2920 Å (1.06–1.40). The line-free subset uses
+    SuperLite's lines, which CMFGEN does not share exactly, and holds only 3–28 % of the points.
+    So CMFGEN sides with the formal solution: the Monte Carlo group J of the shell is low by
+    13–35 % at 1000–2920 Å on D22U12S, and the bound-free rates of levels with edges there use the
+    low J (`in_nltex_fij2` is off). The FI excess on E06f (×1.5–1.8) has no CMFGEN model to check it.
+  - Energy check of the formal solution (E06f record state `re2_e06f_c`, FI-only, esrates = t;
+    D22U12S `re2_u12s_b`; FI/MC of the escaping L over 1000–25000 Å; scratch builds only). The
+    record FIs (`in_fi_nes = 0`) carry this systematic until it is found and fixed:
+
+| E06f | nes 0 | nes 1 | nes 3 | nes 0, trapped e.s. × 0.5 | nes 0, trapped e.s. off |
+|---|---|---|---|---|---|
+| 1000–25000 Å | 1.123 | 1.071 | 1.205 | 1.097 | 1.071 |
+| 1000–4000 Å | 1.164 | 1.092 | 1.234 | | 1.093 |
+| 4000–25000 Å | 1.086 | 1.052 | 1.180 | | 1.053 |
+
+    D22U12S: nes 0 1.029, trapped e.s. off 1.004, so it conserves energy without that term. The
+    Monte Carlo emits 9.39e42 erg/s in the range on E06f (9.70e42 in all; L_bol 1.010e43).
+    - Gross FI emission, 4πV∫ dν summed over the cells (E06f): continuum 2.02e45, e.s. of J_MC
+      1.68e45 (= σJ_MC to 1.0000), trapped e.s. 1.80e45 (0.94 of n_u A bes hν V, the
+      e.s.-assisted escape bes of `nx_bes`; D22U12S 1.000), lines n_u A β hν V 1.76e45. The E06f excess has two parts:
+      the trapped e.s. term, +5 % of L (1.071 → 1.123), and +7 % that remains without it.
+    - The growth over the passes amplifies that remainder; it is not a separate defect. Pass 1
+      scatters J_MC and emits the same L as nes 0 without the trapped term (1.0055e43 erg/s); each
+      later pass scatters the FI's own J (cell 34: J/J_MC 1.000, 1.456, 1.575; e.s. emissivity
+      over σJ_MC summed 0.950, 1.325, 1.425; L 1.0055, 1.0771, 1.1317e43), as δ/(1 − ω) for a
+      source excess δ where scattering dominates.
+    - Not the shell's temperature (negative). At the stored T_e of cells 22–43 heating exceeded
+      cooling by a median 3.8 % (max 8.3 %; T_root − T_e ≤ 0.37 %, from `in_te_damp` 0.5), so the FI's
+      κB(T_e) was a candidate. Six further Monte Carlo iterations without damping
+      (`in_te_damp = 1`, `in_nltex_tol = 0`, three restarts of 2):
+
+| stage | (heat − cool)/heat, median (max) | \|ΔT\|/T per iteration, median (max) |
+|---|---|---|
+| record | −3.8 % (8.3 %) | — |
+| +2 | 0.0 % (0.2 %) | 5.1e-3 (7.0e-3) |
+| +4 | 0.0 % (0.2 %) | 2.3e-3 (5.7e-3) |
+| +6 | 0.0 % (0.3 %) | 1.0e-3 (6.2e-3) |
+
+      The 1e-4 target is below the Monte Carlo's iteration noise; T moved ~0.5 %. Monte Carlo L
+      9.704e42 (9.703e42 before), no errors. On the balanced state the FI's continuum emission
+      falls by 2.5 %, and the escaping L does not move: FI/MC 1.073 (trapped e.s. off; 1.071
+      before), 1.124 (nes 0; 1.123), 1.207 (nes 3; 1.206), per band within 0.006 of the table
+      above, with the same growth over the passes (cell 34 1.000, 1.452, 1.569).
+    - Where the field excess sits: the FI's J from the pass-1 sources is 1.03–1.06 J_MC in the
+      thin cells (1–21, 49–80) and 1.32–1.47 in the dense shell (c29–37, ρ ~1e-12 g cm⁻³), where
+      the e.s.-assisted escape bes of the lines is 0.9–1.6 times β (bes/β; < 0.02 outside c22–45). The macro-atom
+      line emission of the Monte Carlo over n_u A β hν V of the saved populations (scratch per-line
+      tally, all model-atom lines) is 0.94, 2.2 and 1.00 in cells 10, 34 and 40 (bes/β 0, 1.6,
+      0.36) on E06f, and 1.00, 1.04, 1.17, 1.14 in cells 21, 29, 33, 37 (bes/β 0.002–0.26) on
+      D22U12S. So the Monte Carlo emits part of the bes route as line photons, which the FI carries
+      as trapped e.s. instead; this bears on the 5 % term, but the remaining 7 % is without that term
+      and is not localized by this comparison, because the cells with bes ≈ β are also the densest
+      and carry 80 % of the line emission. Open.
+    - `in_nltex_fij2` at 1000–4000 Å (the FI J in the rates) is not adopted for E06f: it feeds the
+      excess back (FI L 1.27 L_bol with the line J too) and fails `regress_analogs.py check`
+      (3700–4500 Å +42 %, C III 4650 EW changes sign, Monte Carlo L −10 %).
+    - Other classes: IIn `fwEmE4` (esrates = t, nes 0, trapped e.s. 5.7 L_bol) 1.019; Ibn H6
+      (esrates = f, nes 12) 1.100, pass 1 1.060. Untested for IIn: the microclumping (fcl 0.1 in
+      the CSM) and `in_fi_hotscale` there.
+  - The Monte Carlo itself changes with esrates. Its ctl_es/ctl_S3 per band (last iterations)
+    is .95 .91 .95 1.02 1.07 1.06 1.04 1.08 1.10, and its 3700–4500 Å band ratio goes 2.13 → 2.02
+    (2019hgp: 2.02).
+- **Warm starts with esrates = t (defect, found here).**
+  - `output.nltex_jmc` saves J of the groups and J_b of the lines, but not `nxt_efsum`, the
+    far-side core absorption tally of the electron-scattered photons. A warm start sets
+    `nxt_have_mc` and leaves `nxt_efsum` = 0. The first iteration's macro-atom tables then take
+    zero core absorption for every Sobolev line, where they should take the tally or, failing
+    that, its expectation (−2 → `nx_bew`).
+  - In ctl (`in_nltex_dopmc` = 0, so every line is Sobolev) the first Monte Carlo iteration after
+    each such warm start is off by −5 to −16 % below 7 kÅ and +6 to +28 % redward. The next
+    iteration recovers to within 3 %. With esrates = f (`ctl_ud1` against `ctl_S3`) there is no
+    such offset (≤ 1 %). The Ibn T1 run (40 static cells, which keep bes J_es) shows none either.
+  - The rates are guarded at it = 1 (`lfar` needs it > 1). A re-solve before an FI-only run
+    (scratch `SL_FIRESOLVE`, `gas_update(2)`) is not, and solves the rates with no core
+    absorption. All re-solved FIs of esrates = t states were wrong for this reason, and are
+    replaced above. Their blue deficit (0.85–0.89 below 3 kÅ) was this defect.
+  - A plain FI-only run on a saved state is unaffected: the FI reads only the analytic
+    `nxt_bes`.
+  - Scratch fix: write `nxt_efsum` to `output.nltex_jef` next to `output.nltex_jmc`, and read it
+    back at a warm start; without the file, take the expectation (−2). With esrates = f the
+    build is byte-identical to the old one (`ctl_jfoff` against `ctl_ud1`: spectrum, emitchan
+    and state). On `ctl_es2` with the populations held, the first iteration is within 3.3 % of
+    the reference with the expectation fallback, and within 1.7 % with the saved tally, which is
+    the realization noise. Committing it is the user's decision.
+- **Other classes.** The FI/MC excess splits into a pass-1 part and the growth over the passes:
+
+| case | pass-1 FI/MC | growth | FI/MC | colour |
+|---|---|---|---|---|
+| Icn ctl (`ctl_S3`) | 0.996 | 1.081 | 1.076 | red-heavy |
+| IIn D16A02D | 1.032 | 1.123 | 1.159 | flat |
+| IIn D16A20H | 1.019 | 1.157 | 1.178 | red-rising |
+| IIn D16A40 | 1.065 | 1.113 | 1.185 | flat |
+| Ibn V3_4 | 0.987 | 0.996 | 0.984 | — |
+| Ibn H6 | 1.060 | 1.0375 | 1.100 | bluest, 1–4 kÅ |
+
+  - The IIn and Ibn rows are from their sessions' logs; the IIn L is over 3500–10000 Å.
+  - The pairing result is not universal. The Ibn H6 state with esrates = t and nes 12 stays at
+    1.094, because its excess is continuum (a Fe-group UV forest with a cdest pump mismatch; under
+    test there).
+  - A hybrid FI (12 passes on a J masked within ±3 v_D of every thick line, plus the analytic
+    trapped scattering) was tried and withdrawn. It was built to close a blue deficit of the
+    nes 0 recipe, and that deficit was the warm-start defect above. On the re-solved state it
+    also over-produced the red lines (C II 6580 38 Å against 19 Å in the Monte Carlo). It
+    weakened the C III 5696 wings, because a mask in frequency removes the scattering of photons
+    that have just escaped the line as well.
+- **The remaining FI excess with the paired recipe (esrates = t, nes 0; `ctl_es2` state).**
+  - Per cell, per process (`SL_CELLEM`): the excess is line emission in the shell, c29–37. Cells
+    above 42 carry < 1 %, and the continuum is lower in the FI (0.75), mostly by the Monte Carlo's
+    diverted bound-free.
+  - Per line, per cell (scratch per-line tally; C III 4650, He I 5876/6678, C II 6580, O I
+    7774/8446): 80–98 % of these lines' Monte Carlo absorption in c29–37 is far-side core
+    absorption of electron-scattered photons (`nxt_esfar`). Only 2–15 % is Sobolev resonance
+    absorption. He I 5876/6678 and O I 7774 are net absorbers in the shell. The FI's
+    4πV K ν/c · besp, with besp the saved `nxt_efsum`, matches that far-side tally to 1–9 %.
+  - A scratch correction of the FI's trapped e.s. emission by the far-side fraction (`SL_FIFAR`:
+    × (1 − efsum/(bes S)), capped or uncapped) lowers FI/MC from 1.068 to 1.047 and 1.030, but it
+    is a double count, and it is withdrawn. With `in_fi_doppler` the rays carry every line's
+    profile on the comoving grid, so the electron-scattered photons are already absorbed where
+    they redshift into resonance. Removing 7.2e44 and a further 3.5e44 erg/s of trapped emission
+    lowered the FI L by only 2.05e41 and 1.6e41, escape fractions of 2.8e-4 and 4.6e-4. The flag
+    off was byte-identical.
+  - Bound: the FI without its trapped e.s. term (scratch `SL_FINOTRAP`) gives FI/MC 1.034, against
+    1.068 with it, so the term carries about half of the residual. Its escaping part (3.3e41 erg/s,
+    3–5 kÅ the most) is a quarter of the light that the Monte Carlo emits last as an e.s. out of a
+    line core (1.38e42 erg/s, 18–19 % of 3–7 kÅ). The two are not like for like, since the FI
+    carries the further scattering in σJ_MC, and this does not decide whether the term is too
+    high.
+  - The residual is therefore a 3–7 % FI excess at 3–7 kÅ (total 1.07). About half of it is the
+    trapped e.s. term, and the rest is in the shell's optical lines. It is not LDB (1.069 with
+    LDB off), not the bound-free diversion, not the lag, and not the outer cells. With the paired
+    recipe the FI gives the Monte Carlo's band ratios to ≤ 0.03; for the bands the Monte Carlo is
+    primary.
+  - At a line level the warm-start defect is larger than in the totals. With the populations
+    held, the first iteration with the expectation fallback (−2) moves single multiplets by up to
+    +70 % (O I 7774) and −15 % (C III 4650) against the next iteration with the tally, while the
+    spectrum moves ≤ 3 %. This argues for saving the tally (`output.nltex_jef`) over the
+    fallback alone.
+
+**Icn records with the paired recipe, and the line gap to CMFGEN that remains (open).** Both Icn
+records were re-taken with `in_nltex_esrates = t` (8 Monte Carlo iterations from the previous record
+states, warm-started with `output.nltex_jef`; FI-only `in_fi_nes = 0`, no re-solve; the bands from the
+Monte Carlo records `icn_E06f_mc`, `icn_D22U12S_mc`). Before/after tables are in
+`Tools/regress/README.md`.
+  - The line changes are the state's, not the FI's. In E06f the Monte Carlo's own C II 6580 falls from
+    34 to 16–21 Å, O I 8446 from 16–24 to 3–7 Å and C III 4650 to ~0; the new FI is inside the Monte
+    Carlo's spread for every line. The old E06f record (`in_fi_nes = 12`, esrates f) gave C II 6580
+    63.7 Å, twice its own Monte Carlo's. On the new states, 12 passes give E06f FI/MC L 1.61 and do not
+    restore the old lines (C II 25.8 Å).
+  - Open, now the main Icn item against CMFGEN: the he12p0 twin's red C II/O I lines are about half of
+    CMFGEN's (D22U12S, `Tools/icn_lines.py`, R = 300, EW in ±2150 km/s, emission positive; the Monte
+    Carlo spectrum is the mean of iterations 7–8, and 5–6 in brackets):
+
+    | line | FI | Monte Carlo | CMFGEN he12p0 |
+    |---|---|---|---|
+    | C II 6580 | 43.4 | 41.5 (40.3) | 82.4 |
+    | C II 7234 | 31.4 | 29.9 (29.1) | 166.4 |
+    | O I 8446 | 51.2 | 48.1 (46.4) | 87.4 |
+    | 9234 (components 9234.0, 9262.7 Å) | 131.1 | 123.8 (123.6) | 195.1 |
+    | O I 7774 | 83.3 | 80.0 (82.3) | 85.6 |
+
+    The FI and the Monte Carlo agree within 2–7 %, so the gap is in the populations or the shell's
+    temperature, not in the spectrum calculation. O I 7774 matches. The missing low-T dielectronic
+    recombination (`Runs/iin_day20/D22U12S/README.md`) redistributes only a few per cent of the 3d
+    feeding, so it does not explain this gap.
+  - What the windows hold in SuperLite (D22U12S `re2_u12s_b`, `Tools/nltex_line_cells.py`, escaping
+    Sobolev emission): the 7234 window is O I 7254 (9.6e39 erg/s) against C II 7231/7236/7237
+    (3.0e38); the 9234 window is O I 9263 (1.2e41) against C II 9234 (4e36); the 4650 window is Fe II
+    (3.7e38) and O II 4649/4651 (1.4e38), with C III 4647–4651 at 2e33 erg/s. Only CMFGEN's version
+    of these features can carry strong C II.
+  - C II 6580 forms in cells 30–37 (1940–2060 km/s, T_e 6.8–7.9 kK, n_e 0.8–1.1e10 cm⁻³) and is
+    optically thin (τ 0.07–0.6). Carbon there is 99.4–99.9 % C II (C III 3e-5–3e-4), and the
+    excited levels are far below Boltzmann relative to the C II ground (cell 33: b(3s)/b(gs) 0.12,
+    b(3p)/b(gs) 0.029, b(3d)/b(gs) 0.021), so the C II lines are set by collisional and
+    non-thermal excitation out of the ground at 7–8 kK. The Boltzmann factor of 3p doubles per
+    ~230 K there. A larger C II atom cannot raise this; a hotter C-rich layer (the power is
+    deposited at 1930–2020 km/s, where C is 0.06 by mass; the C-rich layer outside 2030 km/s is at
+    6.2–7.5 kK) or more excitation of C II could. The twin's structure matches Dessart+22 by
+    construction (M_ej 5.32 M_sun, Gaussian shell at 2000 km/s with σ 70 km/s, 3e15 cm, 2e42 erg/s
+    plus decay); CMFGEN's deposition width is not given in the paper (here 50 km/s).
+  - Deposition width, negative (experiment `dvp100_u12s`: `--dvpow` 100 instead of 50 km/s, only the
+    power column of `input.str` changed, 4 iterations from `re2_u12s_b` with esrates, FI nes 0).
+    About 0.2–0.35e42 erg/s moves outwards into cells 35–45. T_e flattens: cells 33–36 cool by
+    70–420 K (7934 → 7516 K at 33), cells 37–40 warm by 200–1200 K (6813 → 7013, 6478 → 7011,
+    6178 → 7059, 5945 → 7141 K). The warmed outer cells have n_e 2.7–8e9 cm⁻³ and add little, the
+    peak cells lose: C II 6580's Sobolev emission goes 2.00e39 → 1.84e39 erg/s, and its EW
+    (`Tools/icn_lines.py`) stays 43.4 → 43.5 Å (FI) and 41.5 → 42.2 Å (Monte Carlo); the 7234
+    window 31.4 → 28.4, O I 8446 51.2 → 54.3 Å. The Monte Carlo bands move ≤ 1.9 %, L −2.2 %. So
+    within this structure the deposition width does not set the C II lines; closing the ×2 needs
+    the dense cells 31–36 themselves hotter (more heating or less cooling there).
+  - Thermal budget of cells 33–36 (`SL_TESCAN`, 2 iterations from `re2_u12s_b`): the heating is
+    the deposited power (1.2e-4 erg/s/cm³ at cell 33, 49–69 % of the heating); photoionization
+    heating and recombination cooling cancel. It is carried off by bound-bound collisional cooling
+    (~88 %) and LTE opacity (~12 %). Of the collisional cooling Fe gives 47–61 %, Co 7–15 %, Ni
+    4–13 %, O 9–12 %, Mg 4–8 %, C 3–9 %: even the stratified shell is cooled 70–75 % by the Fe
+    group. At matched populations the Fe-group cooling agreed with CMFGEN's GENCOOL to 0–20 %
+    (U12g, `Runs/iin_day20/D22U12N/README.md`), where CMFGEN's heating exceeded its cooling by
+    9–32 % at SuperLite's T, i.e. its root would lie a few hundred K higher; that check is on the
+    uniform, pre-fix state and has not been repeated on D22U12S.
+  - Fast-electron share, negative (experiment `nt042_u12s`: `in_nt_lumg` 0.2081 → 0.42, 4
+    iterations from `re2_u12s_b`). The deposited heat in cells 33–35 falls only 4 %
+    (1.22e-4 → 1.17e-4 erg/s/cm³ at cell 33): the fast electrons return most of their energy as
+    heat. T_e moves −15 to −17 K in cells 31–37 and C III/C II doubles (2.8e-4 → 5.7e-4 at cell 33),
+    C II 6580's Sobolev emission rises 15 % (2.00e39 → 2.31e39 erg/s), and its EW does not move
+    (FI 43.4 → 41.5, Monte Carlo 41.5 → 38.7 Å); the Monte Carlo bands move ≤ 0.4 %. The share of
+    the power given to fast electrons is no lever on the Icn C II lines.
+  - Cooling of the dense cells against CMFGEN, negative (`cmf_u12s`: one fixed-T CMFGEN lambda
+    iteration on `re2_u12s_b`'s departure coefficients, every stage matched within 7 % by four
+    `dc_fix_ionization.py` passes; atom densities within 1.4 % at the matched depths). Heating agrees
+    (SuperLite / CMFGEN shock + decay 0.94–1.09). SuperLite's collisional cooling is 1.17 times
+    CMFGEN's in cells 33 and 35 (1.08e-4 / 9.2e-5 and 8.2e-5 / 7.0e-5 erg/s/cm³), its Fe-group
+    cooling 1.13–1.18 times in cells 33–35 (cell 33: Fe 5.1e-5 / 4.3e-5, Co 1.7e-5 / 1.5e-5,
+    Ni 1.4e-5 / 1.2e-5; Fe II carries ~45 % in both codes), O and Mg 1.04–1.25 times, C 1.12–1.14;
+    the LTE-opacity term 1.3 times CMFGEN's free-free. Cell 36 (1.37 for the Fe group, Ni 1.74) sits
+    where CMFGEN's interpolated T is 64 K lower; at equal T (the cooling rises 14–20 % per 100 K)
+    every cell is within 1.13–1.25. At SuperLite's T CMFGEN cools 0.80–0.87 of what SuperLite does,
+    i.e. 19–22 % less than its own heating, and with that cooling curve the thermal-balance root of
+    cells 33–36 moves up by 105–125 K (1.4–1.7 %). That is far short of the factor 2 in C II 6580
+    and the T lever is weak anyway (`dvp100_u12s`: −420 K in cell 33 left the EW at 43.5 Å): the
+    cooling of the dense shell is not the cause of the C II and O I gap. Open; no candidate left in
+    the thermal budget.
+  - Line physics of C II and O I 7774/9234 at matched structure (closed: agrees with CMFGEN).
+    CMFGEN's own formal solution of `cmf_u12s`, which holds SuperLite's populations, gives these
+    line luminosities relative to SuperLite's:
+
+    | line | CMFGEN / SuperLite |
+    |---|---|
+    | C II 6580 | 0.94 (7.0e39 against 7.4e39 erg/s) |
+    | C II 7234 window | 1.18 |
+    | O I 7774 | within 10 % |
+    | 9234 window | within 10 % |
+
+    The EW gap to `cmf_u12s` (56.6 against 43.4 Å for C II 6580) is in the continuum: CMFGEN's grid
+    covers only the shell (1900–2250 km/s) and has no inner-boundary flux. The gap to he12p0
+    (82.4 Å) is therefore structure and T_e: D22U12S does not have he12p0's structure. The chain of
+    tests:
+    - **Thermal budget.** Heating, cooling and the GENCOOL comparison (the two items above) move
+      the T_e root by only 105–125 K.
+    - **Atomic data.** These are CMFGEN's own:
+      - C II collision strengths (664 transitions) are identical.
+      - The photoionization cross sections of route A agree point for point, resonances included.
+      - Route B is zero for 3s/3p/3d.
+      - There is no DR file.
+    - **J by band.** `cell_jtest` re-solves cells 31–37 with CMFGEN's J. This raises
+      b(3p)/b(3s) by ×1.40–1.47. At cell 33 all of that comes from the incident intensities of
+      the lines above 2000 Å: the continuum alone and the J below 2000 Å give ×1.00.
+    - **Incident J of C II 6578.** A scratch dump in cells 31–37 shows that the line uses the
+      resonance tally (160–290 crossings against the threshold of 30). The tally is 0.5 times the
+      group J (4.7–9.6e-6 against 6.8–15e-6); the line's own emission (`jlown`) is ~10 % of it.
+      Setting its jb to the group J two groups to the blue (4 iterations, against a 4-iteration
+      control) raises b(3p)/b(3s) there by 13–16 % (cell 33: 0.248 → 0.281). C II 6580 does not
+      move (EW 43.4 → 43.5 Å, peak 1.72 in both), and the other lines and bands move < 1 %. The
+      window of that test missed 6583 (6584.7 Å vacuum).
+    - **Line luminosity.** CMFGEN's formal solution matches SuperLite's (the table above).
+
+    Open sub-items:
+    - **The 6578 tally at 0.5 times the group J (closed: by design).** With `in_nltex_esrates`,
+      `nxt_esfar` tests the thick lines within 5 Doppler widths ahead of a photon just scattered by
+      an electron (`TRANSPORT1/transport11.f90` at the Thomson scattering, `ptcl2%kskip`) for its
+      whole path. Their next resonance crossing is then passed with no jb tally
+      (`transport11.f90`, `d == ddop`). So the tally keeps only the crossings whose last electron
+      scattering lies more than 5 v_D of drift back. The drift between scatterings is exponential
+      with mean |Q|/σ_es per length, so the kept fraction is ≈ exp(−5a), a = σ_es v_D/|Q|. D22U12S
+      state (`re2_u12s_b`, C II v_D with v_turb 10–20 km/s, Q = v/r ≈ dv/dr):
+
+      | cell | a | exp(−5a) |
+      |---|---|---|
+      | 25 | 0.011 | 0.95 |
+      | 29 | 0.066 | 0.72 |
+      | 33 | 0.136 | 0.51 |
+      | 37 | 0.109 | 0.58 |
+      | 41 | 0.022 | 0.90 |
+
+      Cells 33–37, where 6578 forms, give the observed 0.5. Weak lines (depth < 10⁻⁶) are not
+      skipped, so the C II median of jb over the group J stays 0.99. The skipped photons' absorption
+      enters the rates as besp (here its expectation σ_es v_D ⟨W⟩ J_es/K, since efsum has fewer than
+      30 events). For a thick line W ≈ 5, and the missing Sobolev part β J (1 − e^(−5a)) ≈ 5 σ_es v_D J/K
+      equals it to first order in a. At 5a ≈ 0.7 the linearisation may over-supply the skipped part
+      by up to ~1.4 times (1 − e^(−0.68) = 0.49 against 0.68). This second-order term is not
+      quantified. The jb := group-J test above double-counted, since it restored the skipped
+      crossings and kept besp, so it is an upper bound: C II 6580 moved by 0.1 Å.
+    - **C III/C II.** SuperLite's ratio is 1.6–2 times CMFGEN's post-solve ratio in the shell.
+    - **Ca II IR triplet absorption.** In CMFGEN's `cmf_u12s` spectrum the blueshifted absorption
+      (8498/8542/8662 Å at −2000 km/s, 8360–8604 Å) is deeper than SuperLite's (F at 8600 Å
+      8.6e37 against 1.54e38). The populations agree:
+      - Shell medians of τ_Sob of 8498/8542/8662 are 164/1469/837 in SuperLite and 181/1620/923
+        in CMFGEN.
+      - T_ex(8542) agrees within 1–4 % over cells 28–42.
+      - CMFGEN has no other line with τ > 0.3 at 8590–8680 Å.
+
+      Iterated incoherent electron scattering in the formal integral does not close it.
+      `in_fi_nes = 12` on `re2_u12s_b` moves the trough by ≤ 1.5 %: 20 Å bins at 8580 Å are
+      1.49e38 → 1.47e38, against CMFGEN's 0.66e38. It also moves r − i and r − z by 0.03–0.05 mag
+      away from SN 2019hgp. Details are in `Runs/iin_day20/D22U12S/README.md`, and the Icn record
+      keeps `in_fi_nes = 0`. Two further FI-only tests are null as well. With CMFGEN's populations in
+      the shell cells (≤ 0.15 dex from SuperLite's), the spectrum is within 0.6 % of the record.
+      With an opaque electron-scattering core to 1895 or 1650 km/s, which occults the far side
+      seen through the near-empty cavity, the trough moves by ≤ 0.01 of the 8250–8300 Å level, and
+      the red sides of O I 7774 and C II 6580 change by ×0.6–1.05, against CMFGEN's ×1.75–3.
+      CMFGEN's `HOLLOW` inner boundary diverges on this grid with every N_TYPE. So the inner
+      boundary is not confirmed, and the C II/O I attribution above stands. The bins at 8820–9000 Å
+      are not continuum but the blueshifted absorption of Ca II 8914/8930 and C I 9061–9078. Both
+      codes give these lines the same depths, and CMFGEN absorbs more deeply. In line-free windows
+      over 7300–9700 Å, CMFGEN's flux is a flat 0.86–0.89 of SuperLite's. Also excluded: continuum
+      opacity (≥ 98 % electron scattering in both, bound-free ≤ 1.6 % of it, from the same data), the
+      line lists (identical once CMFGEN's own gf cut is applied), and the formal integral's
+      trapped-photon electron scattering (off, the troughs move by ≤ 0.007). CMFGEN's S equals
+      its own line-centre J in these lines and matches SuperLite's S/B, and line overlap is resolved
+      in both codes (Ca II dominates by 10³–10⁴). Details are in `Runs/iin_day20/D22U12S/README.md`.
+      Open: the line formation of the formal solution. The populations, τ, S, the continuum and the
+      line lists are verified to be the same in both codes.
+  - O I 8446 (closed: the emergent flux agrees). With `Tools/icn_lines.py`'s continuum (the 10 %
+    quantile within ±250 Å), CMFGEN's `cmf_u12s` gave 1.8 times SuperLite's line flux ∫(F − C)
+    (1.48e40 against 8.22e39 erg/s, re2_u12s_b's FI-only spectrum). The total ∫F in the line's
+    window (±2150 km/s, R = 300) agrees: SuperLite / CMFGEN 1.04 (2.76e40 against 2.65e40); so do
+    8150–8300 Å (1.07) and 6300–6450 Å (1.02). The difference is in C only. CMFGEN's quantile lies in
+    the deeper Ca II IR absorption above (0.97e38 against 1.60e38). The line itself:
+    - All three components are very thick in both codes. At cell 33 SuperLite has
+      τ_Sob 517 / 2580 / 1550 (8446.25 / .36 / .76 Å). CMFGEN, from its full-level populations
+      over 1924–2130 km/s, has medians 394 / 1970 / 1180.
+    - The line forms over the whole shell: cells 23–44 give 98 % of the escaping emission, peaking
+      at cells 33–34.
+    - CMFGEN has no other line with τ > 0.1 in 8385–8480 Å.
+    - Collapsing the triplet into one resonance (the three upper levels at their f-weighted mean
+      energy, in a scratch copy of the atom set; FI-only) changes the line flux by +0.5 %.
+
+    So EW and ∫(F − C) comparisons with `cmf_u12s` must use ∫F or a matched continuum. Its
+    shell-only grid with zero inner-boundary flux, and its deeper absorption troughs, set a
+    different local continuum. That holds for the C II 6580 EW (56.6 Å) above too.
+
+- **Static-profile criterion over the radius, not the cell (fixed).** The slow-cell test compared
+  the velocity span across a cell, max(\|Δv\|, \|v/r\|Δr), with `in_nltex_dopmc` Doppler widths.
+  That measures the zoning, not the flow: a finely zoned cell of fast ejecta was "slow", though its
+  Sobolev length v_D/\|Q\| is far below the radius. X30 (finely zoned dense ejecta under the CSM)
+  had 70 such static cells. The test is now max(\|dv/dr\|, \|v/r\|)·r <
+  `in_nltex_dopmc`·v_D, so a static profile replaces the Sobolev resonance only where the
+  approximation fails over the whole radius. Effect: X30 0 static cells (was 70); E06f 0 of
+  80 static cells before and after (Monte Carlo byte-identical); slsn_X30 (FI-only on a saved state)
+  +0.0 %. X30 Monte Carlo (3 iterations from `re2_x30`'s state, mean of its 2–3) against its old
+  record: bands 3700–4500 +21.2 %, 4500–5300 +20.7 %, 6200–7000 −12.4 %, 7000–8000 −2.8 %,
+  8000–9000 +1.0 %, L(3500–10000 Å) −13.5 %, UV/red 3.01 → 2.79; slsn_X30_mc is re-recorded from it
+  (Tools/regress/README.md).
+
+- **First-iteration static lines (fixed).** `nxt_init` builds the list of lines with static
+  profiles in slow cells (`nxt_lstat`, `nxt_act_lookup`) as Z ≥ `nxt_dopz` while `nxt_dopz` still
+  had its default 3; `superlite.f90` set it from `in_nltex_dopz` only afterwards, and the list was
+  rebuilt only at the end of each `nxt_tables` call. So the first tables call of every run, fresh
+  or warm-started, treated H and He as Sobolev lines in the slow cells (`nxt_useb` false: no
+  trapped-photon electron-scattering escape β_es and pump in the macro-atom, the failure that
+  `in_nltex_dopes` exists to remove, §4.4), while that iteration's transport, after the rebuild,
+  treated them as static. Only `in_nltex_dopz` < 3 is affected: X30, X30T and the D16A* IIn
+  models. It showed as X30's "warm-start offset": every chunk's first Monte Carlo iteration had
+  6200–7000 Å 0.72–0.77 of 5300–5900 Å against 0.78–0.86 later, the static CSM (cells 51–80,
+  v 106–230 km/s) emitted 0.3–0.75 of its Hα, and 3700–4500 Å was 9–20 % high with
+  `in_nltex_esrates`. Found with a replica test (a one-iteration restart from the snapshot state and
+  J of iteration 3 of a continuous run, compared with that iteration; other random streams,
+  `in_nltex_fij` off, `in_nltex_cdest` off and the Monte Carlo `rad_temp` did not remove it) and a
+  scratch dump of the H tables of four static cells: everything equal but `nxt_useb` (all false),
+  so bu of Lyα 6.3e-4 against 4.7e-3 and β_es J_es = 0. The list is now rebuilt once `nxt_dopz`
+  is set. With the fix the replica's tables equal the continuous run's within 5e-5 (the precision
+  of `output.nltex_jmc`), its k-packet emissivity to 1e-4 in all 120 cells and the static CSM's Hα
+  within 0.92–1.01; a new X30 chunk's first iteration has 6200–7000 Å 0.792 (iterations 2–3:
+  0.801, 0.800) and its iterations 2–3 pass `slsn_X30_mc` at 3 %. Byte-identical for
+  `in_nltex_dopz` ≥ 3 (E06f: FI-only spectrum, and one Monte Carlo iteration's `flx_luminos` and
+  state); the FI-only records do not use the list (slsn_X30: bands +0.0 %, EWs within 0.01 Å).
+- **Warm start of the lines' group J (fixed).** `nxt_jgc`, the group J that the lines see (the
+  continuum-destruction pump P_c J_c of `nxt_tables` and `nx_jcg` of the solve), was not saved: a
+  warm start set it equal to `nxt_jg`. In a run they differ wherever DDMC is on: `nxt_store_jg`
+  copies J_c = J, then `nxt_ldb` adds the DDMC-lump share to J and puts the groups in local
+  detailed balance at Λ* S + J_ext (J_c only with `nxt_ldbone`), and `in_nltex_fij` replaces J in
+  its band. The first iteration of every warm start therefore pumped the lines of those groups
+  with the wrong J: in X30 the k-packet emissivity of the dense inner ejecta (cells 1–10) was
+  5.5–8 % high (replica test with `in_nltex_cdest` off: 1.0000), every model with DDMC and the
+  default continuum destruction is affected. `nxt_write_jmc` now also writes `output.nltex_jgc`
+  (the group J of the lines, 'ng ncell' and ng values per cell, ~9 MB for X30), and `nxt_read_jmc`
+  reads it next to `output.nltex_jmc` with the same group averaging and mass interpolation; without
+  it (older states, other grids) J_c = J as before, so the records' saved states give the same
+  results (E06f FI-only and one Monte Carlo iteration, slsn_X30 FI-only: byte-identical). X30
+  replica restart with the continuous run's `output.nltex_jgc` (cdest on): k-packet emissivity
+  equal to 1.0000 in all 120 cells, static CSM Hα 0.88–1.08 of the continuous run's, bands within
+  its iteration scatter. It may also be the first-iteration population jump of the Ibn chunks
+  (§4.9 open item); not yet checked there.
 
 ### 4.11 IIn twin D16A02D: the reverse shock is set by the truncation of the model atoms
 

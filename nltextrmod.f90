@@ -406,9 +406,11 @@ module nltextrmod
 !-- nxt_tally_finish flags those lines with -2)
   real*8,allocatable,public :: nxt_efcnt(:,:) !(nlin,ncell)
 !-- Doppler-profile lines in the Monte Carlo transport of slow cells
-!-- (in_nltex_dopmc > 0): where the velocity changes across a cell by less
-!-- than nxt_dopmc Doppler widths, a Sobolev resonance would lie further
-!-- away than the cell; there a packet sees the active lines within
+!-- (in_nltex_dopmc > 0): where the velocity changes over the radius by
+!-- less than nxt_dopmc Doppler widths (|dv/dr| r and |v| both: the
+!-- radial and the lateral gradient), the Sobolev length v_D/|Q| exceeds
+!-- r/nxt_dopmc in every direction and the Sobolev approximation fails;
+!-- there a packet sees the active lines within
 !-- nxt_dopx Doppler widths of its comoving frequency as static profiles,
 !-- K/(sqrt(pi) v_D) exp(-x^2) per unit length (the overlapping line
 !-- forest of a slow inner wind), except the line it was emitted in, whose
@@ -2080,7 +2082,10 @@ subroutine nxt_tables(ncell,tempinv,radtemp,capemitgrey,xarr,vxarr)
         enddo
         nxt_vdlmax(ic) = maxval(nxt_vdl(:,ic))
         nxt_vdlmin(ic) = minval(nxt_vdl(:,ic))
-        nxt_slow(ic) = max(abs(vxarr(ic+1)-vxarr(ic)),abs(qv)*(xarr(ic+1)-xarr(ic))) < &
+!-- (the velocity span over the radius, |dv/dr| r and |v|, not over the
+!-- cell: a criterion over the cell width made homologous ejecta static in
+!-- every finely zoned cell)
+        nxt_slow(ic) = max(abs(qb),abs(qv))*0.5d0*(xarr(ic)+xarr(ic+1)) < &
              nxt_dopmc*nxt_vdlmin(ic)
      endif
      if(nxt_have_mc) then

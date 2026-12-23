@@ -34,80 +34,184 @@
   "note": "Ibn analog (2006jc/2011hw) he4p0 2e42 shell 3e15; D22SCoNi V3: F4Tb2 + 11 its with in_nltex_fij2 1500-4000 A at 60 km/s, 2 passes, 1 ray/cell (fij 5-912 A kept), FI L/injected 0.941. Replaces ibn_F4Tb2 (FI L/injected 0.815): L +16.5%, 4500-5300 -7.6%, 7000-8000 -6.6% (normalized at 5300-5900, which rose 18%), Ca II 8500 EW 81->42 A, He II 4686 EW 15.3->19.1 A"
  },
  "icn_D22U12S": {
-  "L_3500_10000": 1.72e+42,
+  "L_3500_10000": 1.725e+42,
   "bands": {
-   "3700-4500": 1.4292,
-   "4500-5300": 1.3157,
-   "6200-7000": 0.7949,
-   "7000-8000": 0.6421,
-   "8000-9000": 0.5164
+   "3700-4500": 1.4951,
+   "4500-5300": 1.3353,
+   "6200-7000": 0.8453,
+   "7000-8000": 0.6884,
+   "8000-9000": 0.5464
   },
+  "ewfloor_from": "/home/user/runs/re2_u12s_a:3,4 /home/user/runs/re2_u12s_b:1,2 /home/user/runs/re2_u12s_b:3,4 /home/user/runs/fis_u12s_a/output.fi_spectrum /home/user/runs/re2_u12s_fi/output.fi_spectrum /home/user/runs/fis_u12s_t2/output.fi_spectrum",
   "lines": {
    "CII6580": {
-    "ew": -9.52,
-    "peak": 0.976
+    "ew": -6.86,
+    "ewfloor": 2.55,
+    "peak": 0.996
    },
    "CIII4650": {
-    "ew": 41.21,
-    "peak": 1.557
+    "ew": 42.36,
+    "ewfloor": 5.88,
+    "peak": 1.568
    },
    "CIII5696": {
-    "ew": -20.36,
-    "peak": 0.922
+    "ew": -20.05,
+    "ewfloor": 1.28,
+    "peak": 0.945
    },
    "CIV5801": {
-    "ew": -8.73,
-    "peak": 1.042
+    "ew": -6.66,
+    "ewfloor": 1.0,
+    "peak": 1.07
    },
    "OI7774": {
-    "ew": 11.9,
-    "peak": 1.329
+    "ew": 19.23,
+    "ewfloor": 3.46,
+    "peak": 1.452
    },
    "OI8446": {
-    "ew": 37.26,
-    "peak": 1.42
+    "ew": 36.24,
+    "ewfloor": 3.47,
+    "peak": 1.456
    }
   },
   "lineset": "icn",
-  "note": "D22U12S reference on atoms_co2, in_nltex_tecdest on: u12s2 (10 it. on atoms_co2) + 4 it. with tecdest (tp_u12s2_on), fi-only nes 12/nesdv 60; T_e within 0.7 % of tecdest off in cells 25-45; Runs/iin_day20/D22U12S/README.md"
+  "note": "D22U12S reference on atoms_co2, in_nltex_tecdest + in_nltex_esrates: tp_u12s2_on + 4 + 4 it. with esrates (re2_u12s_a/b, jef warm start); FI-only with esrates t, in_fi_nes = 0, no re-solve; FI/MC L 1.022, bands within 1.8 % of the MC. Bands: MC primary (icn_D22U12S_mc); Runs/iin_day20/D22U12S/README.md"
+ },
+ "icn_D22U12S_mc": {
+  "L_3500_10000": 1.6871e+42,
+  "bands": {
+   "3700-4500": 1.4751,
+   "4500-5300": 1.3244,
+   "6200-7000": 0.8537,
+   "7000-8000": 0.7008,
+   "8000-9000": 0.553
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_D22U12S: re2_u12s_b its 3-4 (8 it. with esrates from tp_u12s2_on)",
+  "source": "mc"
  },
  "icn_E06f": {
-  "L_3500_10000": 6.4246e+42,
+  "L_3500_10000": 5.3409e+42,
   "bands": {
-   "3700-4500": 1.5935,
-   "4500-5300": 1.3208,
-   "6200-7000": 0.6261,
-   "7000-8000": 0.4755,
-   "8000-9000": 0.2788
+   "3700-4500": 1.5167,
+   "4500-5300": 1.1924,
+   "6200-7000": 0.6389,
+   "7000-8000": 0.5248,
+   "8000-9000": 0.3538
   },
+  "ewfloor_from": "/home/user/runs/re2_e06f_b:1,2 /home/user/runs/re2_e06f_b:3,4 /home/user/runs/re2_e06f_c:1,2 /home/user/runs/re2_e06f_c:3,4 /home/user/runs/fis_e06f_a/output.fi_spectrum /home/user/runs/re2_e06f_fi/output.fi_spectrum /home/user/runs/re2_e06f_cfi/output.fi_spectrum",
   "lines": {
    "CII6580": {
-    "ew": 63.73,
-    "peak": 1.758
+    "ew": 18.02,
+    "ewfloor": 6.87,
+    "peak": 1.278
    },
    "CIII4650": {
-    "ew": 14.73,
-    "peak": 1.394
+    "ew": 3.3,
+    "ewfloor": 9.43,
+    "peak": 1.479
    },
    "CIII5696": {
-    "ew": 16.7,
-    "peak": 1.325
+    "ew": 13.09,
+    "ewfloor": 5.56,
+    "peak": 1.248
    },
    "CIV5801": {
-    "ew": -12.09,
-    "peak": 1.03
+    "ew": -14.77,
+    "ewfloor": 4.82,
+    "peak": 1.094
    },
    "OI7774": {
-    "ew": -3.0,
-    "peak": 1.054
+    "ew": -7.38,
+    "ewfloor": 6.3,
+    "peak": 1.028
    },
    "OI8446": {
-    "ew": 27.04,
-    "peak": 1.43
+    "ew": 7.83,
+    "ewfloor": 7.45,
+    "peak": 1.163
    }
   },
   "lineset": "icn",
-  "note": "Icn +9/+14 d analog (2019hgp/2021csp); E06f re-converged on atoms_co2 with in_nltex_tecdest: E06f state_c2 + 4 + 6 it. (tp_e06f_on, tp_e06f_on2), step criterion met (max 0.25 %/it in cells 34-41); monotonic tail est. +1.4 % in cells 37-39; fi-only nes 12/nesdv 60, 10 km/s, 1000-25000 A. Replaces icn_E06u"
+  "note": "Icn +9/+14 d analog (2019hgp/2021csp); E06f on atoms_co2 with in_nltex_tecdest + in_nltex_esrates: tp_e06f_on2 + 4 + 4 it. with esrates (re2_e06f_a/b, jef warm start); FI-only on the final state with esrates t, in_fi_nes = 0, no re-solve, 10 km/s, 1000-25000 A; FI/MC L 1.107. Bands: MC primary (icn_E06f_mc). Replaces the nes 12 / esrates f record (its C II 6580 63.7 A was 2x its own MC's 34 A); README"
+ },
+ "icn_E06f_mc": {
+  "L_3500_10000": 4.8248e+42,
+  "bands": {
+   "3700-4500": 1.4099,
+   "4500-5300": 1.1479,
+   "6200-7000": 0.6587,
+   "7000-8000": 0.5366,
+   "8000-9000": 0.3705
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_E06f: re2_e06f_b its 3-4 (8 it. with esrates from tp_e06f_on2)",
+  "source": "mc"
+ },
+ "icn_E26": {
+  "L_3500_10000": 9.1865e+41,
+  "bands": {
+   "3700-4500": 1.4247,
+   "4500-5300": 1.4096,
+   "6200-7000": 0.7829,
+   "7000-8000": 0.7344,
+   "8000-9000": 0.5301
+  },
+  "ewfloor_from": "/home/user/runs/e26_u12s:4,5 /home/user/runs/e26_u12s:6,7 /home/user/runs/e26_u12s_b:1,2 /home/user/runs/e26_u12s_b:3,4",
+  "lines": {
+   "CII6580": {
+    "ew": -21.45,
+    "ewfloor": 1.85,
+    "peak": 0.936
+   },
+   "CIII4650": {
+    "ew": 54.24,
+    "ewfloor": 3.24,
+    "peak": 1.73
+   },
+   "CIII5696": {
+    "ew": -33.3,
+    "ewfloor": 2.33,
+    "peak": 0.797
+   },
+   "CIV5801": {
+    "ew": -24.42,
+    "ewfloor": 2.21,
+    "peak": 1.005
+   },
+   "OI7774": {
+    "ew": 86.51,
+    "ewfloor": 15.65,
+    "peak": 2.535
+   },
+   "OI8446": {
+    "ew": 65.33,
+    "ewfloor": 8.79,
+    "peak": 1.842
+   }
+  },
+  "lineset": "icn",
+  "note": "E26: third Icn epoch (SN 2019hgp +26 d), D22U12S structure rebuilt at t x1.3 (Tools/ibn_cds_reference.py --t 225.694, power 0.75e42 + decay 5.072e41, L_bol 1.2572e42); 7 + 4 MC it. from re2_u12s_b's state (e26_u12s, e26_u12s_b; esrates recipe); FI-only with esrates t, in_fi_nes = 0, no re-solve, 1000-25000 A. Graded D (2019hgp +22/+23/+26 d) and E (time evolution), no CMFGEN epoch. Runs/iin_day20/E26/README.md"
+ },
+ "icn_E26_mc": {
+  "L_3500_10000": 8.6779e+41,
+  "bands": {
+   "3700-4500": 1.4218,
+   "4500-5300": 1.4042,
+   "6200-7000": 0.7879,
+   "7000-8000": 0.7422,
+   "8000-9000": 0.5317
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of icn_E26: e26_u12s_b its 3-4 (iterations 10-11 from re2_u12s_b's state)",
+  "source": "mc"
  },
  "iin_D16A02D": {
   "L_3500_10000": 6.1597e+42,
@@ -212,37 +316,58 @@
   "note": "IIn 40 d analog (1998S +31 d); D16A40H iteration-26 state (e40c_05), 12-pass FI 3500-10000 A, mpi11"
  },
  "slsn_X30": {
-  "L_3500_10000": 7.0754e+42,
+  "L_3500_10000": 6.931e+42,
   "bands": {
-   "3700-4500": 1.7997,
-   "4500-5300": 1.4436,
-   "6200-7000": 0.7895,
-   "7000-8000": 0.4657,
-   "8000-9000": 0.3043
+   "3700-4500": 1.7662,
+   "4500-5300": 1.4298,
+   "6200-7000": 0.7777,
+   "7000-8000": 0.4401,
+   "8000-9000": 0.2813
   },
+  "ewfloor_from": "/home/user/runs/x30_jt1b_fi/output.fi_spectrum /home/user/runs/x30_jt1c_fi/output.fi_spectrum /home/user/runs/x30_jt1d_fi/output.fi_spectrum /home/user/runs/x30_jt1e_fi/output.fi_spectrum",
   "lines": {
    "CIII4650": {
-    "ew": 10.89,
-    "peak": 1.414
+    "ew": 12.81,
+    "ewfloor": 7.4,
+    "peak": 1.465
    },
    "Ha": {
-    "ew": 158.47,
-    "peak": 8.204
+    "ew": 182.82,
+    "ewfloor": 17.45,
+    "peak": 8.349
    },
    "Hb": {
-    "ew": 48.46,
-    "peak": 3.597
+    "ew": 48.16,
+    "ewfloor": 6.32,
+    "peak": 3.49
    },
    "HeI5876": {
-    "ew": 9.52,
-    "peak": 1.437
+    "ew": 11.38,
+    "ewfloor": 7.46,
+    "peak": 1.464
    },
    "HeII4686": {
-    "ew": 4.33,
-    "peak": 1.297
+    "ew": 10.63,
+    "ewfloor": 8.73,
+    "peak": 1.454
    }
   },
   "lineset": "iin",
-  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings): fi-only from /home/user/runs/x30/c6/output.nltex_state; Runs/slsn_iin/README.md"
+  "note": "SN 2010jl twin X30 (model X of Dessart+15, 29.9 d, fixed T, D16A20H settings, dopmc 2, in_nltex_esrates t, in_nltex_jtrap 1): mean of four fi-only spectra (in_fi_nes 0) on the final states of x30_jt1b..e (re2_x30 + 4 chunks of 4 MC its); Tools/regress/README.md"
+ },
+ "slsn_X30_mc": {
+  "L_3500_10000": 5.8223e+42,
+  "bands": {
+   "3700-4500": 2.1813,
+   "4500-5300": 1.7624,
+   "6200-7000": 0.7107,
+   "7000-8000": 0.4405,
+   "8000-9000": 0.2911
+  },
+  "lines": {},
+  "lineset": "none",
+  "mcits": 2,
+  "note": "Monte Carlo bands of rA_x30mc (its 2-3 of 3 from re2_x30's state, in_nltex_esrates t, static-profile criterion max(|dv/dr|,|v/r|)*r_c < dopmc*v_D: 0 static cells, was 70); a check chunk must drop its first iteration (warm-start offset, Tools/regress/README.md)",
+  "source": "mc"
  }
 }

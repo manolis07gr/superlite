@@ -114,9 +114,141 @@ against the Badnell fits (Strathclyde tables, 2023; M = 1):
   EW. It is still a real physics gap, worth adding for C II (DR through the autoionizing levels'
   stabilizing transitions, or a level-resolved DR source term scaled to Badnell's total).
 
+## Iterated electron scattering in the formal integral (`in_fi_nes = 12`): a negative result
+
+CMFGEN's `cmf_u12s` has a deeper Ca II IR absorption than D22U12S, and CMFGEN's observer spectrum
+scatters incoherently. So the FI-only spectrum of `re2_u12s_b` was rerun with `in_fi_nes = 12`
+(`in_fi_nesdv = 60`), otherwise the record FI (3400–9800 Å, dv 10 km/s). The iterated J ends within
+2–7 % of the input J.
+
+Ca II IR, 20 Å bin means of L_λ [1e38 erg/s/Å]:
+
+| Å | 8520 | 8540 | 8560 | 8580 | 8600 | 8620 |
+|---|---|---|---|---|---|---|
+| record (nes 0) | 1.99 | 1.76 | 1.53 | 1.49 | 1.61 | 1.74 |
+| nes 12 | 1.98 | 1.76 | 1.51 | 1.47 | 1.59 | 1.74 |
+| CMFGEN | 1.70 | 1.24 | 0.84 | 0.66 | 1.10 | 1.82 |
+
+The trough changes by ≤ 1.5 % and its blue edge does not move. CMFGEN's floor stays 2.2 times lower,
+so the incoherent scattering of the formal solution does not make CMFGEN's trough.
+
+Continuum-only obs/model ratios (`Tools/obs/icn_obs.py`), record → nes 12:
+
+| spectrum | 3700–4500 | 4500–5300 | 6200–7000 | 7000–8000 | 8000–9000 |
+|---|---|---|---|---|---|
+| 2019hgp +4 d | 1.33 → 1.43 | 1.02 → 1.03 | 0.73 → 0.76 | 0.55 → 0.57 | 0.45 → 0.46 |
+| 2019hgp +9 d | 1.20 → 1.28 | 0.96 → 0.97 | 0.77 → 0.80 | 0.70 → 0.73 | 0.39 → 0.40 |
+| 2019hgp +22 d | 0.95 → 1.02 | 1.01 → 1.02 | 1.18 → 1.23 | 1.21 → 1.26 | 1.52 → 1.58 |
+| 2021csp +5 d | 1.43 → 1.53 | 1.04 → 1.05 | 0.66 → 0.69 | 0.52 → 0.54 | 0.36 → 0.37 |
+| 2021csp +14 d | 1.13 → 1.22 | 1.02 → 1.03 | 0.88 → 0.92 | 0.83 → 0.86 | 0.74 → 0.77 |
+
+Relative to 5300–5900 Å, nes 12 makes the model about 7 % fainter at 3700–4500 Å and 3–4 % fainter
+in the red.
+
+Synthetic g − r, r − i, r − z (AB, observed frame): record 0.24, −0.04, 0.24; nes 12 0.27, −0.07,
+0.19; CMFGEN 0.20, −0.23, 0.05. Against the LT photometry of SN 2019hgp (Gal-Yam et al. 2022), the
+differences LT − model:
+- +22 d: −0.13, +0.15, +0.09 (record) against −0.16, +0.18, +0.14 (nes 12).
+- +26 d: +0.04, +0.17, +0.36 against +0.01, +0.21, +0.41.
+
+nes 12 moves r − i and r − z by 0.03–0.05 mag towards CMFGEN, which is away from the data.
+
+So the Icn record keeps `in_fi_nes = 0`.
+
+## CMFGEN populations and an opaque core in the formal integral: two more negative results
+
+Both runs are FI-only, with the record's FI inputs (`re2_u12s_fi`, nes 0). The bins are normalised
+to 8250–8300 Å.
+
+**CMFGEN populations.** Cells 28–47 (shell centres 2.856–3.354e15 cm) take the level populations
+and n_e of `cmf_u12s`. CMFGEN's elements and ions are mapped onto SuperLite's states; T_e, masses
+and J_MC are the record's. CMFGEN's populations are already close to SuperLite's, because that run
+has SuperLite's ionization imposed: the median |log| per level is ≤ 0.16 dex for He, ≤ 0.15 for Ca
+and ≤ 0.03 for C, O and Fe, and n_e is within 2.5 %. The spectrum equals the record to ≤ 0.6 % in
+every bin.
+
+**Opaque core.** In scratch copies of `input.str`, the state and the J file, the cavity cells 1–27
+(to 1895 km/s, CMFGEN's RSTAR 1900 km/s), or 1–19 (to 1650 km/s), take mass × max(1, 10¹¹/n_e).
+That gives τ_es ≈ 3.5 per cell, while each cell keeps the record's populations, T_e and J_MC; the
+masses and exterior masses are rewritten consistently, so the warm start maps them exactly. The core
+then scatters the cavity's J isotropically and occults the far side of the shell, which the record
+sees through the near-empty cavity (n_e 2.5e5–9e5 cm⁻³ in cells 1–15, τ_es ≈ 0.2 in total).
+Cells 25–27 are cool (6.4–6.6 kK), so in the 1–27 case their line opacity grows too.
+
+| bin (Å) | 8340–8380 | 8540–8600 | 8570–8590 | 8720–8760 | 8820–8860 | 8950–9000 |
+|---|---|---|---|---|---|---|
+| record | 0.889 | 0.823 | 0.774 | 0.717 | 0.556 | 0.559 |
+| CMFGEN populations | 0.886 | 0.818 | 0.770 | 0.714 | 0.553 | 0.556 |
+| core to 1650 km/s | 0.894 | 0.828 | 0.777 | 0.727 | 0.568 | 0.577 |
+| core to 1895 km/s | 0.889 | 0.817 | 0.767 | 0.715 | 0.556 | 0.567 |
+| CMFGEN (flux-only pass) | 0.538 | 0.492 | 0.397 | 0.615 | 0.342 | 0.339 |
+
+The core runs are 2–6 % brighter in absolute flux. The red sides of the isolated lines do not move
+toward CMFGEN either. Line excess f/c − 1 over +400..+2200 km/s, as the core run's over the record's:
+O I 7774 0.91–1.05 (CMFGEN 2.3–3.0), C II 6580 0.6–0.9 (CMFGEN 1.75–3.0); O I 9264, whose red excess
+is near zero in the record, 0.74–1.08.
+
+CMFGEN cannot run the converse test: `IB_METH HOLLOW` diverges on this grid. MOM_J_REL_V9 exceeds
+its iteration count and comp_j_blank stops ("mean intensity blowing up") with N_TYPE N_ON_J, G_ONLY
+and MIXED alike. The remedy CMFGEN suggests, a finer outer grid, would mean converging the model
+again, which was not done.
+
+So the inner boundary is not confirmed as the cause of CMFGEN's deeper red-side and Ca II
+absorption. The populations agree, and so do the spectra on CMFGEN's populations, which leaves the
+radiation field the two formal solutions use.
+
+The 8820–8860 and 8950–9000 Å bins are not continuum. They hold the blueshifted absorption of Ca II
+8914.5/8929.8 (4d–4f; Sobolev τ_max 11.6/16.6 in CMFGEN, 8.3/12.4 in SuperLite) and of the C I
+9061–9078 multiplet (τ_max 478/373/277 in CMFGEN, up to 813 in SuperLite). Both codes have the
+same depths there, but CMFGEN absorbs more deeply, as in Ca II 8542. In line-free windows CMFGEN's
+flux is 0.86–0.89 of SuperLite's throughout 7300–9700 Å (7300–7500, 8000–8300, 9050–9300,
+9500–9700 Å), so the continuum slopes agree. CMFGEN's OBSFLUX matches its own comoving-frame
+16π²r²H at the outer depth to within 0–13 %.
+
+### Continuum opacity, line lists and trapped-photon scattering: more negative results
+
+- **Continuum opacity at 8000–9300 Å.** CMFGEN's level populations were combined with SuperLite's
+  photoionization tables, which the converter evaluates from the same CMFGEN data, including the
+  Opacity-Project resonances. Bound-free opacity is ≤ 1.6 % of electron scattering (O I, inner
+  shell) and smooth across the window, free-free ~5 × 10⁻⁴. The shell's τ_es is 1.63 in SuperLite
+  and 1.66 in CMFGEN, so the continuum is ≥ 98 % electron scattering in both. All of CMFGEN's
+  `DIE_XzV` flags are off in `cmf_u12s`.
+- **Line lists at 8000–9300 Å.** CMFGEN's shell has 847 lines with τ > 10⁻³. The largest
+  Σ(1 − e^(−τ)) at 1900 km/s come from Fe II (41), O I (12), Co II (8), Ca II (7), C I (6) and
+  Mg II (4). Every one of these lines is in SuperLite's atoms, with the same f, except 177 Fe II
+  lines with gf < 10⁻³ from levels above 9. CMFGEN's own `GF_CUT`/`GF_LEV_CUT` drops those as well.
+  The formal integral keeps every active line (τ > 10⁻⁴ somewhere) that is not negligible against
+  the continuum in both opacity and emission (`in_fi_lcut`).
+- **Trapped-photon electron scattering.** The formal integral adds the photons scattered out of thick
+  lines by thermal electrons, as CMFGEN's `cmf_flux` does; CMFGEN's main-program OBSFLUX, the
+  reference here, does not. In the record FI that term is 5.98e42 erg/s, summed over all
+  wavelengths. An FI-only run with it off (`in_thm_thermal = f`, `u12s_notrap`) keeps the same
+  line-cell pairs, Doppler widths and microturbulence. The trough bins change by ≤ 0.007 of the
+  8250–8300 Å level, and 9050–9300 Å drops from 1.034 to 0.978 of it (CMFGEN 1.008). The red sides
+  of O I 7774 and C II 6580 become shallower (×0.79 and ×0.86–0.91), away from CMFGEN. g − r,
+  r − i and r − z move by +0.02, +0.01 and −0.01 mag.
+- **Source function and line overlap.** CMFGEN's own run is self-consistent in these lines: the S
+  from its populations equals its comoving J at line centre to within 0.1 % wherever τ ≳ 20 (Ca II
+  8542 and 8662, τ 10²–10³; C I 9064/9065, τ 20–370). Its S/B(T_e) matches SuperLite's at the same
+  velocities (C I 0.14–0.33 against 0.13–0.33; Ca II as T_ex above). Note: C I is listed in air in
+  both codes' line lists (9061.4 Å) and Ca II in vacuum (8544.4 Å); the wavelengths derived from the
+  level energies are vacuum, and both codes use those. Ca II dominates the line opacity around 8498,
+  8542 and 8662 Å by 10³–10⁴. CMFGEN's median τ is 59, 524 and 299; the strongest Fe II and Co II
+  lines within ±2000 km/s reach τ 0.3–0.9 (Co II 8693 Å 6.1 at one depth). SuperLite's formal
+  integral sums all lines' Doppler profiles on one comoving grid per cell (`in_fi_lgrid`, 2.1 km/s)
+  and integrates the total along the rays, so overlap is resolved in both codes.
+
+Open: the line formation of the formal solution. The populations, τ, S, the continuum and the line
+lists are verified to be the same in both codes, and still CMFGEN's thick-line absorption troughs
+(Ca II IR, C I 9061, O I 7774 and C II 6580 on their red sides) are about twice as deep.
+
 ## Regression analog
 
-`icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`). Reference: the fi-only (StratA)
-spectrum from the atoms_co2 state of the rerun (`u12s2/output.nltex_state`, with its
-`output.nltex_jmc`), `in_nltex_dir` = atoms_co2. To check a change, rerun the fi-only spectrum
-from that state and run `Tools/regress_analogs.py check icn_D22U12S output.fi_spectrum`.
+`icn_D22U12S` in `Tools/regress/analogs.json` (`--lines icn`), with its Monte Carlo bands in
+`icn_D22U12S_mc` (primary for the bands). Reference state: `tp_u12s2_on` (the atoms_co2 rerun with
+`in_nltex_tecdest`) plus 8 iterations with `in_nltex_esrates = t` (`re2_u12s_b`: its
+`output.nltex_state`, `output.nltex_jmc` and `output.nltex_jef`), `in_nltex_dir` = atoms_co2. To
+check a change, rerun the fi-only spectrum from that state with `in_nltex_esrates = t`,
+`in_fi_nes = 0` and no re-solve, and run `Tools/regress_analogs.py check icn_D22U12S
+output.fi_spectrum`; for the Monte Carlo, run a chunk from the same state and check `icn_D22U12S_mc`
+with `--mc`. The re-record's before/after is in `Tools/regress/README.md`.

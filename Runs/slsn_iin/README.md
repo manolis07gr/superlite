@@ -277,12 +277,125 @@ Mirroring the red side onto the blue would give about 10.5 Å.
 
 **Why Hα shows no trough.** Its shell τ is 110–210, and the CSM adds 4.5e41 of Hα against 7e40 of He I. The Hα blue wing stays above 1.04 of the continuum.
 
+### Inner-shell J: the stored Monte Carlo J against the J of the rates
+
+`output.nltex_jmc` stores the raw transport J (`nxt_jg`). The rates use the trapped-radiation blend
+J = (1 − w) J_MC + w B(T_e) (`in_nltex_jtrap`, `nltextrmod.f90:993–1012`), for the group J and for each
+line's incident J, with w = 1 − exp(−(τ_es v/c / jtrap)²). In X30, w > 0.5 in 19 cells and > 0.1 in 32.
+DDMC and local detailed balance change nothing at ≥ 1000 Å: `nxt_jg` equals the pre-lump copy
+`nxt_jgc` in all bands there. Test: one MC iteration from `re2_x30` (fij off), and an FI-only run with
+Doppler profiles, `in_fi_nes` 3, `SL_FIJCELL`. Band J over the FI's (1000–1500 / 1500–2000 / 2000–3000 /
+3000–5000 / 5000–10000 Å):
+
+| cell | τ_es | w | J of the rates / FI | J_MC / FI |
+|---|---|---|---|---|
+| 1 | 709 | 0.32 | 1.38 1.29 3.41 2.66 2.17 | 0.96 0.65 0.31 0.39 0.31 |
+| 5 | 524 | 0.97 | 1.73 1.47 6.78 5.58 5.10 | 0.74 0.40 0.24 0.31 0.20 |
+| 13 | 224 | 0.98 | 1.51 1.36 5.00 4.55 4.44 | 0.87 0.57 0.25 0.38 0.24 |
+| 15 | 167 | 0.93 | 2.43 1.45 2.78 2.49 2.19 | 0.26 0.14 0.53 0.70 0.69 |
+| 19 | 96 | 0.67 | 1.60 1.32 1.81 1.64 1.44 | 0.41 0.18 0.57 0.79 0.83 |
+| 21 | 68 | 0.47 | 1.26 1.15 1.47 1.24 1.24 | 0.48 0.20 0.60 0.92 0.88 |
+| 25 | 38 | 0.22 | 1.09 0.93 1.17 1.09 1.03 | 0.81 0.38 0.77 1.00 1.02 |
+| 29 | 28 | 0.14 | 1.05 0.85 1.06 1.05 1.01 | 0.88 0.45 0.83 1.03 1.04 |
+| 31 | 24 | 0.11 | 1.05 0.86 1.06 1.05 1.02 | 0.93 0.53 0.88 1.04 1.04 |
+
+The raw J at 0.2–0.45 of the FI's in cells 1–19 is not what the rates see. Their J is B(T_e)-dominated
+in cells 2–20 (1.3–6.8 times the FI's) and within 0.85–1.47 of the FI's in cells 21–31. Caveat: the FI
+reference is not converged at τ_es 200–700. Three electron-scattering passes started from the Monte Carlo
+J cannot relax it, and its J/B(T_e) is 0.10–0.22 at 2000–10000 Å in cells 1–13 (Monte Carlo 0.03–0.05).
+
+In the static cells (51–120, the CSM at 233–101 km/s) the static-profile Monte Carlo is not low in the UV
+against the Doppler FI, unlike the Ibn shell (§4.9 of `csm-ibn`'s CSM_PHYSICS): 1.00–1.15, 0.67–1.04,
+0.92–1.09, 0.87–1.04, 0.87–1.02 in the five bands. It is at or above the Sobolev Monte Carlo (× 1.00–1.25 in
+the UV).
+
+### Sensitivity to `in_nltex_jtrap` (0.5, 1, 2)
+
+Three runs warm-started from the `re2_x30` state, differing only in `in_nltex_jtrap`, each run for
+2 × 4 Monte Carlo iterations, followed by an FI-only spectrum (3000–10000 Å, `in_fi_nes` 0). Iteration
+noise, from four further 4-iteration chunks of the jtrap 1 run (b–e; see the convergence test below): σ = 0.010,
+0.009, 0.009 and 0.033 mag in U−B, B−V, V−r and r−i, and 16 % in Hα EW.
+
+MC L_bol per iteration (10⁴³ erg/s):
+
+| jtrap | iterations 1–4 | 5–8 |
+|---|---|---|
+| 1 | 2.856 2.844 2.863 2.871 | 2.868 2.874 2.891 2.897 |
+| 0.5 | 2.856 2.930 3.043 3.116 | 3.117 3.112 3.071 3.019 |
+| 2 | 2.856 2.853 2.804 2.783 | 2.779 2.797 2.828 2.837 |
+
+After 8 iterations, relative to jtrap 1 (synthetic AB colours from the FI; Hα EW in %, + = more
+emission; MC luminosity below/above 3000 Å, last iteration):
+
+| jtrap | U−B | B−V | V−r | r−i | Hα | L_bol | L(< 3000) | L(> 3000) |
+|---|---|---|---|---|---|---|---|---|
+| 0.5 | −0.106 | −0.102 | +0.054 | −0.018 | −6 % | +4.2 % | +9.5 % | −5.4 % |
+| 2 | +0.056 | −0.001 | −0.006 | 0.000 | −32 % | −2.1 % | −4.6 % | +2.6 % |
+
+A smaller jtrap puts more B(T_e) into the rates of the shell, raises the ionization in cells 16–46
+(jtrap 0.5 at iteration 4: Si IV +0.27 dex, S IV +0.24, Ne III +0.22; Si III −0.26, N II −0.21, O II −0.16,
+Fe III −0.14), and with less Fe III blanketing more flux leaves below 3000 Å. jtrap 2 moves the other way
+(Si III up to +0.48 dex). In cells 1–31, H and He stay fully ionized and n_e is unchanged to 10⁻⁴.
+
+The systematic: ~0.1 mag in U−B and B−V for a factor 2 below jtrap 1, ≤ 0.06 mag for a factor 2 above,
+and ~5 % in L(> 3000 Å). The Hα and r−i differences are within the iteration noise (σ 16 % and 0.033 mag)
+and do not count as part of it. He I 5876 moves 20–50 % between chunks and cannot be judged. None of the
+runs is converged: jtrap 0.5 reversed after iteration 5 and still drifts by 1.3–1.7 % per iteration.
+
+### Convergence of the jtrap 1 run
+
+The jtrap 1 run was continued in four chunks of 4 Monte Carlo iterations plus FI (b–e; stop rule: two
+successive chunks within 0.01 mag in the colours, 3 % in Hα EW and 1 % in L_bol; cap 3 chunks after b).
+L_bol settles: 2.893–2.900 × 10⁴³ erg/s in every iteration of c–e (≤ 0.1 % between chunks), and L_FI is
+within ±1 %. The FI metrics scatter without a trend:
+
+| chunk | U−B | B−V | V−r | r−i | Hα EW (Å) |
+|---|---|---|---|---|---|
+| jtrap 1 (its 1–4) | 0.338 | −0.034 | 0.107 | −0.364 | −244 |
+| b | 0.325 | −0.003 | 0.077 | −0.330 | −283 |
+| c | 0.342 | 0.003 | 0.078 | −0.375 | −209 |
+| d | 0.340 | 0.007 | 0.063 | −0.355 | −205 |
+| e | 0.347 | −0.013 | 0.085 | −0.407 | −264 |
+| mean ± σ of b–e | 0.339 ± 0.010 | −0.002 ± 0.009 | 0.076 ± 0.009 | −0.367 ± 0.033 | −240 ± 39 |
+
+The one real step is the first: B−V and V−r each move by 0.03 mag (3σ), then stay flat. Hα and r−i are
+not correlated (r = −0.13). The stop rule cannot be met at this packet count, because the iteration noise
+in r−i and Hα is 3–5 times the tolerance. More packets would beat it: ×4 for half the noise (not run).
+
 ### Next
 
 The next test is a bracket that holds the shell and inner CSM (cells 46–48 and 51–55) at T_R instead of the hydro T. It will be run only if the same bracket removes the trough in D16A20H with the bands within tolerance. Targets: He I EW toward 9–10 Å, and the decrement up from 1.8.
 
+### CSM energy released as radiation (`in_lumg_rad = 1`): parked
+
+Input-only test of the variable-T recipe (T solved, `in_nt_lumg = 1`, run `u1ro_xL0` on the original
+structure). Same run with `in_nt_lumg = 0`, `in_lumg_rad = 1` (`u1ro_xR`, 2 iterations warm): the non-shock
+`lumg` energy is emitted as a Planck at the cell's T_R instead of being deposited as fast electrons.
+
+- Line production is unchanged: Sobolev Hα 8.65e41 erg/s (8.45e41), He I 5876 1.24e42 (1.22e42), same cell
+  shares (95 % in cells 1–50). T_e in cells 50–80 moves by ≤ 1 kK; the He I 2³S median of cells 52–62 is 4.1e-11 (4.8e-11).
+- The added outer continuum dilutes every line. FI against `slsn_X30`: L +31 % (+13 %), Hα EW 75 Å (115),
+  Hβ 4.9 (21), He I 5876 −2.0 (5.4). Monte Carlo UV/red 1.83 (3.00) at the same L.
+- The FI and the Monte Carlo disagree more with it: FI/MC 1.29 at 1000–4000 Å and 0.84 at 4000–25 000 Å
+  (1.18 and 1.05 without). That gap is not yet explained, so part of the EW drop may be the FI's treatment
+  of this emission rather than physics.
+
+Not an improvement for X30 against CMFGEN's model X or SN 2010jl; `u1ro_xL0` stays the best variable-T state.
+
+CMFGEN's model X held the HERACLES temperature: "time dependence is implicitly taken into account since
+we fix the temperature" (Dessart et al. 2015, §3.2; §3.1: CMFGEN uses HERACLES's density, temperature and velocity). Like for like with CMFGEN is therefore the
+fixed-T run (`in_tesolve = f`). The solved T_e of cells 51–70 (13–15 kK, against HERACLES's 17–19) is a
+physics difference, radiative equilibrium against the RHD gas T, to be judged against observations.
+
 ## Regression analog
 
-`slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the fi-only spectrum from the X30 state
-`x30/c6/output.nltex_state` (with its `output.nltex_jmc`, `output.lumg_power`), inputs of X30/ with
-`in_fi_only = t`; atoms_co2.
+`slsn_X30` in `Tools/regress/analogs.json` (`--lines iin`): the mean of the four fi-only spectra on the
+final states of the convergence chunks b–e above (`x30_jt1b_fi`–`e_fi`: `re2_x30` continued with
+`in_nltex_jtrap = 1`, `in_nltex_esrates = t`; inputs of X30/ with `in_fi_only = t`; atoms_co2).  A code
+change is checked on the mean of the same four FI-only passes; a single chunk's FI fails 7000–8000 Å by
+up to 6 %.  Before (one FI on `re2_x30`): bands 3700–4500 to 8000–9000 Å −3.3, −2.6, −2.8, −4.3, −1.5 %,
+L +2.4 %, Hα EW 195 → 183 Å.  `slsn_X30_mc` (Monte Carlo bands of `re2_x30`, its 5–6) is unchanged.
+Open: against SN 2010jl the red continuum is too faint relative to 5100–5400 Å, and the mean makes it
+slightly fainter (obs/model at 6900–7500 Å 1.57 → 1.66 LRIS, 1.51 → 1.60 DEIMOS; CMFGEN's model X is
+at 1.5 as well).  Before/after, floors, the warm-start offset and the open static-cell J question:
+Tools/regress/README.md.
