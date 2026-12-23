@@ -906,6 +906,7 @@ contains
     if(abs(nxt_kcum(nxt_nko,1) - 1d0) > 1d-12) nfail = nfail + 1
 !-- recombination activations of He I: macro-atom in the He II ground state
     i2 = nxa_ion(nxa_el(ihe)%ion(2))%soff + 1
+    if(allocated(rnd_states)) deallocate(rnd_states)
     call rnd_init(1, 7); st = rnd_states(1)
     ndraw = 2000000
     n58 = 0; n44 = 0
