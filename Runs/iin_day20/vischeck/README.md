@@ -7,5 +7,6 @@ status and the closest observed spectrum), then lambda [A] and L_lambda [erg/s/A
 mean over 5 A bins, 4 significant figures.
 
 - `iin_day02_fuD2.txt`: 2 d, U1 baseline, FI nes 0, 1150-10000 A; provisional (3 iterations).
+- `iin_day02_fuD2b.txt`: the same after 3 more iterations (u1d2_6); provisional (NLTE change 0.50).
 - `iin_day20_fuU1L.txt`: 20 d, U1 baseline u1L_6, FI nes 0, 1150-10000 A; provisional.
 - `iin_day40_fw40c_preU1.txt`: 40 d, pre-U1 record (T held fixed), FI 3500-10000 A.
