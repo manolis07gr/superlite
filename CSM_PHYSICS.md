@@ -3218,6 +3218,8 @@ What remains:
 1. Make the thermal balance use converged populations, or check how the trial populations converge.
 2. Test the fij formal-solution J (≈ 2× J_MC in the Lyman continuum) against the Monte Carlo J. U0 runs with fij 0.
 
+**U1 and the top-state shells on the 20 d U0 state (u1c_6, u1t_6; 2 iterations each from u0e20_5).** U1 (`in_nltex_ovlsame = f`, `in_nltex_dopz = 3`) heats the outer CSM: T_e / root (kK) of cells 94, 95–105 go from 40.8/47.5, 45–46/56–58 (u0e20_5) to 57.4/80.6, 66–69/94–146 (u1c_6). Cells 110 and 115 rise by the 1.5× step limit to 92.3/88.2 kK without a root, the values of the ion-ladder run u0x_1, so the u0x_1 heating came from these two keys, not from the ladder. The shell (cells 56–63) moves by ≤ 0.5 kK except cell 61 (71.8 → 73.6 kK); the deep ejecta by ≤ 4 %; MC FUV share 0.319 → 0.331. Adding `in_nltex_topcore = t` (u1t_6: the core shells of the top states left out of the opacity) lowers the roots where the top states hold the gas: cell 61 75.4 → 57.1 kK (T_e 64.0), cells 94–100 by 12–17 % (c95 95.0 → 81.6), cell 120 55.8 → 10.6 kK; cells 62–63 warm (31.8/32.6 → 37.4/45.1). Cells 105–119 are unchanged (no root in 108–119), FUV share 0.333. So the absorption of the top-state shells without emission is part of the outer-CSM heating, not all of it, and leaving it out is not the cure (it removes real opacity); the energy-conserving re-emission (`in_nltex_topemit`, designed, not yet coded) is the test that remains.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
