@@ -51,7 +51,12 @@ def ccm(lam, R=3.1):  # Cardelli+89 optical/NIR A_lam/A_V (as iin_obs.py)
     b = np.where(x < 1.1, -0.527*x**1.61, 1.41338*y+2.28305*y**2+1.07233*y**3-5.38434*y**4-0.62251*y**5+5.30260*y**6-2.09002*y**7)
     return a+b/R
 def sn98s(mjd):
-    p = [q for q in glob.glob('/home/user/obs/spec/SN1998S_%s*' % mjd)][0]
+    # several files can match an epoch (e.g. 50877: LRIS_3 starts at 5180 A, x_1 is NIR, x_2 covers
+    # 3851-10803 A): take the one that covers most of 3800-7000 A, not the first the glob returns
+    def cover(q):
+        w = np.loadtxt(q, usecols=0)
+        return min(w.max(), 7000) - max(w.min(), 3800)
+    p = max(sorted(glob.glob('/home/user/obs/spec/SN1998S_%s*' % mjd)), key=cover)
     d = np.loadtxt(p); d = d[np.argsort(d[:, 0])]
     return d[:, 0]/1.00302, d[:, 1]*10**(0.4*3.1*0.15*ccm(d[:, 0]))
 if __name__ == '__main__':

@@ -48,6 +48,7 @@ module tebalmod
   use nlteatommod
   use nltedismod
   use nltexmod, only:nx_solve_cell,nx_cx_heat,nx_jline,nx_ovl_cell,nx_ovl_keep,nxo_npair,nx_dis,nx_bfscl
+  use nltexmod, only:nx_ali_on,nx_ali_lst,nx_ali_kap,nx_ldbse
   use nltextrmod, only:nxt_shares,nxt_elh,nxt_elhe
   use nltentmod, only:nxn_on,nxn_fhc
   implicit none
@@ -75,7 +76,39 @@ module tebalmod
   integer,parameter,public :: te_nterm = 6
 !-- secant steps (te_stepsec) instead of te_step (inputparmod in_te_secant)
   logical,public :: te_secant = .false.
-  public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare
+!-- (te_ldbself, in_te_ldbself) the thermal balance takes each NLTE level's
+!-- own on-the-spot recombination cycle out of the groups in local detailed
+!-- balance with Lambda* = 1 (nx_ali_lst >= 0.99, J = S of the old
+!-- temperature and populations), as the statistical equilibrium does
+!-- (nx_el_rates, ALI): the photoionization heating by the level's own
+!-- recombination photons at the old temperature and populations, and its
+!-- recombination cooling into those photons at the trial temperature.
+!-- Without it the heating holds the cell's own emission at T_old while
+!-- the cooling follows the trial T, and the root of a cell whose Lyman
+!-- continuum is in LDB with tau(912) ~ 1 in a neighbour runs away
+!-- (CSM_PHYSICS 4.16).  te_ldbrm: the heating and cooling removed in the
+!-- last te_terms [erg/s/cm^3]
+  logical,public :: te_ldbself = .false.
+  real*8,public :: te_ldbrm(2) = 0d0
+!-- (te_damped, in_te_damped) the terms at each trial T take the solved
+!-- populations damped toward the stored ones with the weight wpop of the
+!-- next statistical equilibrium, x_old^(1-w) x_T^w per state, renormalized
+!-- per element, and n_e from them.  The stored state follows the solution
+!-- only by w per iteration, so without it the balance is that of a state
+!-- the gas does not reach: where the solve overshoots (a Lambda iteration
+!-- of the Lyman continuum in a group with Lambda* = 0) the heating of
+!-- the undamped H I ground was 3.3 times that of the stored state
+!-- (CSM_PHYSICS 4.16).  The escape probabilities stay those of the solve.
+  logical,public :: te_damped = .false.
+!-- (diagnostics, te_dgon: te_terms splits its NLTE photoionization heating
+!-- [erg/s/cm^3]: te_pig(:,ig) per group, from the levels' photoionization,
+!-- from the dissolved continua below their edges, and less the stimulated
+!-- recombination; te_pilv(:,lv) per level, its population n_l w_l, the
+!-- same three parts, and the te_ldbself heating removed)
+  logical,public :: te_dgon = .false.
+  real*8,allocatable,public :: te_pig(:,:)   !(3,ng)
+  real*8,allocatable,public :: te_pilv(:,:)  !(5,nxa_nlv)
+  public :: te_balance,te_terms,te_step,te_stepsec,te_heatshare,te_damp_pop
 !
 contains
 !
@@ -127,7 +160,8 @@ subroutine te_pisums(ng,nug,dnug,jg,pa,pb)
 end subroutine te_pisums
 !
 !
-subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,pb,elc,beta,jl, &
+     ldbt,ldbx,ldbne)
 !-----------------------------------------------------------------------
 ! Heating and cooling terms at temperature temp for fixed populations.
 ! terms(1) LTE opacities, net cooling         terms(2) NLTE photoionization heating
@@ -148,7 +182,13 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
 !-- (optional) escape probabilities and incident intensities of the lines:
 !-- the lines within super-levels (none without super-levels)
   real*8,intent(in),optional :: beta(nxa_nlin),jl(nxa_nlin)
+!-- (optional, te_ldbself) the temperature, populations and electron density
+!-- of the source function S of the groups in local detailed balance: each
+!-- level's own recombination cycle in those groups is taken out
+  real*8,intent(in),optional :: ldbt,ldbx(nxa_nst),ldbne
   real*8 :: se(nxa_nel),sh0,sg
+  real*8 :: hkto,xso,nll,fg,wq,ag,ao,dhl,dcl,hpart
+  logical :: lls
   integer :: ig,lv,iel,o,i,j,k,ns,lo,s,u
   real*8 :: hkt,bg,sm,xs,fh,jh,nu,sh,sst,chi
   real*8 :: qa(nxa_nlv),qb(nxa_nlv),wg(nxa_nlv),wc
@@ -167,6 +207,23 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
   pd = 0d0
   if(nxd_on) call nxd_cellx(ne,nel,x,temp,pd)
   call nxd_weights(temp,pd,wg)
+!-- (te_ldbself: the groups in local detailed balance)
+  lls = te_ldbself .and. present(ldbt) .and. present(ldbx) .and. present(ldbne)
+  if(lls) lls = nx_ali_on .and. .not.nx_ldbse .and. allocated(nx_ali_lst) .and. allocated(nx_ali_kap)
+  if(lls) lls = size(nx_ali_lst)==ng .and. size(nx_ali_kap)==ng
+  if(lls) lls = ldbt > 0d0
+  hkto = 0d0
+  if(lls) hkto = hh/(kb*ldbt)
+  te_ldbrm = 0d0
+  if(te_dgon) then
+     if(allocated(te_pig)) then
+        if(size(te_pig,2)/=ng) deallocate(te_pig)
+     endif
+     if(.not.allocated(te_pig)) allocate(te_pig(3,ng))
+     if(.not.allocated(te_pilv)) allocate(te_pilv(5,nxa_nlv))
+     te_pig = 0d0
+     te_pilv = 0d0
+  endif
 !-- LTE opacities and Compton
   do ig=1,ng
      if(hkt*nug(ig) < 700d0) then
@@ -214,7 +271,22 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
         if(lsc) jh = jh*nx_bfscl(ig)
         sst = sst + jh*exp(-hkt*(nu-nxa_lvnu0(lv)))* &
              (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+        if(te_dgon) te_pig(3,ig) = te_pig(3,ig) - 4d0*pi*nel(iel)*xs*jh*exp(-hkt*(nu-nxa_lvnu0(lv)))* &
+             (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
      enddo
+!-- (diagnostics: the photoionization of the level per group, as te_pisums)
+     if(te_dgon) then
+        nll = nel(iel)*x(o+nxa_lvs(lv))*wg(lv)
+        te_pilv(1,lv) = nll
+        do ig=1,min(nxa_g1(lv),ng)
+           wq = jg(ig)*(nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+           if(lsc) wq = wq*nx_bfscl(ig)
+           if(te_ntemin > 0d0 .and. hh*nug(ig) > te_ntemin) wq = fh*wq
+           te_pig(1,ig) = te_pig(1,ig) + 4d0*pi*nll*wq
+           te_pilv(2,lv) = te_pilv(2,lv) + 4d0*pi*nll*wq
+        enddo
+        te_pilv(4,lv) = -4d0*pi*nel(iel)*xs*sst
+     endif
 !-- (level dissolution: the dissolved continuum below the edge takes
 !-- h(nu0 - nu) from the gas per photoionization and gives it per
 !-- recombination, as CMFGEN's QUAD_MULTI)
@@ -236,14 +308,67 @@ subroutine te_terms(temp,ng,nug,dnug,jg,capabs,capem,nel,x,ne,gam_ext,terms,pa,p
               ph = ph + jg(ig)*(dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
               ps = ps + jg(ig)*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
            endif
+           if(te_dgon) then
+              wq = jg(ig)
+              if(lsc) wq = wq*nx_bfscl(ig)
+              te_pig(2,ig) = te_pig(2,ig) + 4d0*pi*nel(iel)*x(o+nxa_lvs(lv))*wg(lv)*wq* &
+                   (dm*dnug(ig) - hh*nxa_lvnu0(lv)*dh)
+              te_pig(3,ig) = te_pig(3,ig) - 4d0*pi*nel(iel)*xs*wq*hh*(nug(ig) - nxa_lvnu0(lv))*dhs
+           endif
            pr = pr + hh*(nug(ig) - nxa_lvnu0(lv))*dsp
         enddo
      endif
+!-- (te_ldbself) the level's own recombination photons in the groups in
+!-- local detailed balance that it re-absorbs, f_g = Lambda*_g min(1,
+!-- n_l sigma_g/kappa_g) of them (nx_el_rates): their heating dhl, with
+!-- the emission of the old temperature and populations that J = S holds,
+!-- and the cooling into them dcl at the trial temperature, both per 4 pi.
+!-- (They cancel at T = T_old; never more than the level's heating and
+!-- recombination cooling: Monte Carlo noise of kappa)
+     dhl = 0d0
+     dcl = 0d0
+     if(lls) then
+        nll = nel(iel)*x(o+nxa_lvs(lv))*wg(lv)
+        xso = ldbx(o+nxa_lvc(lv))*wc*ldbne*nxa_lvphi(lv)*nxa_sahac*ldbt**(-1.5d0)*wo
+        if(nll > 0d0) then
+           do ig=min(nxa_g1(lv),ng),1,-1
+              nu = max(nug(ig),nxa_lvnu0(lv))
+              ag = hkt*(nu-nxa_lvnu0(lv))
+              ao = hkto*(nu-nxa_lvnu0(lv))
+              if(ag > 40d0 .and. ao > 40d0) exit
+              if(nx_ali_lst(ig) < 0.99d0 .or. nx_ali_kap(ig) <= 0d0) cycle
+              fg = nx_ali_lst(ig)*min(1d0,nll*nxa_sgm(nxa_sgo(lv)+ig)/nx_ali_kap(ig))
+              wq = fg*2d0*hh*nu**3/cc**2* &
+                   (nxa_sgm(nxa_sgo(lv)+ig)*dnug(ig) - hh*nxa_lvnu0(lv)*nxa_sgh(nxa_sgo(lv)+ig))
+              if(wq <= 0d0) cycle
+              if(ag <= 40d0) dcl = dcl + wq*exp(-ag)
+              if(ao <= 40d0) dhl = dhl + wq*exp(-ao)
+           enddo
+           dhl = nel(iel)*xso*dhl
+           dcl = nel(iel)*xs*dcl
+        endif
+     endif
      sh0 = nel(iel)*(x(o+nxa_lvs(lv))*wg(lv)*(qa(lv) + fh*qb(lv) + ph) - xs*(sst + ps))
+     if(te_dgon) then
+        te_pilv(3,lv) = 4d0*pi*nel(iel)*x(o+nxa_lvs(lv))*wg(lv)*ph
+        te_pilv(4,lv) = te_pilv(4,lv) - 4d0*pi*nel(iel)*xs*ps
+     endif
+     if(lls) then
+        hpart = max(sh0,0d0)
+        dhl = min(dhl,hpart)
+        sh0 = sh0 - dhl
+        te_ldbrm(1) = te_ldbrm(1) + 4d0*pi*dhl
+        if(te_dgon) te_pilv(5,lv) = 4d0*pi*dhl
+     endif
      sm = sm + sh0
      se(iel) = se(iel) + 4d0*pi*abs(sh0)
      sh0 = nel(iel)*x(o+nxa_lvc(lv))*wc*(nxa_rcool(lv,temp)*wo + &
           4d0*pi*nxa_lvphi(lv)*nxa_sahac*temp**(-1.5d0)*2d0/cc**2*pr*wo)
+     if(lls .and. ne > 0d0) then
+        dcl = min(4d0*pi*dcl/ne,max(sh0,0d0))
+        sh0 = sh0 - dcl
+        te_ldbrm(2) = te_ldbrm(2) + ne*dcl
+     endif
      sh = sh + sh0
      se(iel) = se(iel) + ne*abs(sh0)
   enddo
@@ -326,7 +451,7 @@ end subroutine te_terms
 !
 !
 subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,capabs, &
-     capem,gam_ext,x,tnew,ierr,tsolout,xprev,dtinv,scanlu)
+     capem,gam_ext,x,tnew,ierr,tsolout,xprev,dtinv,scanlu,wpop)
 !-----------------------------------------------------------------------
 ! Solve f(T) = 0 with the NLTE populations re-solved at each trial T; x is
 ! the initial guess for the populations (unchanged on return).  tnew is
@@ -335,7 +460,8 @@ subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,ca
 ! bound).  xprev, dtinv (optional): time-dependent statistical equilibrium
 ! (nx_solve_cell).  scanlu (optional, diagnostics): after the solve, write
 ! f(T)/(sum of the magnitudes of the terms) at 41 temperatures within
-! told*exp(+-0.3) to that unit.
+! told*exp(+-0.3) to that unit.  wpop (optional, with te_damped): the
+! weight of the next statistical equilibrium's solution (te_damp_pop).
 !-----------------------------------------------------------------------
   real*8,intent(in) :: told,trad,nel(nxa_nel),neoth,qb,qv,gam_ext
   integer,intent(in) :: ng
@@ -348,6 +474,7 @@ subroutine te_balance(told,trad,nel,neoth,qb,qv,ng,nug,dnug,jg,jb,ljb,nti,ntx,ca
   real*8,intent(out),optional :: tsolout
   real*8,intent(in),optional :: xprev(nxa_nst),dtinv
   integer,intent(in),optional :: scanlu
+  real*8,intent(in),optional :: wpop
   integer :: it,side,ielast,nunc,je
   real*8 :: nelast,xhlast,tlast(te_nterm)
   real*8 :: a,b,c,fa,fb,fc,tsol,lo,hi,step,elc(nxa_nel),scale
@@ -480,8 +607,16 @@ contains
     if(ie == 1) then
        xx = x
        ne = neoth + free_el(xx)
+    elseif(te_damped .and. present(wpop)) then
+       call te_damp_pop(nel,x,xx,wpop)
+       ne = neoth + free_el(xx)
     endif
-    call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+    if(te_ldbself) then
+       call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl, &
+            ldbt=told,ldbx=x,ldbne=neoth+free_el(x))
+    else
+       call te_terms(t,ng,nug,dnug,jg,capabs,capem,nel,xx,ne,gam_ext,terms,pa,pb,elc,beta,jl)
+    endif
     tlast = terms
     fval = terms(1) - terms(2) + terms(3) + terms(4) + terms(5) - terms(6)
     if(lfirst) then
@@ -549,6 +684,24 @@ contains
     write(lu,'(a,5es12.4)') '# emitted ',em
   end subroutine lte_bands
 end subroutine te_balance
+!
+!
+pure subroutine te_damp_pop(nel,xo,xx,w)
+!-- (te_damped) the populations xx solved at a trial temperature damped
+!-- toward the stored ones xo as nxt_gas_solve damps them,
+!-- xo^(1-w) xx^w per state, renormalized per element (w >= 1: unchanged)
+  real*8,intent(in) :: nel(nxa_nel),xo(nxa_nst),w
+  real*8,intent(inout) :: xx(nxa_nst)
+  integer :: je,jo,ns
+  if(w >= 1d0) return
+  xx = max(xo,1d-300)**(1d0-w)*max(xx,1d-300)**w
+  do je=1,nxa_nel
+     if(nel(je) <= 0d0) cycle
+     jo = nxa_el(je)%xoff
+     ns = nxa_el(je)%ns
+     xx(jo+1:jo+ns) = xx(jo+1:jo+ns)/sum(xx(jo+1:jo+ns))
+  enddo
+end subroutine te_damp_pop
 !
 !
 pure subroutine te_step(told,tsol,dprev,dloc,tnew)

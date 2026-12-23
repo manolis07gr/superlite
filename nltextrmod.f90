@@ -136,6 +136,9 @@ module nltextrmod
 !-- (nxt_tolmin: the state fraction above which a state enters the
 !-- undamped change of the convergence test, in_nltex_tolmin)
   real*8,public :: nxt_tolmin = 1d-4
+!-- (nxt_maxit: iteration limit of each cell's statistical equilibrium,
+!-- in_nltex_maxit)
+  integer,public :: nxt_maxit = 300
   real*8,allocatable :: nxt_jbh(:,:)  !(nlin,ncell)
 !-- (nxt_jfill > 0: the groups of a cell without Monte Carlo flights take
 !-- the mean J over nxt_jfill groups on each side; nxt_jfill_cells)
@@ -183,6 +186,16 @@ module nltextrmod
 !-- detailed balance at 228-504 and 504-912 A, 4 pi Int dnu of Lambda* S,
 !-- J_ext and the Monte Carlo estimate)
   real*8,allocatable :: nxt_ldbd(:,:,:)       !(3,2,ncell)
+!-- (diagnostics, environment variable SL_LDBDIAG = comma-separated cell
+!-- numbers: per group of those cells the parts of J and of the source
+!-- function of nxt_ldb; te_update writes them to output.ldbdiag_*.
+!-- nxt_dgg(:,ig,k): tau across the cell, Lambda* (0: not in local detailed
+!-- balance), J of the IMC tally, the DDMC lump's share, J_ext, S of the
+!-- thermal emission (kappa_emit B), S of the NLTE bound-free emission,
+!-- eta_l and kappa_l of the lines inside the group, kappa, and the S that
+!-- J = Lambda* S + J_ext takes)
+  integer,allocatable,public :: nxt_dgcell(:)
+  real*8,allocatable,public :: nxt_dgg(:,:,:)   !(11,ng,size(nxt_dgcell))
   real*4,allocatable,public :: grd_capnbf(:,:) !(ng,ncell) NLTE bound-free part of grd_cap
 !-- NLTE recombination emission per group, in the units of the Planck group
 !-- integrals times opacity (int eta dnu/(sigma T^4/pi)): DDMC source spectrum
@@ -194,6 +207,13 @@ module nltextrmod
   real*8,allocatable,public :: nxt_neothloc(:) !(gas_ncell) electrons per atom from the other elements
   real*4,allocatable,public :: gas_capnbf(:,:) !(ng,gas_ncell)
   real*4,allocatable,public :: gas_emnbf(:,:) !(ng,gas_ncell)
+!-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent) group opacity of the
+!-- channels of the LTE-opacity term (physical_opacity_nlte): 1 core shells
+!-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption, 4 its
+!-- emission, 5 thermal share of the LTE lines; and the scale of the top
+!-- states' re-emission (in_nltex_topemit: 1 'kirc', 'econ' per cell)
+  real*4,allocatable,public :: gas_capch(:,:,:) !(ng,gas_ncell,5)
+  real*8,allocatable,public :: gas_topes(:) !(gas_ncell)
 !-- lines and groups
   integer,allocatable,public :: nxt_lgrp(:)   !(nlin) group of the line
   integer,allocatable,public :: nxt_isrt(:)   !(nlin) position of line k in the active list, 0 if inactive
@@ -227,6 +247,8 @@ module nltextrmod
 !-- each cell this iteration [erg/s], and the probability that such an
 !-- absorption is lost (where the absorption exceeds the cell's emissivity)
   real*8,allocatable,public :: nxt_tabs(:), nxt_pkill(:), nxt_fhot(:)  !(ncell)
+!-- (in_lumg_tsolve_cut) cells whose T_e comes from the thermal balance
+  logical,allocatable,public :: nxt_tsolve(:)  !(ncell)
   integer,allocatable,public :: nxt_lch(:)    !(nlin) emission channel of the line (0: within a super-level)
   integer,allocatable,public :: nxt_bch(:)    !(nlv) recombination channel of the level
   integer,allocatable,public :: nxt_2pch(:)   !(n2p) channel of the two-photon transition
@@ -378,6 +400,7 @@ module nltextrmod
 !-- into the beta-weighted incident intensity E c/(4 pi V nu K) with the K
 !-- of the transport: in the rates it absorbs E K/K_transport)
   real*8,allocatable,public :: nxt_efsum(:,:) !(nlin,ncell)
+  character(512) :: nxt_jeffile = ' ' ! warm start: output.nltex_jef
 !-- (and its number of events: below nxt_njbmin the rates and the macro-atom
 !-- take the expectation of the tally from the J about the line, nx_bew;
 !-- nxt_tally_finish flags those lines with -2)
@@ -435,7 +458,7 @@ module nltextrmod
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
   public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
-  public :: nxt_set_trap
+  public :: nxt_set_trap,nxt_popweight
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
   public :: nxt_static_line,nxt_static_tally,nxt_sobolev_neighbors,nxt_act_lookup,nxt_window_tally,nxt_esfar
   public :: nxt_useb,nxt_es_cell,nxt_jbw,nxt_bfac
@@ -461,8 +484,44 @@ subroutine nxt_alloc_opt
      allocate(nxt_efsum(nxa_nlin,nxt_ncell),nxt_efcnt(nxa_nlin,nxt_ncell))
      nxt_efsum = 0d0
      nxt_efcnt = 0d0
+!-- a warm start: the far-side core absorption of the saved state
+!-- (output.nltex_jef next to output.nltex_jmc); without it the
+!-- expectation (-2, nx_bew) instead of none
+     if(nxt_have_mc) call nxt_read_jef
   endif
 end subroutine nxt_alloc_opt
+!
+!
+subroutine nxt_read_jef
+!-----------------------------------------------------------------------
+! Warm start with nxt_esrates: the far-side core absorption tally of the
+! saved state (output.nltex_jef, nxt_write_jmc), which the first
+! iteration's tables and rates take.  Without the file, or for another
+! grid or model atoms, every line takes its expectation (-2: nx_bew); a
+! tally of 0 would remove the core absorption of all Sobolev lines.
+!-----------------------------------------------------------------------
+  integer :: iu,ios,nl,nc,ic
+  nxt_efsum = -2d0
+  if(len_trim(nxt_jeffile)==0) return
+  open(newunit=iu,file=trim(nxt_jeffile),status='old',action='read',iostat=ios)
+  if(ios/=0) then
+     write(6,'(1x,a,1x,a,a)') 'NLTE warm start: no',trim(nxt_jeffile), &
+          '; the far-side core absorption takes its expectation'
+     return
+  endif
+  read(iu,*) nl,nc
+  if(nl/=nxa_nlin .or. nc/=nxt_ncell) then
+     close(iu)
+     write(6,'(1x,a,1x,a,a)') 'NLTE warm start:',trim(nxt_jeffile), &
+          ' is of another grid or model atoms; the far-side core absorption takes its expectation'
+     return
+  endif
+  do ic=1,nc
+     read(iu,*) nxt_efsum(:,ic)
+  enddo
+  close(iu)
+  write(6,'(1x,a,1x,a)') 'NLTE warm start: far-side core absorption from',trim(nxt_jeffile)
+end subroutine nxt_read_jef
 !
 !
 subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
@@ -663,6 +722,8 @@ subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
   allocate(nxt_kemis(ncell))
   nxt_kemis = 0d0
   allocate(nxt_tabs(ncell),nxt_pkill(ncell),nxt_fhot(ncell))
+  allocate(nxt_tsolve(ncell))
+  nxt_tsolve = .false.
   nxt_fhot = 1d0
   nxt_tabs = 0d0
   nxt_pkill = 1d0
@@ -753,6 +814,7 @@ subroutine nxt_dealloc
   if(allocated(nxt_kcum)) deallocate(nxt_kcum)
   if(allocated(nxt_kemis)) deallocate(nxt_kemis)
   if(allocated(nxt_tabs)) deallocate(nxt_tabs,nxt_pkill,nxt_fhot)
+  if(allocated(nxt_tsolve)) deallocate(nxt_tsolve)
   if(allocated(nxt_cmax)) deallocate(nxt_cmax,nxt_cmoff)
   if(allocated(nxt_etop)) deallocate(nxt_etop)
   if(allocated(nxt_xprev)) deallocate(nxt_xprev)
@@ -1060,17 +1122,17 @@ subroutine nxt_gas_solve(it,gncell,temp,trad,nelv,neoth,qb,qv,icell1,edep,kap,fc
      if(nx_trace) write(0,'(a,i4,a,i5,a,es11.4)') ' nx_trace: iteration',it,' cell',l,' T',temp(i)
      if(nxt_dtinv>0d0 .and. lfar) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv, &
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv, &
              efar=efc)
      elseif(nxt_dtinv>0d0) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv)
      elseif(lfar) then
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,efar=efc)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit,efar=efc)
      else
         call nx_solve_cell(temp(i),trad(i),nelv(:,i),neoth(i),qb(i),qv(i),nxt_ng, &
-             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr)
+             nxt_nug,nxt_dnug,jg,jb,ljb,nti,ntx,x,ne,beta,ierr,maxit=nxt_maxit)
      endif
      if(nx_trace) write(0,'(a,i5,a,i2)') ' nx_trace: cell',l,' done, ierr',ierr
      if(nx_ld_on) then
@@ -1454,6 +1516,22 @@ pure function nxt_vtb(v) result(vt)
 end function nxt_vtb
 !
 !
+function nxt_popweight(l) result(w)
+!-- (tebalmod te_damped) the weight the next statistical equilibrium of
+!-- cell l gives its solution: 1 without damping, the cell's last adaptive
+!-- weight (nxt_dmpsec), else nxt_damp (Anderson acceleration and Ng
+!-- extrapolation, which modify this step, are not followed)
+  integer,intent(in) :: l
+  real*8 :: w
+  w = 1d0
+  if(.not.nxt_have_mc .or. nxt_damp >= 1d0) return
+  w = nxt_damp
+  if(nxt_dmpsec .and. allocated(nxt_dmpw)) then
+     if(nxt_dmpw(l) > 0d0) w = nxt_dmpw(l)
+  endif
+end function nxt_popweight
+!
+!
 pure function nxt_vturbv(v) result(vt)
 !-- microturbulent velocity [cm/s] at flow velocity v (in_nltex_vturb, 0
 !-- if not given): linear in v between nxt_vturb(1) and nxt_vturb(2)
@@ -1645,7 +1723,28 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   real*8 :: w,tau,s,u,ls,jx,wl,pl,pu,hv
   real*8 :: eml(ng),abl(ng)
   logical :: ldiag,lln
+  integer :: kd,ios,n
+  character(256) :: env
 !
+!-- (diagnostics: the cells of SL_LDBDIAG)
+  if(.not.allocated(nxt_dgcell)) then
+     call get_environment_variable('SL_LDBDIAG',env,status=ios)
+     n = 0
+     if(ios == 0 .and. len_trim(env) > 0) n = count([(env(k:k)==',',k=1,len_trim(env))]) + 1
+     allocate(nxt_dgcell(n))
+     if(n > 0) read(env,*,iostat=ios) nxt_dgcell
+     if(ios /= 0) then
+        deallocate(nxt_dgcell)
+        allocate(nxt_dgcell(0))
+     endif
+  endif
+  if(size(nxt_dgcell) > 0) then
+     if(allocated(nxt_dgg)) then
+        if(size(nxt_dgg,2)/=ng) deallocate(nxt_dgg)
+     endif
+     if(.not.allocated(nxt_dgg)) allocate(nxt_dgg(11,ng,size(nxt_dgcell)))
+     nxt_dgg = 0d0
+  endif
   ldiag = allocated(nxt_nug)
   if(ldiag) ldiag = size(nxt_nug)==ng
 !-- (the lines' terms need the populations and escape probabilities of the cells)
@@ -1661,6 +1760,15 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
   nxt_ldbd = 0d0
   do i=1,ncell
      if(vol(i)<=0d0) cycle
+     kd = 0
+     do k=1,size(nxt_dgcell)
+        if(nxt_dgcell(k)==i) kd = k
+     enddo
+     if(kd > 0) then
+        nxt_dgg(1,:,kd) = cap(:,i)*dr(i)
+        nxt_dgg(3,:,kd) = nxt_jg(:,i)
+        nxt_dgg(10,:,kd) = cap(:,i)
+     endif
 !-- DDMC lump: shared as the source spectrum
      if(nxt_jlsum(i)>0d0 .and. nlump(i)>0) then
         w = 0d0
@@ -1679,6 +1787,7 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
               if(nxt_jg(ig,i) + jx > 0d0) nxt_fiso(ig,i) = (nxt_fiso(ig,i)*nxt_jg(ig,i) + jx)/(nxt_jg(ig,i) + jx)
            endif
            nxt_jg(ig,i) = nxt_jg(ig,i) + jx
+           if(kd > 0) nxt_dgg(4,ig,kd) = jx
         enddo
      endif
 !-- local detailed balance
@@ -1712,8 +1821,11 @@ subroutine nxt_ldb(ncell,ng,vol,dr,tempinv,cap,capemit,planck,spk,nlump,glump)
 !-- (the lines see the continuum's own radiation: their photons that the
 !-- continuum absorbs are their escape, not their incident intensity)
         if(lln) nxt_jgc(ig,i) = ls*s + nxt_jxsum(ig,i)/(4d0*pi*vol(i)*nxt_dnug(ig))
+        if(kd > 0) nxt_dgg([2,6,7,8,9],ig,kd) = [ls,planck(ig,i)*capemit(ig,i)/cap(ig,i)*u/nxt_dnug(ig), &
+             grd_emnbf(ig,i)/cap(ig,i)*u/nxt_dnug(ig),eml(ig),abl(ig)]
         if(eml(ig)>0d0) s = (cap(ig,i)*s + eml(ig))/max(cap(ig,i) + abl(ig),0.5d0*cap(ig,i))
         jx = nxt_jxsum(ig,i)/(4d0*pi*vol(i)*nxt_dnug(ig))
+        if(kd > 0) nxt_dgg([5,11],ig,kd) = [jx,s]
         ib = 0
         if(ldiag) then
            wl = cc/nxt_nug(ig)
@@ -4014,7 +4126,9 @@ subroutine nxt_write_jmc(ncell,mext)
 ! the incident J of the lines (-1: none), per cell with the exterior mass
 ! of the cell centre.  A warm start from output.nltex_state reads them
 ! from this file next to it (nxt_read_init), so that its first iteration
-! has the macro-atom of the saved state instead of J = B(T_R).
+! has the macro-atom of the saved state instead of J = B(T_R).  Next to it
+! output.nltex_jgc, the group J that the lines see (nxt_jgc), which differs
+! from nxt_jg wherever DDMC, local detailed balance or in_nltex_fij change it.
 !-----------------------------------------------------------------------
   integer,intent(in) :: ncell
   real*8,intent(in) :: mext(ncell)
@@ -4032,6 +4146,23 @@ subroutine nxt_write_jmc(ncell,mext)
      write(4,'(1p,10es13.4e3)') merge(max(nxt_jb(:,ic),0d0),-1d0,nxt_ljb(:,ic))
   enddo
   close(4)
+!-- the J of the groups that the lines see (nxt_jgc: without the DDMC lump,
+!-- local detailed balance and in_nltex_fij changes of nxt_jg), output.nltex_jgc
+  open(4,file='output.nltex_jgc',status='replace')
+  write(4,'(2i9)') nxt_ng,ncell
+  do ic=1,ncell
+     write(4,'(1p,10es13.4e3)') max(nxt_jgc(:,ic),0d0)
+  enddo
+  close(4)
+!-- (nxt_esrates) the far-side core absorption tally, output.nltex_jef
+  if(nxt_esrates .and. size(nxt_efsum,1)==nxa_nlin) then
+     open(4,file='output.nltex_jef',status='replace')
+     write(4,'(2i9)') nxa_nlin,ncell
+     do ic=1,ncell
+        write(4,'(1p,10es13.4e3)') nxt_efsum(:,ic)
+     enddo
+     close(4)
+  endif
 end subroutine nxt_write_jmc
 !
 !
@@ -4083,6 +4214,7 @@ subroutine nxt_read_init(fname,ncell,mass,lprint)
      ' (the transport restarts from J = B(T_R)); keep the output.nltex_state name next to them'
   if(k>0) call nxt_read_jmc(fname(:k-1)//'nltex_jmc'//fname(k+11:),ncell,mass,lprint)
 !-- and the history of the adaptive damping (output.nltex_dmp_<rank>)
+  if(k>0) nxt_jeffile = fname(:k-1)//'nltex_jef'//fname(k+11:)
   if(k>0) nxt_dmpfile = fname(:k-1)//'nltex_dmp_'
   nxt_dmpprint = lprint
 end subroutine nxt_read_init
@@ -4180,8 +4312,11 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
   logical,intent(in) :: lprint
   integer :: iu,ios,ngp,nl,npc,ic,ig,k,kk,a,b,m
   character(256) :: line
-  real*8,allocatable :: nub(:),mp(:),jgp(:,:),jbp(:,:),jgn(:,:)
-  real*8 :: mext(ncell),w,nlo,nhi,s,o
+  real*8,allocatable :: nub(:),mp(:),jgp(:,:),jbp(:,:),jgn(:,:),jcp(:,:),jcn(:,:)
+  real*8 :: mext(ncell),w
+  logical :: lc
+  integer :: kf,nga,nca
+  character(512) :: cfile
 !
   open(newunit=iu,file=fname,status='old',action='read',iostat=ios)
   if(ios/=0) then
@@ -4211,32 +4346,30 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
      read(iu,*) jbp(:,ic)
   enddo
   close(iu)
-!-- this model's groups (decreasing frequency, as that model's)
-  k = 1
-  do ig=1,nxt_ng
-     nhi = nxt_nug(ig) + 0.5d0*nxt_dnug(ig)
-     nlo = nxt_nug(ig) - 0.5d0*nxt_dnug(ig)
-     do while(k<ngp)
-        if(nub(k+1) < nhi) exit
-        k = k + 1
-     enddo
-     jgn(ig,:) = 0d0
-     s = 0d0
-     do kk=k,ngp
-        if(nub(kk) <= nlo) exit
-        o = min(nhi,nub(kk)) - max(nlo,nub(kk+1))
-        if(o <= 0d0) cycle
-        jgn(ig,:) = jgn(ig,:) + o*jgp(kk,:)
-        s = s + o
-     enddo
-     if(s > 0d0) then
-        jgn(ig,:) = jgn(ig,:)/s
-     elseif(nlo >= nub(1)) then
-        jgn(ig,:) = jgp(1,:)
-     else
-        jgn(ig,:) = jgp(ngp,:)
+!-- the group J of the lines (output.nltex_jgc next to it, same groups and
+!-- cells); without it, as before, the J of the groups
+  lc = .false.
+  kf = index(fname,'nltex_jmc',back=.true.)
+  if(kf>0) then
+     cfile = fname(:kf-1)//'nltex_jgc'//fname(kf+9:)
+     open(newunit=iu,file=trim(cfile),status='old',action='read',iostat=ios)
+     if(ios==0) then
+        read(iu,*,iostat=ios) nga,nca
+        if(ios==0 .and. nga==ngp .and. nca==npc) then
+           allocate(jcp(ngp,npc),jcn(nxt_ng,npc))
+           read(iu,*,iostat=ios) jcp
+           lc = ios==0
+           if(.not.lc) deallocate(jcp,jcn)
+        endif
+        close(iu)
      endif
-  enddo
+     if(lprint .and. lc) write(6,'(1x,a,1x,a)') 'NLTE warm start: the group J of the lines from',trim(cfile)
+     if(lprint .and. .not.lc) write(6,'(1x,a,1x,a,a)') 'NLTE warm start: no usable',trim(cfile), &
+          '; the lines see the J of the groups in the first iteration'
+  endif
+!-- this model's groups (decreasing frequency, as that model's)
+  call regroup(jgp,jgn)
+  if(lc) call regroup(jcp,jcn)
 !-- exterior mass of the cell centres of this model (mp decreases outward)
   mext(ncell) = 0.5d0*mass(ncell)
   do ic=ncell-1,1,-1
@@ -4261,7 +4394,11 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
         w = (mp(a) - mext(ic))/(mp(a) - mp(b))
      endif
      nxt_jg(:,ic) = (1d0-w)*jgn(:,a) + w*jgn(:,b)
-     nxt_jgc(:,ic) = nxt_jg(:,ic)
+     if(lc) then
+        nxt_jgc(:,ic) = (1d0-w)*jcn(:,a) + w*jcn(:,b)
+     else
+        nxt_jgc(:,ic) = nxt_jg(:,ic)
+     endif
      do k=1,nxa_nlin
         if(jbp(k,a)>=0d0 .and. jbp(k,b)>=0d0) then
            nxt_jb(k,ic) = (1d0-w)*jbp(k,a) + w*jbp(k,b)
@@ -4276,7 +4413,41 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
   if(lprint) write(6,'(1x,a,1x,a,a,i5,a,i6,a)') 'NLTE warm start: Monte Carlo radiation field from', &
        trim(fname),':',npc,' cells,',ngp,' groups'
   deallocate(nub,mp,jgp,jbp,jgn)
+  if(lc) deallocate(jcp,jcn)
 contains
+  subroutine regroup(src,dst)
+!-- J of this model's groups from that model's (src(ngp,npc)), averaged over
+!-- their overlap in frequency
+    real*8,intent(in) :: src(:,:)
+    real*8,intent(out) :: dst(:,:)
+    integer :: ig,k,kk
+    real*8 :: nlo,nhi,s,o
+    k = 1
+    do ig=1,nxt_ng
+       nhi = nxt_nug(ig) + 0.5d0*nxt_dnug(ig)
+       nlo = nxt_nug(ig) - 0.5d0*nxt_dnug(ig)
+       do while(k<ngp)
+          if(nub(k+1) < nhi) exit
+          k = k + 1
+       enddo
+       dst(ig,:) = 0d0
+       s = 0d0
+       do kk=k,ngp
+          if(nub(kk) <= nlo) exit
+          o = min(nhi,nub(kk)) - max(nlo,nub(kk+1))
+          if(o <= 0d0) cycle
+          dst(ig,:) = dst(ig,:) + o*src(kk,:)
+          s = s + o
+       enddo
+       if(s > 0d0) then
+          dst(ig,:) = dst(ig,:)/s
+       elseif(nlo >= nub(1)) then
+          dst(ig,:) = src(1,:)
+       else
+          dst(ig,:) = src(ngp,:)
+       endif
+    enddo
+  end subroutine regroup
   subroutine skipc
 !-- to the next record that is not a comment
     do

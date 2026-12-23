@@ -20,12 +20,15 @@ c$    use omp_lib
      &  nxa_sgo,nxa_lvion
       use nltextrmod, only:nxt_xloc,nxt_nelloc,nxt_neloc,gas_capnbf,
      &  nxt_isel,nxt_elz,nxt_ionzs,nxt_etop,gas_emnbf,nxt_bbext
+      use nltextrmod, only:gas_capch,gas_topes,nxt_jg,nxt_have_mc,
+     &  nxt_ng,nxt_nug,nxt_dnug
       use nlteatommod, only:nxa_ion,nxa_nion
       use nltedismod, only:nxd_on,nxd_cellx,nxd_weights,nxd_lvw,
      &  nxd_ga,nxd_gb,nxd_z,nxd_numin,nxd_gint
       use gridmod, only:grd_xarr,grd_vxarr
       use bbsobmod
       use rayleighmod, only:ray_groups
+      use sourcemod, only:src_tsh
       implicit none
       ! integer,intent(in) :: it
 ************************************************************************
@@ -117,6 +120,14 @@ c-- NLTE ions, lines to levels above the model atom: reference state
 c-- (model level at or below the lower level, or the top state), its weight,
 c-- and the excitation energy of the lower level above it [cm^-1]
       integer :: jst,k,jlv
+c-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent: the opacity of the
+c-- channels of the LTE-opacity term, (cell,group,channel): 1 core shells
+c-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption,
+c-- 4 its emission, 5 thermal share of the LTE lines)
+      real*8,allocatable :: chs(:,:,:)
+      logical :: lch
+      real*8 :: sa,sb,bgv,hktn,stp
+      integer :: lg
       real*8 :: eup,boltz,gref,dchi,elv,ethr,wcl
       real*8 :: nuc,dm,dh,dhs,dsp
       real*8,allocatable :: pdis(:,:)
@@ -157,6 +168,12 @@ c-- initialize
       allocate(capsc(gas_ncell,ngsub)) !line scattering
       capsc = 0d0
       allocate(capry(gas_ncell,ngsub)) !Rayleigh scattering
+      lch = in_nltex .and. (in_te_ldiag .or. in_nltex_corent .or.
+     &  in_nltex_topemit/='none')
+      if(lch) then
+       allocate(chs(gas_ncell,ngsub,5))
+       chs = 0d0
+      endif
       capry = 0d0
 c
 c-- velocity gradients and electron densities for the Sobolev lines
@@ -449,7 +466,8 @@ c$omp& shared(ngsub,gas_mass,gas_temp,grndlev,hckt,hckti,wlsub,bb_xs,
 c$omp&   bb_nline,gas_ncell,nlte_nelem,nlte_ndens,nlte_data,
 c$omp&   cap,capemit,emiss,capsc,qarr,warr,qavg,qmin,qmax,nearr,
 c$omp&   bbs_on,bbs_sobolev,bbs_eps,nxt_isel,nxt_ionzs,nxt_etop,
-c$omp&   nxa_ion,nxa_el,nxt_xloc,nxt_nelloc,wlv,nxt_elz,nxt_bbext)
+c$omp&   nxa_ion,nxa_el,nxt_xloc,nxt_nelloc,wlv,nxt_elz,nxt_bbext,
+c$omp&   lch,chs)
        iigs = 0
        dirty = .true.
        phi = 0d0
@@ -556,6 +574,7 @@ c-- Sobolev strength K of the line, expansion opacity, thermalized share
           endif
          endif
          cap(i,igs) = cap(i,igs) + caphelp
+         if(lch) chs(i,igs,5) = chs(i,igs,5) + caphelp
 c-- emission opacity
          capemit(i,igs) = capemit(i,igs) + caphelp
 c-- emissivity for output
@@ -613,7 +632,7 @@ c$omp parallel do
 c$omp& schedule(static) default(none)
 c$omp& private(i,ii,iz,wl,en,ie,xs,B_nu)
 c$omp& shared(ngsub,gas_ncell,gas_mass,gas_temp,grndlev,wlsub,
-c$omp&  cap,capemit,emiss,ion_el,nxt_isel,grndst)
+c$omp&  cap,capemit,emiss,ion_el,nxt_isel,grndst,lch,chs)
        do igs=1,ngsub
         wl = wlsub(igs)  !in cm
         en = pc_h*pc_c/(pc_ev*wl) !photon energy in eV
@@ -626,6 +645,10 @@ c$omp&  cap,capemit,emiss,ion_el,nxt_isel,grndst)
           do i=1,gas_ncell
             if(gas_mass(i)<=0d0) cycle
             cap(i,igs) = cap(i,igs) + xs*pc_mbarn*grndlev(i,ii,iz)
+            if(lch) then
+             chs(i,igs,3) = chs(i,igs,3) + xs*pc_mbarn*grndlev(i,ii,iz)
+             chs(i,igs,4) = chs(i,igs,4) + xs*pc_mbarn*grndst(i,ii,iz)
+            endif
 c-- emission opacity
             capemit(i,igs) = capemit(i,igs) +
      &          xs*pc_mbarn*grndst(i,ii,iz)
@@ -767,9 +790,16 @@ c-- core shells
           help = nl*sum(nxt_xloc(o+nxa_ion(jion)%soff+1:
      &      o+nxa_ion(jion)%soff+nxa_ion(jion)%nsl,i))
           cap(i,:) = cap(i,:) + help*sinn(:,jion)
+          if(lch) chs(i,:,1) = chs(i,:,1) + help*sinn(:,jion)
          enddo
-         help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
-         cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
+c-- (in_nltex_topcore: not those of the top states; in_shock_nocore:
+c-- not in the prescribed shock cells)
+         if(.not.in_nltex_topcore .and. .not.(in_shock_nocore .and.
+     &     src_tsh(gas_icell1+i-1)>0d0)) then
+          help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
+          cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
+          if(lch) chs(i,:,2) = chs(i,:,2) + help*sinn(:,nxa_nion+iel)
+         endif
         enddo !iel
        enddo !i
        deallocate(capn,emn,sinn)
@@ -928,6 +958,12 @@ c-- emissivity
 c-- line scattering
         capsc(:,ig) = sum(capsc(:,i:j), dim=2)*help
         capry(:,ig) = sum(capry(:,i:j), dim=2)*help
+c-- (the channels of the LTE-opacity term: group means)
+        if(lch) then
+         do k=1,5
+          chs(:,ig,k) = sum(chs(:,i:j,k), dim=2)*help
+         enddo
+        endif
        enddo !ig
       endif
 c
@@ -938,6 +974,55 @@ c-- (the Rayleigh share of the scattering opacity)
        where(capsc(:,:grp_ng)>0d0) capry(:,:grp_ng) =
      &   min(capry(:,:grp_ng)/capsc(:,:grp_ng),1d0)
        gas_fray = transpose(sngl(capry(:,:grp_ng)))
+      endif
+c
+c-- in_nltex_topemit: emission of the top states' core-shell absorption,
+c-- shape kappa*B_nu(T_e) (the recombination continuum); 'kirc' as is
+c-- (Kirchhoff with the actual top-state population), 'econ' scaled so
+c-- that 4 pi int kappa J dnu (last Monte Carlo J) is re-emitted: the
+c-- energy of the photoionized top state returns as radiation, not heat
+c-- (Kirchhoff before the first Monte Carlo J)
+      if(lch) then
+       if(allocated(gas_capch)) then
+        if(size(gas_capch,1)/=grp_ng .or.
+     &    size(gas_capch,2)/=gas_ncell) deallocate(gas_capch,gas_topes)
+       endif
+       if(.not.allocated(gas_capch)) allocate(
+     &   gas_capch(grp_ng,gas_ncell,5),gas_topes(gas_ncell))
+       gas_topes = 0d0
+       if(in_nltex_topemit/='none') then
+        do i=1,gas_ncell
+         if(gas_mass(i)<=0d0) cycle
+         stp = 1d0
+         if(in_nltex_topemit=='econ' .and. nxt_have_mc .and.
+     &     nxt_ng==grp_ng) then
+          lg = gas_icell1 + i - 1
+          hktn = pc_h/(pc_kb*gas_temp(i))
+          sa = 0d0
+          sb = 0d0
+          do ig=1,grp_ng
+           bgv = 0d0
+           if(hktn*nxt_nug(ig)<700d0) bgv = 2d0*pc_h*nxt_nug(ig)**3/
+     &       pc_c**2/(exp(hktn*nxt_nug(ig)) - 1d0)
+           sa = sa + chs(i,ig,2)*nxt_jg(ig,lg)*nxt_dnug(ig)
+           sb = sb + chs(i,ig,2)*bgv*nxt_dnug(ig)
+          enddo
+          stp = 0d0
+          if(sb>0d0) stp = sa/sb
+         endif
+         gas_topes(i) = stp
+         do ig=1,grp_ng
+          capemit(i,ig) = capemit(i,ig) + stp*chs(i,ig,2)
+          wl = 0.5d0*(grp_wl(ig) + grp_wl(ig+1))
+          emiss(i,ig) = emiss(i,ig) + stp*chs(i,ig,2)*
+     &      (wl**2/pc_c)*planck(wl,gas_temp(i))
+         enddo
+        enddo
+       endif
+       do k=1,5
+        gas_capch(:,:,k) = transpose(sngl(chs(:,:grp_ng,k)))
+       enddo
+       deallocate(chs)
       endif
       gas_cap = transpose(sngl(cap(:,:grp_ng)))
       gas_capemit = transpose(sngl(capemit(:,:grp_ng)))

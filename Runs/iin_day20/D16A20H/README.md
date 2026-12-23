@@ -259,20 +259,44 @@ tests. The formal integral does not depend on the number of MPI ranks (the same
 masked run on 1 and 3 ranks is bit-identical).
 
 
+## Regression record and init state (jt6)
+
+`init/output.nltex_state.gz` is now the converged jtrap state jt6 (it was the runH5 state).
+Record `iin_D16A20H` was re-recorded from the FI of jt6 (fwJT6, `--lines iin`), and the check PASSes.
+Before (runH5 12-pass FI) → after (fwJT6):
+
+| quantity | runH5 | fwJT6 |
+|---|---|---|
+| 3700-4500 | 1.819 | 2.060 |
+| 4500-5300 | 1.371 | 1.336 |
+| 6200-7000 | 0.628 | 0.628 |
+| 7000-8000 | 0.426 | 0.435 |
+| 8000-9000 | 0.295 | 0.299 |
+| L 3500-10000 | 8.29e42 | 8.39e42 |
+| C III 4650 EW / peak | 5.64 / 1.209 | 1.30 / 1.075 |
+| Hα EW / peak | 10.23 / 1.585 | 5.71 / 1.607 |
+| Hβ EW / peak | −0.26 / 1.262 | −1.23 / 1.270 |
+| He I 5876 EW / peak | −2.24 / 1.005 | −1.44 / 1.015 |
+| He II 4686 EW / peak | 8.80 / 1.226 | 3.05 / 1.098 |
+
+What changed:
+- The spurious He I 3889, C III and He II emission is reduced by jtrap.
+- The blue trough below is in this record; the shell T_e test removes it.
+
 ## Time evolution: 2 d, 20 d, 40 d against SN 1998S
 
-The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D: model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
+The 20 d and 40 d rows are model A with old atoms and the hybrid lumg source. The 2 d analog is D16A02D (rerun after a setup error that put 45% of L in the outermost cell, see its README): model A's 2 d structure with the slow-CSM density ×0.1 (between Chugai 2001 and Shivvers et al. 2015), L_bol 5e43 (Fassia et al. 2000), the T_e solve and `atoms_co2`; see its README. The earlier 2 d run on model A's own CSM (D16A02H) is kept for comparison. The values come from `Tools/obs/iin_evol.py`. Line columns are peak over continuum, and the colours are continuum flux ratios.
 
 | epoch | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
 |---|---|---|---|---|---|---|
-| **model 2 d analog (D16A02D)** | 1.662 | 0.558* | 1.505 | 1.209 | 0.987 | 1.464 |
+| model 2 d analog (D16A02D), unconverged (corrected it 8–16) | 1.41–1.42 | 0.44–0.49* | 1.23–1.28 | 1.12–1.14 | 0.93–0.97 | 1.18–1.19 |
 | model 2 d, model A's CSM (D16A02H, L_bol 2.75e43) | 1.702 | 0.498 | 1.099 | 1.149 | 1.082 | 2.635 |
 | SN 1998S +5 d | 1.970 | 0.382 | 1.363 | 1.408 | 1.040 | 1.915 |
 | CMFGEN 2 d | – | – | – | – | – | 1.210 |
 | model 20 d (this run) | 1.534 | 0.499 | 1.096 | 1.090 | 1.009 | 1.298 |
 | SN 1998S +20 d | 1.854 | 0.377 | 1.043 | 1.041 | 1.038 | 1.097 |
 | CMFGEN 20 d | – | – | 0.997 | 1.003 | 1.022 | 1.051 |
-| model 40 d (L_bol 1.24e43) | 1.336 | 0.613 | 1.019 | 1.036 | 0.997 | 1.098 |
+| model 40 d (L_bol 1.24e43), unconverged (it 26 / 16) | 1.34 | 0.58–0.61 | 0.97–1.02 | 1.00–1.04 | 1.00 | 1.10 |
 | SN 1998S +31 d (latest) | 1.442 | 0.538 | 1.040 | 1.044 | 1.026 | 1.122 |
 
 The model gets the direction of every trend right:
@@ -280,17 +304,76 @@ The model gets the direction of every trend right:
 - C III 4650 and He II 4686 fade to 1.02–1.04;
 - Hα weakens monotonically.
 
-At 40 d every line is within about 0.03 of 1998S +31 d. The continuum there is 7% too red in B/V and 14% high in R/V.
+At 40 d, He I 5876 and Hα are within 0.03 of 1998S +31 d. C III 4650 and He II 4686 are 0.02–0.07 weak (they weakened between iterations 16 and 26). The continuum is 7% too red in B/V and 8–14% high in R/V.
 
-At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too strong (2.6–4.8 depending on L). With the slow CSM at 0.1 of model A's density (D16A02D), the photosphere moves to 1.13e15 cm. Hα drops to 1.46 against 1.92. C III and He II reach 1998S strength, within 0.2. The continuum is still too red: B/V is 1.66 against 1.97.
+At 2 d, model A's own CSM puts the photosphere at 1.95e15 cm, and Hα is too strong (2.6–4.8 depending on L). With the slow CSM at 0.1 of model A's density (D16A02D), the photosphere moves to 1.13e15 cm and Hα drops to 1.18, now too weak against 1.92 (CMFGEN 1.21), with a blueshifted profile (see the D16A02D README). C III and He II are 0.14 and 0.29 weak, He I 5876 is in absorption, and the continuum is too red (B/V 1.42 against 1.97).
 
 \* R/V at 2 d is not a continuum colour: the 6800–6900 Å window is in the electron-scattering wing of Hα, in the model and in 1998S alike.
 
 **Caveats.**
-- The 40 d model is not converged. After 16 iterations the median NLTE undamped change is 0.25, against a tolerance of 0.02. A continuation run is planned, and this row will be restated once it finishes.
+- The 40 d model is not converged. After 26 iterations (16 plus a 10-iteration continuation) the median NLTE undamped change has stalled at 0.12–0.16, against a tolerance of 0.02. The row gives the range over iterations 16 and 26; B/V is stable (1.336, 1.339).
 - No 1998S spectrum exists at 40 d. The nearest is +31 d.
-- The 2 d analog is not converged. After 16 iterations from a cold start the median NLTE change is 1.55, and B/V moved from 1.79 at iteration 8 to 1.66 at iteration 16.
+- The 2 d analog is not converged. After 16 corrected iterations the median NLTE change is 0.20 and still falling by 20–30% per 2 iterations; the table values moved by less than 0.06 between iterations 8 and 16.
 - D16A02H's emergent L is 3.5 times CMFGEN's 7.6e42. That run is steady-state, so it cannot follow the declining shock luminosity.
+
+## Broad blue absorption at −1600 to −2200 km/s: not in SN 1998S
+
+The 20 d model, converged from the jtrap state jt6, has one broad blue trough in Hα, Hβ and He I 5876 (Icn session analysis of a 6-iteration continuation of jt6):
+- Hα minimum 0.89 of continuum at −1630 km/s;
+- Hβ 0.86 at −2070 km/s;
+- He I 5876 in absorption.
+
+It lowers the Hα EW to 2.6 Å, against CMFGEN's 8.9 Å. It forms in shell cell 59 (T_e 25.7 kK held from HERACLES, τ_Hα 93) under 2–3 τ_es. There the excited levels sit in photoionization balance under a 10–11 kK continuum, which gives b3/b2 = 0.31 and S_line ≪ B(T_e). Lyβ escape, collisions and jtrap are ruled out as the cause.
+
+SN 1998S, from `Tools/obs/iin_trough.py`: flux over a linear continuum fitted at ±13000–16000 km/s, median per 750 km/s bin.
+
+| spectrum | line | −6000 | −5250 | −4500 | −3750 | −3000 | −2250 | −1500 | −750 | 0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| +20 d (50892) | Hα | 1.02 | 0.99 | 0.99 | 0.99 | 0.97 | 0.94 | 0.97 | 0.94 | 1.16 |
+| | Hβ | 0.95 | 0.95 | 0.96 | 0.94 | 0.94 | 0.96 | 0.95 | 0.95 | 1.02 |
+| | He I 5876 | 0.95 | 0.94 | 0.95 | 0.96 | 0.97 | 0.98 | 0.98 | 0.95 | 1.00 |
+| +27 d (50899, LRIS) | Hα | 1.03 | 1.01 | 1.00 | 1.00 | 1.02 | 1.05 | 1.05 | 1.03 | 1.10 |
+| | Hβ | 0.94 | 0.93 | 0.94 | 0.95 | 0.96 | 0.97 | 0.98 | 0.98 | 1.04 |
+| | He I 5876 | 0.97 | 0.95 | 0.95 | 0.96 | 0.96 | 0.98 | 0.99 | 0.98 | 1.00 |
+| +29 d (50901) | Hα | 1.04 | 1.02 | 1.00 | 1.01 | 1.02 | 1.05 | 1.06 | 1.02 | 1.11 |
+| | Hβ | 0.93 | 0.91 | 0.91 | 0.92 | 0.93 | 0.95 | 0.95 | 0.95 | 0.98 |
+| | He I 5876 | 0.95 | 0.92 | 0.93 | 0.94 | 0.95 | 0.96 | 0.98 | 0.97 | 0.98 |
+
+At −1500 to −2250 km/s, 1998S dips by 0–6 %. That is about the uncertainty from where the continuum is placed (a ±7000–9000 km/s fit moves the bins by about 5 %). The absorption that is there is shallow (Hβ and He I 0.91–0.95, none in Hα) and sits at −4500 to −5500 km/s. That is 2–3 times faster and 2–3 times shallower than the model trough. The broad Hα peak is 1.10–1.16 of this continuum, against the model's 1.55.
+
+So the trough is a model defect. The next test is the shell T_e: a dense cold shell should cool towards T_rad. The 25.7 kK in cell 59 is probably the unresolved post-shock value from HERACLES, not the temperature of the radiating shell.
+
+### Shell T_e test (vTs)
+
+vTs continues jt6 for 8 iterations with T_e = T_rad in shell cells 57–59 (13457, 13393, 12786 K instead of the held HERACLES values). The lumg injection in those cells is unchanged, at 20–65 times below their emissivity. The FI (fwTs) is compared with the FI of jt6 (fwJT6).
+
+Trough, flux over continuum (`iin_trough.py --z 0`), fwJT6 → fwTs:
+
+| line | −3000 | −2250 | −1500 | +3000 |
+|---|---|---|---|---|
+| Hα | 0.88 → 0.93 | 0.87 → 0.93 | 0.88 → 0.94 | 0.92 → 1.00 |
+| Hβ | 0.88 → 0.98 | 0.86 → 0.99 | 0.90 → 1.02 | 0.98 → 1.06 |
+| He I 5876 | 0.91 → 0.96 | 0.91 → 0.97 | 0.92 → 0.98 | 0.99 → 1.02 |
+
+`iin_evol.py`, peak over continuum:
+
+| spectrum | B/V | R/V | C III 4650 | He II 4686 | He I 5876 | Hα |
+|---|---|---|---|---|---|---|
+| fwJT6 (held shell T_e) | 1.535 | 0.499 | 1.096 | 1.090 | 1.009 | 1.297 |
+| fwTs (T_e = T_rad) | 1.579 | 0.502 | 1.034 | 0.983 | 1.021 | 1.380 |
+| SN 1998S +20 d | 1.854 | 0.377 | 1.043 | 1.041 | 1.038 | 1.097 |
+
+The trough is mostly a consequence of the hot held shell. With the cool shell:
+- the trough is nearly gone, and so is the red-side deficit;
+- B/V, C III and He I move towards 1998S;
+- Hα EW rises from 5.7 to 8.5 Å (CMFGEN 8.9).
+
+But it costs:
+- He II 4686 turns to absorption (0.98);
+- the Hα peak rises further above 1998S;
+- L falls 8% (7.72e42 against 8.39e42).
+
+T_e = T_rad is a bracket, not a solution. The proposed next step is to let the T_e solve act in these cells. It is not implemented.
 
 ## Lines against our local CMFGEN on the same structure
 

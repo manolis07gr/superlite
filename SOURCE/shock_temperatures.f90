@@ -6,11 +6,12 @@ subroutine shock_temperatures
 ! shock cells form one shock (hydro codes spread a shock over a few zones);
 ! its total velocity drop dv, if at least in_shock_dvmin, sets the
 ! post-shock temperature of its cells, T = 3/16 mu m_p dv^2/k (strong
-! shock, mu = 0.6).
+! shock, mu = 0.6).  Cells in_shock_rs1..in_shock_rs2 are shock cells
+! by prescription (post-shock T in_shock_rstsh, or in_shock_tmax).
 !-----------------------------------------------------------------------
   use gridmod
   use sourcemod
-  use inputparmod, only:in_shock_dvmin
+  use inputparmod, only:in_shock_dvmin,in_shock_tmax,in_shock_rs1,in_shock_rs2,in_shock_rstsh
   use physconstmod
   implicit none
   integer :: i,j
@@ -32,6 +33,14 @@ subroutine shock_temperatures
         i = i + 1
      endif
   enddo
+  if(in_shock_rs1>0) then
+     if(in_shock_rs2<in_shock_rs1 .or. in_shock_rs2>grd_ncell) stop 'shock_temperatures: in_shock_rs1/rs2'
+     if(in_shock_rstsh>0d0) then
+        src_tsh(in_shock_rs1:in_shock_rs2) = in_shock_rstsh
+     else
+        src_tsh(in_shock_rs1:in_shock_rs2) = in_shock_tmax
+     endif
+  endif
 contains
   pure logical function lshock(k)
     integer,intent(in) :: k

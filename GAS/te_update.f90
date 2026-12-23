@@ -12,7 +12,7 @@ subroutine te_update(it)
   use gridmod
   use sourcemod, only:src_tsh
   use inputparmod
-  use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin
+  use nlteatommod, only:nxa_nel,nxa_el,nxa_nst,nxa_nlin,nxa_nlv,nxa_lvion,nxa_lvel
   use nltexmod, only:nx_solve_cell,nx_jline,nx_vtb,nx_pcsg,nx_bfscl
   use nltexmod, only:nx_pc_on,nx_kcg,nx_jcg,nx_pc_vtb
   use nltextrmod
@@ -20,18 +20,26 @@ subroutine te_update(it)
   use nltentmod, only:nxn_on,nxn_rates,nxn_done,nxn_fhc
   use xraysrcmod, only:xs_on,xs_px
   use mpimod, only:lmpi0,impi
+  use physconstmod, only:pc_h,pc_c,pc_kb,pc_pi
   implicit none
   integer,intent(in) :: it
   integer :: i,l,ierr,nfail,iel,k,nunc
-  real*8 :: neoth,qb,qv,gext,tnew,dmax,dmin,edep,ne,tsol,edl
+  real*8 :: neoth,qb,qv,gext,tnew,dmax,dmin,edep,ne,tsol,edl,wp
   real*8 :: nel(nxa_nel),x(nxa_nst),nti(nxa_nst),ntx(nxa_nst),beta(nxa_nlin),terms(te_nterm)
   real*8 :: jl(nxa_nlin)
-  real*4 :: capabs(nxt_ng)
+  real*4 :: capabs(nxt_ng),capem(nxt_ng)
+!-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent: the channels of the
+!-- LTE-opacity term, gas_capch)
+  logical :: lch,lcb,lct
+  real*8 :: ecore,fhs,bgv,jhv,hktn,ck,dg(2,4),wdg(2,4)
+  integer :: kc
 !-- per cell: previous proposed change of ln T and damping weight
   real*8,allocatable,save :: dprev(:),dloc(:)
 !-- (te_secant: ln T and ln of the root of the last iteration)
   real*8,allocatable,save :: ltp(:),lrp(:)
   logical :: lout,ltr
+  integer :: kd,ig,lv
+  character(64) :: dname
   character(24) :: fname
 !-- (diagnostics: cells whose balance function is tabulated, from the
 !-- environment variable SL_TESCAN, a comma-separated list of cell numbers)
@@ -74,6 +82,24 @@ subroutine te_update(it)
           'NLTE collisional net cooling, Compton net cooling, external heating'
      write(41,'(a)') '#  cell        T_e       T_old     lte_net     pi_heat     rec_cool    coll_net    compton_net ext_heat'// &
           '    T_root  coll_max  Z  s  u'
+!-- (per-cell convergence: the undamped change of the last statistical
+!-- equilibrium, trial solves at their iteration limit, the distance of
+!-- the root from the new T_e, the population weight of te_damped)
+     write(fname,'(a,i4.4)') 'output.teconv_',impi
+     open(45,file=fname,status='replace')
+     write(45,'(a)') '#  cell   nltex_resid  te_unconv  |T_root/T_e-1|   w_pop  ierr'
+     if(in_te_ldiag .and. allocated(gas_capch)) then
+        write(fname,'(a,i4.4)') 'output.teldiag_',impi
+        open(46,file=fname,status='replace')
+        write(46,'(a)') '# LTE-opacity term of the thermal balance (tebal lte_net) by channel at the new T_e, '// &
+             'net cooling [erg/s/cm^3] (negative: heating), below | above in_nt_emin: core shells of the NLTE '// &
+             'ions, of the top states (with its in_nltex_topemit emission), LTE bound-free, LTE lines; '// &
+             'rest = lte_net - the channels in it (free-free, other lines); top_scale (in_nltex_topemit)'
+        write(46,'(a,a5,a,l2,a,es10.3)') '# in_nltex_topemit ',in_nltex_topemit,'  in_nltex_corent', &
+             in_nltex_corent,'  in_nt_emin [eV]',in_nt_emin
+        write(46,'(a)') '#  cell        T_e     lte_net   core_lo     top_lo   ltebf_lo   lteln_lo    core_hi'// &
+             '     top_hi   ltebf_hi   lteln_hi       rest  top_scale'
+     endif
   endif
   nfail = 0
   nunc = 0
@@ -82,6 +108,10 @@ subroutine te_update(it)
   do i=1,gas_ncell
      if(gas_mass(i)<=0d0) cycle
      l = gas_icell1 + i - 1
+!-- (in_lumg_tsolve_cut: only the cells chosen by the lumg hybrid)
+     if(.not.in_tesolve) then
+        if(.not.nxt_tsolve(l)) cycle
+     endif
      do iel=1,nxa_nel
         nel(iel) = gas_natom(i)*gas_natomfr(nxa_el(iel)%z,i)/gas_volcl(i)
      enddo
@@ -106,6 +136,24 @@ subroutine te_update(it)
 !-- nltentmod) with the share in_nt_lumg of the injected energy, of which
 !-- only the heat share heats
      edep = nxt_ntdep(nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),gas_cap(:,i))
+!-- (in_nltex_corent: the core-shell absorption below in_nt_emin makes fast
+!-- photoelectrons too: into the deposition, out of the LTE-opacity term,
+!-- its heat share into the external heating below)
+     lch = allocated(gas_capch)
+     if(lch) lch = size(gas_capch,1)==nxt_ng .and. size(gas_capch,2)>=i
+     lcb = lch .and. in_nltex_corent .and. te_ntemin>0d0
+     lct = lcb .and. in_nltex_topemit=='none'
+     ecore = 0d0
+     if(lcb) then
+        do ig=1,nxt_ng
+           if(pc_h*nxt_nug(ig) > te_ntemin) cycle
+           ck = gas_capch(ig,i,1)
+           if(lct) ck = ck + gas_capch(ig,i,2)
+           ecore = ecore + ck*nxt_jg(ig,l)*nxt_dnug(ig)
+        enddo
+        ecore = 4d0*pc_pi*ecore
+        edep = edep + ecore
+     endif
      if(nxn_on) then
         edl = 0d0
         if(in_nt_lumg>0d0 .and. in_srctype=='lumg' .and. src_tsh(l)<=0d0) &
@@ -116,8 +164,25 @@ subroutine te_update(it)
      else
         call nxt_ntrates(nel,nxt_xloc(:,i),edep,nti,ntx)
      endif
+     if(lcb) gext = gext + te_heatshare(nel,nxt_xloc(:,i))*ecore
 !-- absorption by the LTE elements (NLTE bound-free is in the NLTE terms)
      capabs = gas_cap(:,i) - gas_capnbf(:,i)
+     capem = gas_capemit(:,i)
+!-- (in_nltex_topemit = 'econ': the top states' core shells re-emit what
+!-- they absorb, net zero: both out of the balance)
+     if(lch .and. in_nltex_topemit=='econ') then
+        capabs = max(capabs - gas_capch(:,i,2),0.)
+        capem = max(capem - sngl(gas_topes(i))*gas_capch(:,i,2),0.)
+     endif
+!-- (in_nltex_corent: the core shells below in_nt_emin are in the deposition)
+     if(lcb) then
+        do ig=1,nxt_ng
+           if(pc_h*nxt_nug(ig) > te_ntemin) cycle
+           ck = gas_capch(ig,i,1)
+           if(lct) ck = ck + gas_capch(ig,i,2)
+           capabs(ig) = max(capabs(ig) - sngl(ck),0.)
+        enddo
+     endif
 !-- (accelerated lambda iteration of the bound-free transitions)
      if(in_nltex_ali .or. in_nltex_ldb>0d0) call nxt_ali_cell(nxt_ng,gas_cap(:,i),gas_fcl(i), &
           grd_xarr(l+1)-grd_xarr(l),lali=in_nltex_ali)
@@ -164,14 +229,17 @@ subroutine te_update(it)
         open(lu,file=fname,position='append')
         write(lu,'(a,i3,a,f10.1)') '# iteration',it,', T_old',gas_temp(i)
      endif
+!-- (te_damped: the weight of the next statistical equilibrium of the cell)
+     wp = 1d0
+     if(te_damped) wp = nxt_popweight(l)
      if(nxt_dtinv>0d0) then
         call te_balance(gas_temp(i),gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
-             nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,gas_capemit(:,i),gext, &
-             nxt_xloc(:,i),tnew,ierr,tsol,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv,scanlu=lu)
+             nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,capem,gext, &
+             nxt_xloc(:,i),tnew,ierr,tsol,xprev=nxt_xprev(:,l),dtinv=nxt_dtinv,scanlu=lu,wpop=wp)
      else
         call te_balance(gas_temp(i),gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
-             nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,gas_capemit(:,i),gext, &
-             nxt_xloc(:,i),tnew,ierr,tsol,scanlu=lu)
+             nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,capabs,capem,gext, &
+             nxt_xloc(:,i),tnew,ierr,tsol,scanlu=lu,wpop=wp)
      endif
      if(lu > 0) then
         write(lu,'(a,2f10.1)') '# root, new T',tsol,tnew
@@ -190,6 +258,13 @@ subroutine te_update(it)
      if(ierr/=0) nfail = nfail + 1
      if(te_lastunc) nunc = nunc + 1
      if(lout) then
+        if(allocated(nxt_resid)) then
+           write(45,'(i7,es14.4,l8,es15.4,f10.4,i5)') l,nxt_resid(l),te_lastunc,abs(tsol/tnew-1d0),wp,ierr
+        else
+           write(45,'(i7,es14.4,l8,es15.4,f10.4,i5)') l,-1d0,te_lastunc,abs(tsol/tnew-1d0),wp,ierr
+        endif
+     endif
+     if(lout) then
         x = nxt_xloc(:,i)
         if(nxt_dtinv>0d0) then
            call nx_solve_cell(tnew,gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
@@ -199,13 +274,94 @@ subroutine te_update(it)
            call nx_solve_cell(tnew,gas_radtemp(i),nel,neoth,qb,qv,nxt_ng,nxt_nug,nxt_dnug, &
                 nxt_jg(:,l),nxt_jb(:,l),nxt_ljb(:,l),nti,ntx,x,ne,beta,ierr)
         endif
+!-- (te_damped: the row is that of the damped populations, as the balance)
+        if(te_damped .and. ierr/=1) then
+           call te_damp_pop(nel,nxt_xloc(:,i),x,wp)
+           ne = neoth
+           do iel=1,nxa_nel
+              ne = ne + nel(iel)*sum(nxa_el(iel)%chg*x(nxa_el(iel)%xoff+1:nxa_el(iel)%xoff+nxa_el(iel)%ns))
+           enddo
+        endif
         do k=1,nxa_nlin
            jl(k) = nx_jline(k,nxt_ng,nxt_nug,nxt_jg(:,l),nxt_jb(k,l),nxt_ljb(k,l))
         enddo
-        call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,gas_capemit(:,i),nel,x,ne, &
-             gext,terms,beta=beta,jl=jl)
+!-- (diagnostics, SL_LDBDIAG: the cell's heating per group and level)
+        kd = 0
+        if(allocated(nxt_dgcell)) then
+           do k=1,size(nxt_dgcell)
+              if(nxt_dgcell(k)==l) kd = k
+           enddo
+        endif
+        if(kd > 0) then
+           if(.not.allocated(nxt_dgg)) kd = 0
+        endif
+        te_dgon = kd > 0
+        if(te_ldbself) then
+           call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,capem,nel,x,ne, &
+                gext,terms,beta=beta,jl=jl,ldbt=gas_temp(i),ldbx=nxt_xloc(:,i),ldbne=nxt_neloc(i))
+        else
+           call te_terms(tnew,nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),capabs,capem,nel,x,ne, &
+                gext,terms,beta=beta,jl=jl)
+        endif
         write(41,'(i7,2f12.1,6es12.4,f12.1,es12.4,i4,2i6)') l,tnew,gas_temp(i),terms,tsol, &
              te_cmax(1),nint(te_cmax(2)),nint(te_cmax(3)),nint(te_cmax(4))
+!-- (in_te_ldiag: the channels of lte_net, with the J weights of te_terms)
+        if(in_te_ldiag .and. lch) then
+           fhs = te_heatshare(nel,x)
+           hktn = pc_h/(pc_kb*tnew)
+           dg = 0d0
+           do ig=1,nxt_ng
+              bgv = 0d0
+              if(hktn*nxt_nug(ig) < 700d0) bgv = 2d0*pc_h*nxt_nug(ig)**3/pc_c**2/(exp(hktn*nxt_nug(ig)) - 1d0)
+              kc = 1
+              jhv = nxt_jg(ig,l)
+              if(te_ntemin > 0d0 .and. pc_h*nxt_nug(ig) > te_ntemin) then
+                 kc = 2
+                 jhv = fhs*jhv
+              endif
+              if(allocated(nx_bfscl)) then
+                 if(size(nx_bfscl)==nxt_ng) jhv = jhv*nx_bfscl(ig)
+              endif
+              dg(kc,1) = dg(kc,1) - gas_capch(ig,i,1)*jhv*nxt_dnug(ig)
+              dg(kc,2) = dg(kc,2) + gas_capch(ig,i,2)*(gas_topes(i)*bgv - jhv)*nxt_dnug(ig)
+              dg(kc,3) = dg(kc,3) + (gas_capch(ig,i,4)*bgv - gas_capch(ig,i,3)*jhv)*nxt_dnug(ig)
+              dg(kc,4) = dg(kc,4) + gas_capch(ig,i,5)*(bgv - jhv)*nxt_dnug(ig)
+           enddo
+           dg = 4d0*pc_pi*dg
+!-- (the channels in lte_net: not the top states with 'econ', not the core
+!-- shells below in_nt_emin with in_nltex_corent)
+           wdg = 1d0
+           if(in_nltex_topemit=='econ') wdg(:,2) = 0d0
+           if(lcb) wdg(1,1) = 0d0
+           if(lct) wdg(1,2) = 0d0
+           write(46,'(i7,f12.1,10es11.3,f11.4)') l,tnew,terms(1),dg(1,:),dg(2,:), &
+                terms(1) - sum(wdg*dg),gas_topes(i)
+        endif
+        if(te_dgon) then
+           te_dgon = .false.
+           write(dname,'(a,i4.4)') 'output.ldbdiag_',l
+           open(44,file=dname,status='replace')
+           write(44,'(a,i5,a,i4,a,2f10.1,a,2es12.4)') '# cell',l,' iteration',it,'  T_e, T_old',tnew,gas_temp(i), &
+                '  te_ldbrm heat, cool [erg/s/cm3]',te_ldbrm
+           write(44,'(a,6es12.4)') '# terms (lte_net pi_heat rec_cool coll_net compton ext) [erg/s/cm3]',terms
+           write(44,'(a,3es12.4)') '# sum over groups of pi heating: photoionization, dissolved, stimulated',sum(te_pig,dim=2)
+           write(44,'(a)') '# per group: J [erg/s/cm2/Hz/sr] of the rates and of the thermal balance; then '// &
+                'tau, Lambda*, J_IMC, J_DDMClump, J_ext, S_th, S_nbf, eta_l, kappa_l, kappa, S (nxt_ldb); '// &
+                'then 4 pi heating per group [erg/s/cm3]: photoionization, dissolved, stimulated'
+           write(44,'(a)') '#    ig     lam[A]           J         tau        Lam*       J_IMC     J_lump'// &
+                '       J_ext        S_th       S_nbf       eta_l     kappa_l       kappa           S'// &
+                '      pi_ph      pi_dis     pi_stim'
+           do ig=1,nxt_ng
+              write(44,'(i7,f11.3,1p,15es12.4)') ig,2.99792458d18/nxt_nug(ig),nxt_jg(ig,l),nxt_dgg(:,ig,kd),te_pig(:,ig)
+           enddo
+           write(44,'(a)') '# per level: lv Z ion n_l*w [cm-3], 4 pi heating [erg/s/cm3]: photoionization, '// &
+                'dissolved, stimulated, te_ldbself removed'
+           do lv=1,nxa_nlv
+              if(all(te_pilv(2:5,lv)==0d0)) cycle
+              write(44,'(3i6,1p,5es12.4)') lv,nxa_el(nxa_lvel(lv))%z,nxa_lvion(lv),te_pilv(:,lv)
+           enddo
+           close(44)
+        endif
      endif
      call nxt_ali_off
      if(nxn_on) call nxn_done
@@ -215,6 +371,8 @@ subroutine te_update(it)
      gas_temp(i) = tnew
   enddo
   if(lout) close(41)
+  if(lout) close(45)
+  if(lout .and. in_te_ldiag .and. allocated(gas_capch)) close(46)
   if(lmpi0) write(6,'(1x,a,i3,a,f6.3,a,f6.3,a,i4,a,i4)') 'T_e (it',it,'): change factor', &
        dmin,' ..',dmax,' (rank 0), cells without root:',nfail, &
        ', with unconverged trial populations:',nunc

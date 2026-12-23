@@ -126,6 +126,14 @@ c-- temperature (capped at in_shock_tmax), bremsstrahlung shape at each T
 c-- (or the CIE spectrum, in_shock_cie)
       real*8 :: in_shock_dvmin = 3d7 ![cm/s]
       real*8 :: in_shock_tmax = 1d7 ![K]
+c-- prescribed shock cells: cells in_shock_rs1..in_shock_rs2 (0: none) are
+c-- shock cells whatever their velocity, post-shock temperature
+c-- in_shock_rstsh (<=0: in_shock_tmax); their injected energy is emitted
+c-- as the cooling flow above (e.g. a reverse shock that the structure
+c-- does not resolve) and does not heat their gas
+      integer :: in_shock_rs1 = 0
+      integer :: in_shock_rs2 = 0
+      real*8 :: in_shock_rstsh = 0d0 ![K]
 c-- CIE emissivity table (Tools/chianti_cie_spectra.py): the spectrum at
 c-- each T of the cooling flow is the CIE spectrum of the cell's
 c-- composition instead of bremsstrahlung ('none': bremsstrahlung)
@@ -138,7 +146,8 @@ c-- the time since that model [s]
       real*8 :: in_nltex_dtprev = 0d0
 c-- warm start of the NLTE elements: output.nltex_state of a run on the
 c-- same structure and model atoms ('none': start from J = B(T_R)); its
-c-- populations (and T_e with in_tesolve) are kept in the first iteration
+c-- populations (and T_e with in_tesolve or in_lumg_tsolve_cut) are kept in
+c-- the first iteration
       character(256) :: in_nltex_init = 'none'
 c-- (diagnostic) the populations of in_nltex_init in every iteration, no
 c-- statistical equilibrium: the transport and the formal integral on
@@ -435,6 +444,37 @@ c-- Ng acceleration of the NLTE populations: every this many solves (at
 c-- least 4) the extrapolation of the last four, per cell (0: off)
       integer :: in_nltex_ng = 0
       integer :: in_nltex_nconv = 2
+c-- iteration limit of each cell's statistical equilibrium (the cells at
+c-- the limit are counted, their solution kept; 300 before this input)
+      integer :: in_nltex_maxit = 300
+c-- leave the core shells (Verner & Yakovlev 1995) of the top states (the
+c-- ion above the last model ion of each element) out of the opacity: they
+c-- enter as absorption only, so where the tops hold an element (hot,
+c-- dilute gas) they heat the thermal balance at every T (off: kept)
+      logical :: in_nltex_topcore = .false.
+c-- the same, only in the prescribed shock cells (src_tsh > 0: the
+c-- detected shocks and in_shock_rs1..rs2), where the CIE cooling flow's
+c-- own < 100 A emission is otherwise absorbed by the top states' core
+c-- shells of the shock gas (CSM_PHYSICS 4.11); elsewhere kept (off: kept)
+      logical :: in_shock_nocore = .false.
+c-- emission counterpart of the core-shell absorption of the top states
+c-- (Verner & Yakovlev 1995; without in_nltex_topcore): 'none' absorption
+c-- only (heats); 'kirc' Kirchhoff at T_e with the actual top-state
+c-- population (recombination-continuum shape kappa*B_nu(T_e)); 'econ' the
+c-- same shape, scaled per cell so the emission equals the absorption of
+c-- the last Monte Carlo J (net zero in the thermal balance)
+      character(4) :: in_nltex_topemit = 'none'
+c-- the core-shell absorption of the NLTE ions (and of the top states with
+c-- in_nltex_topemit = 'none') makes fast photoelectrons at every photon
+c-- energy, not only above in_nt_emin: into the non-thermal deposition
+c-- (heat, ionization, excitation shares), only the heat share heats.
+c-- Needs in_nt_emin > 0 (the deposition and its shares; off: as before)
+      logical :: in_nltex_corent = .false.
+c-- diagnostic: the LTE-opacity term of the thermal balance (tebal lte_net)
+c-- split by channel into output.teldiag_NNNN (core shells of the NLTE ions,
+c-- of the top states, LTE bound-free, LTE lines, rest; each below/above
+c-- in_nt_emin)
+      logical :: in_te_ldiag = .false.
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -482,6 +522,18 @@ c-- T_e step per cell from the secant of the last two iterations (root
 c-- against old T; tebalmod te_stepsec) instead of the sign-reversal
 c-- damping (te_step)
       logical :: in_te_secant = .false.
+c-- the thermal balance takes each NLTE level's own on-the-spot
+c-- recombination cycle out of the groups in local detailed balance with
+c-- Lambda* = 1, as the statistical equilibrium does: its heating at the
+c-- old temperature (J = S) and its cooling at the trial one (tebalmod
+c-- te_ldbself)
+      logical :: in_te_ldbself = .false.
+c-- the thermal balance evaluates its terms with the trial populations
+c-- damped toward the stored ones as the next statistical equilibrium
+c-- will damp them (the cell's last weight of in_nltex_dmpsec, else
+c-- in_nltex_damp), not with the undamped solution at the trial
+c-- temperature (tebalmod te_damped)
+      logical :: in_te_damped = .false.
       character(4) :: in_tion = 'hydr'
 c-- photons above in_nt_emin [eV] absorbed by the gas make fast
 c-- photoelectrons that ionize and excite H (Shull & van Steenberg 1985;
@@ -515,6 +567,15 @@ c-- fixed in CMFGEN; elsewhere the lumg source, with each cell's injection
 c-- capped at its thermal emissivity (the excess to the dense cells inward),
 c-- conserves energy.  0: off
       real*8 :: in_lumg_tkill = 0d0
+c-- (lumg hybrid) cells that receive an injection, but less than this
+c-- share of their thermal emissivity (and are neither hot nor
+c-- thermalized), get T_e from the thermal balance (as in_tesolve); the
+c-- others keep the input T.  The cells are chosen at the first
+c-- iteration (at the warm-start T_e with in_nltex_init, which then
+c-- sets T_e in every cell: a state of the same hybrid).  A dense shell
+c-- held at an unresolved post-shock T emits far more than it receives.
+c-- 0: off
+      real*8 :: in_lumg_tsolve_cut = 0d0
 c-- free-free opacity with each element as a fully ionized atom of
 c-- charge Z (released code) instead of its ions from the EOS
       logical :: in_fflegacy = .false.
@@ -570,6 +631,7 @@ c-- runtime parameter namelist
      & in_nlte,in_nlte_nelem,in_nlteh,in_nlteh_nlev,in_nlteh_damp,
      & in_nlteh_tau0,in_nltex_atoms,in_nltex_dir,in_nltex_chgexch,
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
+     & in_shock_rs1,in_shock_rs2,in_shock_rstsh,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
      & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
      & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
@@ -597,14 +659,15 @@ c-- runtime parameter namelist
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
      & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
-     & in_nltex_ng,
+     & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,in_shock_nocore,
+     & in_nltex_topemit,in_nltex_corent,in_te_ldiag,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
-     & in_te_zsolve,in_te_secant,
+     & in_te_zsolve,in_te_secant,in_te_ldbself,in_te_damped,
      & in_tion,
      & in_nt_emin,in_nt_sf,in_nt_sfemax,in_nt_sfde,in_nt_lumg,
-     & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,
+     & in_lumg_rad,in_lumg_thermal,in_lumg_tkill,in_lumg_tsolve_cut,
      & in_fflegacy,
 !phys opac
      & in_opacmixrossel,
@@ -728,6 +791,9 @@ c
       call insertc(in_srctype,in_c,ic)
       call insertr(in_shock_dvmin,in_r,ir)
       call insertr(in_shock_tmax,in_r,ir)
+      call inserti(in_shock_rs1,in_i,ii)
+      call inserti(in_shock_rs2,in_i,ii)
+      call insertr(in_shock_rstsh,in_r,ir)
       call insertr(in_nltex_dtprev,in_r,ir)
       call insertr(in_xray_ff1,in_r,ir)
       call insertr(in_xray_ff2,in_r,ir)
@@ -809,6 +875,12 @@ c
       call insertr(in_nltex_tol,in_r,ir)
       call insertr(in_nltex_tolmin,in_r,ir)
       call inserti(in_nltex_ng,in_i,ii)
+      call inserti(in_nltex_maxit,in_i,ii)
+      call insertl(in_nltex_topcore,in_l,il)
+      call insertl(in_shock_nocore,in_l,il)
+      call insertc(in_nltex_topemit,in_c,ic)
+      call insertl(in_nltex_corent,in_l,il)
+      call insertl(in_te_ldiag,in_l,il)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
       call insertr(in_bbeps,in_r,ir)
@@ -816,6 +888,8 @@ c
       call insertr(in_te_damp,in_r,ir)
       call inserti(in_te_zsolve,in_i,ii)
       call insertl(in_te_secant,in_l,il)
+      call insertl(in_te_ldbself,in_l,il)
+      call insertl(in_te_damped,in_l,il)
       call insertc(in_tion,in_c,ic)
       call insertr(in_nt_emin,in_r,ir)
       call insertl(in_nt_sf,in_l,il)
@@ -825,6 +899,7 @@ c
       call insertr(in_lumg_rad,in_r,ir)
       call insertl(in_lumg_thermal,in_l,il)
       call insertr(in_lumg_tkill,in_r,ir)
+      call insertr(in_lumg_tsolve_cut,in_r,ir)
       call insertl(in_fflegacy,in_l,il)
       call insertl(in_nobbopac,in_l,il)
       call insertl(in_nobfopac,in_l,il)
@@ -1021,6 +1096,9 @@ c
       if(in_tion/='hydr'.and.in_tion/='elec'.and.in_tion/='nebu')
      &  stop 'in_tion: hydr|elec|nebu'
       if(in_tion=='nebu'.and..not.in_nltex) stop 'in_tion: NLTE ions'
+      if(in_nltex_topemit/='none'.and.in_nltex_topemit/='kirc'.and.
+     &  in_nltex_topemit/='econ')
+     &  stop 'in_nltex_topemit: none|kirc|econ'
       if(in_te_damp<=0d0.or.in_te_damp>1d0) stop 'in_te_damp: (0,1]'
       if(len_trim(in_fi_mask)>0.and..not.in_fi_doppler)
      &  stop 'in_fi_mask: needs in_fi_doppler'
@@ -1043,6 +1121,7 @@ c
       if(in_xray_q<0d0.or.in_xray_q>=1d0) stop 'in_xray_q: [0,1)'
       if(in_nltex_tol<0d0.or.in_nltex_nconv<1)
      &  stop 'in_nltex_tol >= 0, in_nltex_nconv >= 1'
+      if(in_nltex_maxit<1) stop 'in_nltex_maxit >= 1'
       if(in_nltex_fij<0) then
        in_nltex_fij = 0
        if(trim(in_xray_table)/='none') in_nltex_fij = 1
@@ -1065,6 +1144,10 @@ c
       if(in_lumg_tkill>0d0.and.(in_srctype/='lumg'.or.in_tesolve
      &  .or..not.in_nltex.or.in_lumg_thermal)) stop
      &  'in_lumg_tkill: lumg, nltex, tesolve=f, no lumg_thermal'
+      if(in_lumg_tsolve_cut<0d0.or.in_lumg_tsolve_cut>1d0)
+     &  stop 'in_lumg_tsolve_cut: [0,1]'
+      if(in_lumg_tsolve_cut>0d0.and.in_lumg_tkill<=0d0)
+     &  stop 'in_lumg_tsolve_cut: needs in_lumg_tkill'
       if(in_lumg_thermal.and.(in_srctype/='lumg'.or.in_tesolve
      &  .or..not.in_nltex)) stop
      &  'in_lumg_thermal: lumg, in_nltex, in_tesolve=f'

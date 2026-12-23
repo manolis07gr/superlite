@@ -34,7 +34,7 @@ program superlite
        nx_gth
   use nltedismod, only:nxd_on,nxd_setup
   use bbsobmod
-  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant
+  use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant,te_ldbself,te_damped
   use nltentmod, only:nxn_on,nxn_emax,nxn_de,nxn_init
   use shockciemod, only:shc_read,shc_setup,shc_nel,shc_elz
 
@@ -245,7 +245,7 @@ program superlite
         deallocate(mcell)
         do i=1,ncell
            nxt_xloc(:,i) = nxt_xinit(:,icell1+i-1)
-           if(in_tesolve) gas_temp(i) = nxt_tinit(icell1+i-1)
+           if(in_tesolve .or. in_lumg_tsolve_cut>0d0) gas_temp(i) = nxt_tinit(icell1+i-1)
         enddo
      endif
      nxt_damp = in_nlteh_damp
@@ -275,6 +275,9 @@ program superlite
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
      nxt_tolmin = in_nltex_tolmin
+     nxt_maxit = in_nltex_maxit
+     if(lmpi0 .and. nxt_maxit/=300) write(6,'(1x,a,i6,a)') 'NLTE populations: iteration limit', &
+          nxt_maxit,' per cell (in_nltex_maxit)'
      nxt_ngacc = max(in_nltex_ng,0)
      if(lmpi0 .and. nxt_ngacc>0) write(6,'(1x,a,i3,a)') 'NLTE populations: Ng acceleration every', &
           max(nxt_ngacc,4),' solves (in_nltex_ng)'
@@ -333,6 +336,8 @@ program superlite
      nxt_dopmc = max(in_nltex_dopmc,0d0)
      nxt_dopz = max(in_nltex_dopz,1)
      nxt_dopes = nxt_dopmc>0d0 .and. nxt_estrap .and. in_nltex_dopes
+!-- (the static lines of the slow cells with this nxt_dopz: nxt_init made the list with the default)
+     call nxt_act_lookup
      if(nxt_dopmc>0d0 .and. lmpi0) write(6,'(1x,a,i3,a,f6.2,a,l2)') 'NLTE lines: static Doppler profiles of the '// &
           'lines from Z =',nxt_dopz,' in the transport of the cells whose velocity changes by less than', &
           nxt_dopmc,' Doppler widths; their trapped-photon electron scattering in the rates:',nxt_dopes
@@ -368,10 +373,16 @@ program superlite
 !-- fast photoelectrons from X-ray absorption
   te_ntemin = in_nt_emin*pc_ev
 !-- electron temperature from the thermal balance
-  if(in_tesolve) then
+  if(in_tesolve .or. in_lumg_tsolve_cut>0d0) then
      te_damp = in_te_damp
      te_zsolve = in_te_zsolve
      te_secant = in_te_secant
+     te_ldbself = in_te_ldbself
+     if(lmpi0 .and. te_ldbself) write(6,'(1x,a)') &
+          'T_e: the own recombination cycle of each level out of the groups in local detailed balance (in_te_ldbself)'
+     te_damped = in_te_damped
+     if(lmpi0 .and. te_damped) write(6,'(1x,a)') &
+          'T_e: terms with the trial populations damped as the next statistical equilibrium (in_te_damped)'
      if(lmpi0) write(6,'(1x,a,f5.2,2a)') 'T_e from the thermal balance, damping', &
           in_te_damp,', LTE elements at T_ion = ',in_tion
   endif

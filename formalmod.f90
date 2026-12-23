@@ -540,8 +540,22 @@ contains
     use nlteatommod
     real*4,intent(out) :: et(nt,ncell)
     integer :: c,kl,iel,o,j0,j1,jj
+    integer :: mc1,mc2,mmode,miz,ios
+    logical :: lmask
     real*8 :: em,emax,sel,lk,ww,dk
+    real*8 :: mw1,mw2
     real*8,allocatable :: ex(:),et8(:,:)
+!-- (in_fi_mask: the masked lines, as fimask, emit no trapped photons
+!-- either, in both modes)
+    lmask = len_trim(in_fi_mask) > 0
+    if(lmask) then
+       miz = 0
+       read(in_fi_mask,*,iostat=ios) mw1,mw2,mc1,mc2,mmode,miz
+       if(ios /= 0) then
+          miz = 0
+          read(in_fi_mask,*) mw1,mw2,mc1,mc2,mmode
+       endif
+    endif
 !-- (speed: the frequencies of the bins once; the cells shared out among
 !-- the ranks, each cell's sum in the same order as before)
     allocate(ex(nt))
@@ -556,6 +570,10 @@ contains
        do kl=1,nxa_nlin
           if(nxt_bes(kl,c) <= 0d0) cycle
           iel = nxa_lel(kl)
+          if(lmask) then
+             if(c >= mc1 .and. c <= mc2 .and. nxa_lwl(kl)*1d8 >= mw1 .and. &
+                  nxa_lwl(kl)*1d8 <= mw2 .and. (miz <= 0 .or. nxa_el(iel)%z == miz)) cycle
+          endif
           o = nxa_el(iel)%xoff
 !-- n_u A bes h nu / (4 pi)
           em = nxt_nel(iel,c)*nxt_x(o+nxa_lsu(kl),c)*nxt_w(nxa_luv(kl),c)* &
