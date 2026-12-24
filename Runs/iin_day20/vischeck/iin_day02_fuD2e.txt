@@ -2,6 +2,7 @@
 # run: /home/user/sl_runs/d16/fuD2e = FI on the u1d2_15 state (u1d2_6 + its 7-15 with in_shock_hfrac 0.3 and in_te_ldiag t; its 13-15 with in_src_n2s 19, 2x packets; FI itself at n2s 18); build kfl = csm-iin commit be57f2d (kfluor off)
 # spectrum: FI, nes 0, dv 20 km/s, 1150-10000 A (no model flux 1100-1150 or >10000 A); L_lambda [erg/s/A]; identical in the optical to fwD2e (same state, EWs within 0.1 A)
 # L_bol 2.754e43 erg/s (the hydro L(r) at the outer edge)
+# energy check: MC eout 2.733e43 erg/s (inj 2.754e43, evelo 2.3e41, resid <=0.11%). FI vs MC: 1150-1e4 A 2.932e43 vs 2.283e43 (+28.4%), 1150-3000 +36.8%, 3500-1e4 +1.6%; FI 100-30000 A (fxD2e, dv 50) 3.596e43 = +31.6% over MC eout. FAILS the 5% check: the FI UV (and the UV share, FI 0.806 vs MC 0.756) is not trustworthy; the optical is
 # input model: Dessart et al. 2016 (MNRAS 458, 2094) model A, HERACLES 2.0 d snapshot (D16A02D) as delivered: CSM unscaled, no clumping (fcl 1)
 #   grid 106 cells, r 4.46e14-3.96e15 cm. The grid holds only the outer ejecta: 1.93 Msun on the grid at 3740-8550 km/s (model A ejecta ~10 Msun, E_kin 1e51 erg)
 #   shock cells 42-45 (hydro v drop 8552 -> 127 km/s, r 1.04-1.07e15 cm, 0.031 Msun)
