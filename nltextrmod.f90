@@ -202,6 +202,19 @@ module nltextrmod
 !-- NLTE recombination emission per group, in the units of the Planck group
 !-- integrals times opacity (int eta dnu/(sigma T^4/pi)): DDMC source spectrum
   real*4,allocatable,public :: grd_emnbf(:,:) !(ng,ncell)
+!-- (in_nltex_kfluor) K-shell fluorescence of the NLTE elements with Z >= 20
+!-- (nxt_kfl_init): per element kf the opacity of the K shell times
+!-- omega_K E_Ka/h nu, the share of the absorbed energy re-emitted as
+!-- K-alpha at nxt_flwl(kf) (opacity_nlte fills gas_capfl; the Monte Carlo
+!-- re-emits it, te_update keeps it out of the heating and the deposition)
+  logical,public :: nxt_kfl = .false.
+  integer,public :: nxt_nfl = 0
+  integer,allocatable,public :: nxt_flel(:)    !(nfl) NLTE element index
+  real*8,allocatable,public :: nxt_flwl(:)     !(nfl) K-alpha wavelength [cm]
+  real*8,allocatable,public :: nxt_flom(:)     !(nfl) K-shell fluorescence yield
+  real*8,allocatable,public :: nxt_flek(:)     !(nfl) K-alpha energy [eV]
+  real*4,allocatable,public :: gas_capfl(:,:,:) !(ng,gncell,nfl)
+  real*4,allocatable,public :: grd_capfl(:,:,:) !(ng,ncell,nfl)
 !-- this rank's gas cells
   real*8,allocatable,public :: nxt_xloc(:,:)  !(nst,gas_ncell)
   real*8,allocatable,public :: nxt_neloc(:)   !(gas_ncell)
@@ -459,7 +472,7 @@ module nltextrmod
   integer,parameter :: em_ovl = 6
   integer,allocatable :: nxt_och(:)          !(npair) channel of each pair (0: none)
 !
-  public :: nxt_init,nxt_alloc_opt,nxt_jfill_cells,nxt_bpick,nxt_fstarved, &
+  public :: nxt_init,nxt_kfl_init,nxt_capdep,nxt_kfluor,nxt_alloc_opt,nxt_jfill_cells,nxt_bpick,nxt_fstarved, &
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
   public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
@@ -530,6 +543,34 @@ subroutine nxt_read_jef
   close(iu)
   write(6,'(1x,a,1x,a)') 'NLTE warm start: far-side core absorption from',trim(nxt_jeffile)
 end subroutine nxt_read_jef
+!
+!
+subroutine nxt_kfl_init(ncell,gncell,ng)
+!-- (in_nltex_kfluor) the NLTE elements with 20 <= Z <= 30 (the Verner &
+!-- Yakovlev core shells): fluorescence yield omega_K = Z^4/(Z^4 + 8.9e5)
+!-- (Ca 0.15, Fe 0.34, Ni 0.41; Bambynek et al. 1972), K-alpha energy
+!-- 10.2 (Z-1)^2 eV (Moseley: Ca 3.68, Fe 6.38, Ni 7.44 keV)
+  integer,intent(in) :: ncell,gncell,ng
+  integer :: iel,n,z
+  n = count(nxa_el(:)%z >= 20 .and. nxa_el(:)%z <= 30)
+  nxt_nfl = n
+  nxt_kfl = n > 0
+  if(allocated(nxt_flel)) deallocate(nxt_flel,nxt_flwl,nxt_flom,nxt_flek,gas_capfl,grd_capfl)
+  allocate(nxt_flel(max(n,1)),nxt_flwl(max(n,1)),nxt_flom(max(n,1)),nxt_flek(max(n,1)))
+  allocate(gas_capfl(ng,gncell,max(n,1)),grd_capfl(ng,ncell,max(n,1)))
+  gas_capfl = 0.
+  grd_capfl = 0.
+  n = 0
+  do iel=1,size(nxa_el)
+     z = nxa_el(iel)%z
+     if(z < 20 .or. z > 30) cycle
+     n = n + 1
+     nxt_flel(n) = iel
+     nxt_flom(n) = dble(z)**4/(dble(z)**4 + 8.9d5)
+     nxt_flek(n) = 10.2d0*dble(z-1)**2
+     nxt_flwl(n) = 1.23984198d-4/nxt_flek(n)
+  enddo
+end subroutine nxt_kfl_init
 !
 !
 subroutine nxt_init(ncell,gncell,ng,wlg,nfile,files,hnlev)
@@ -3793,6 +3834,57 @@ pure subroutine nxt_nonthermal(ic,state,kind,idx,wlc,wt)
      call kpk_chain(ic,state,kind,idx,wlc,wt)
   endif
 end subroutine nxt_nonthermal
+!
+!
+pure subroutine nxt_kfluor(ig,ic,state,lfl,kind,idx,wlc)
+!-- (in_nltex_kfluor) a packet absorbed in group ig of cell ic is re-emitted
+!-- as K-alpha of element kf with the probability grd_capfl(ig,ic,kf)/
+!-- grd_cap(ig,ic), the share of the absorbed energy fluorescence takes
+!-- (isotropic, comoving wavelength nxt_flwl(kf)); lfl false: absorbed as
+!-- before.  Draws a random number only in groups with a K-shell share.
+  use gridmod, only:grd_cap
+  integer,intent(in) :: ig,ic
+  type(rnd_t),intent(inout) :: state
+  logical,intent(out) :: lfl
+  integer,intent(inout) :: kind,idx
+  real*8,intent(inout) :: wlc
+  real*8 :: r,acc
+  integer :: kf
+  lfl = .false.
+  if(.not.nxt_kfl) return
+  if(.not.(grd_cap(ig,ic)>0.)) return
+  if(sum(grd_capfl(ig,ic,:nxt_nfl))<=0.) return
+  call rnd_r(r,state)
+  r = r*grd_cap(ig,ic)
+  acc = 0d0
+  do kf=1,nxt_nfl
+     acc = acc + grd_capfl(ig,ic,kf)
+     if(r < acc) then
+        lfl = .true.
+        kind = em_bf
+        idx = 0
+        wlc = nxt_flwl(kf)
+        return
+     endif
+  enddo
+end subroutine nxt_kfluor
+!
+!
+pure function nxt_capdep(i) result(cap)
+!-- (in_nltex_kfluor) the absorption opacity of local cell i that makes
+!-- fast photoelectrons: gas_cap less the K-alpha share (gas_capfl) that
+!-- escapes the gas as a fluorescence photon
+  use gasmod, only:gas_cap
+  integer,intent(in) :: i
+  real*4 :: cap(size(gas_cap,1))
+  integer :: kf
+  cap = gas_cap(:,i)
+  if(.not.nxt_kfl) return
+  do kf=1,nxt_nfl
+     cap = cap - gas_capfl(:,i,kf)
+  enddo
+  cap = max(cap,0.)
+end function nxt_capdep
 !
 !
 pure function nxt_ntdep(ng,nug,dnug,jg,cap) result(edep)

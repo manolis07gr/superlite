@@ -126,6 +126,7 @@ c-- NLTE hydrogen
        nxt_nel = nxt_nelloc
        grd_capnbf = gas_capnbf
        grd_emnbf = gas_emnbf
+       if(nxt_kfl) grd_capfl = gas_capfl
        if(nxn_on) nxn_q = nxn_qloc
       endif
 c-- line scattering opacity

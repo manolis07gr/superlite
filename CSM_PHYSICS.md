@@ -4524,6 +4524,19 @@ What remains:
 Check: flags off, the Monte Carlo restart run mxN is byte-identical to mzN in all 31 outputs. The FI regression rxE8/rxJT6/rx40c is identical to rnE8/rnJT6/rn40c and `regress_analogs.py check` passes for D16A02D, D16A20H and D16A40.
 
 
+### 4.17 Monte Carlo noise of the outer-CSM X-ray heating: hard-band shock sampling (`in_shock_hfrac`, adopted in U1) and K-shell fluorescence (`in_nltex_kfluor`, off: open)
+
+**Why the outer CSM swung between iterations.** At 20 d the shock cells 57–61 already receive 90 % of the 262,143 packets per iteration, so stratifying packets by cell would gain nothing. The noise is spectral: the 7–20 keV band, which the Fe K shell absorbs in the coasting CSM (about 2/3 of the opacity at 8–15 keV), carries only 2.6 % of the shock CIE energy (bands < 0.1 / 0.1–1 / 1–4 / 4–7 / 7–20 keV: 0.17 / 0.39 / 0.34 / 0.068 / 0.026). About 22 such packets per iteration reach beyond cell 80. The random seed was also the same in every run, so restarts did not give independent realisations. In ldL_7 → ldL_8 (identical keys) the mean T_e of cells 94–105 moved 67.4 → 60.3 kK, with T_root − T_e of +10 to +15 kK and then −6 kK.
+
+**Options (commit be57f2d; all off by default, flags-off output bit-identical, IIn regress checks pass).**
+- `in_shock_hfrac` f, `in_shock_hemin` E (eV, default 7000): the shock CIE photon energy is drawn from the mixture (1 − f)·p(ν) + f·p(ν | bins wholly above E)/P_h. The packet weight is 1/((1 − f) + f/P_h) in the hard bins and 1/(1 − f) elsewhere, so the expected emitted spectrum is unchanged and only its variance moves. With f = 0.3 the 7–20 keV band gets about 11× more packets.
+- `in_rnd_offset` n: the seed becomes impi + nmpi·n, for independent realisations of the same model.
+- `in_nltex_kfluor = t`: K-shell photoabsorption on NLTE elements with Z = 20–30 re-emits a Kα photon (E_Kα = 10.2 (Z − 1)² eV) with the fluorescence yield ω_K = Z⁴/(Z⁴ + 8.9·10⁵) (Ca 0.152, Fe 0.339). That share leaves the deposition, `capabs` and the non-thermal rates. Until now 100 % of the absorbed energy was deposited, which overestimates the Fe K heating by about ω_K.
+
+**Test on the u1L_6 → ldL_8 state (20 d, 2 iterations each, `in_rnd_offset` 1).** kfH = `in_shock_hfrac` 0.3. r²J(7–20 keV) beyond cell 80 is 1.4–1.8·10³⁸ erg s⁻¹ (4π r² ∫J dν; ldL_8 1.2–1.3, ldL_7 1.6–1.9), within the earlier spread, so there is no bias. The mean T_e of cells 94–105 is 59.7 kK, with T_root − T_e of −0.4 to −0.8 kK (ldL_7/8: up to ±15 kK). The optical spectrum (band fluxes 3700–9000 Å and L_3500–10000) is within run-to-run noise. **`in_shock_hfrac = 0.3` is part of the U1 numerics from here on, for every class** (variance reduction only, not a per-class knob).
+
+kfK = kfH + `in_nltex_kfluor`. The Kα line raises r²J(4–7 keV) by 10–48 % in cells 66–80 and lowers it to 0.75× beyond cell 94, and 7–20 keV is unchanged. But the outer CSM heats instead of cooling: mean T_e 63.4 kK (roots 66–68 kK, still rising), with LTE-opacity heating +19 % and NLTE photoionisation heating +41 % in cell 100 at EUV J equal to 1 %. The heating sign is not understood (candidate: less non-thermal ionisation leaves more He⁺/H⁰ to absorb), and the energy of the re-emission path has not been checked yet. kfluor stays off until both are resolved.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;

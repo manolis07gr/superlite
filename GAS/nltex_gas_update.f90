@@ -43,7 +43,7 @@ subroutine nltex_gas_update(it)
 !-- previous iteration
      edep(i) = 0d0
      if(it>1 .and. nxt_have_mc .and. gas_mass(i)>0d0) &
-          edep(i) = nxt_ntdep(nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),gas_cap(:,i))
+          edep(i) = nxt_ntdep(nxt_ng,nxt_nug,nxt_dnug,nxt_jg(:,l),nxt_capdep(i))
 !-- and the share in_nt_lumg of the injected energy (radioactive decay)
      if(nxn_on .and. in_nt_lumg>0d0 .and. in_srctype=='lumg' .and. gas_mass(i)>0d0) then
         if(src_tsh(l)<=0d0) edep(i) = edep(i) + in_nt_lumg*grd_emit(l)/gas_volcl(i)

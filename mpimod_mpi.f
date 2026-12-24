@@ -694,6 +694,7 @@ c     -----------------------------
       real*8 :: sndgas(gas_ncell)
       real*8 :: sndgrd(grd_ncell)
       integer*8 :: nvacant
+      integer :: kf
 c
       call mpi_barrier(MPI_COMM_WORLD,ierr)
       t0 = t_time()
@@ -762,6 +763,14 @@ c-- NLTE populations, element densities and bound-free opacity
        call mpi_allgatherv(gas_emnbf,grp_ng*gas_ncell,MPI_REAL,
      &   grd_emnbf,grp_ng*counts,grp_ng*displs,MPI_REAL,
      &   MPI_COMM_WORLD,ierr)
+c-- (in_nltex_kfluor) the K-alpha share of the core-shell opacity
+       if(nxt_kfl) then
+        do kf=1,nxt_nfl
+         call mpi_allgatherv(gas_capfl(:,:,kf),grp_ng*gas_ncell,
+     &     MPI_REAL,grd_capfl(:,:,kf),grp_ng*counts,grp_ng*displs,
+     &     MPI_REAL,MPI_COMM_WORLD,ierr)
+        enddo
+       endif
 c-- the deposition channels of fast electrons (nltentmod)
        if(nxn_on) call mpi_allgatherv(nxn_qloc,(nxa_nst+1)*gas_ncell,
      &   MPI_REAL8,nxn_q,(nxa_nst+1)*counts,(nxa_nst+1)*displs,

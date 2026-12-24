@@ -6,7 +6,7 @@ c$    use omp_lib
       use physconstmod
       use inputparmod
       use ffxsmod
-      use bfxsmod, only:bfxs,bfxs_inner
+      use bfxsmod, only:bfxs,bfxs_inner,bfxs_kshell
       use bbxsmod, only:bb_xs,bb_nline
       use nltemod
       use ionsmod
@@ -22,6 +22,8 @@ c$    use omp_lib
      &  nxt_isel,nxt_elz,nxt_ionzs,nxt_etop,gas_emnbf,nxt_bbext
       use nltextrmod, only:gas_capch,gas_topes,nxt_jg,nxt_have_mc,
      &  nxt_ng,nxt_nug,nxt_dnug
+      use nltextrmod, only:nxt_kfl,nxt_nfl,nxt_flel,nxt_flom,
+     &  nxt_flek,gas_capfl
       use nlteatommod, only:nxa_ion,nxa_nion
       use nltedismod, only:nxd_on,nxd_cellx,nxd_weights,nxd_lvw,
      &  nxd_ga,nxd_gb,nxd_z,nxd_numin,nxd_gint
@@ -126,6 +128,12 @@ c-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption,
 c-- 4 its emission, 5 thermal share of the LTE lines)
       real*8,allocatable :: chs(:,:,:)
       logical :: lch
+c-- (in_nltex_kfluor) K-shell opacity times omega_K E_Ka/h nu of the
+c-- NLTE ions and top states (as sinn), and the fluorescence index of
+c-- each NLTE element (0: Z < 20)
+      real*8,allocatable :: skn(:,:)
+      integer,allocatable :: kfel(:)
+      integer :: kf
       real*8 :: sa,sb,bgv,hktn,stp
       integer :: lg
       real*8 :: eup,boltz,gref,dchi,elv,ethr,wcl
@@ -706,6 +714,36 @@ c-- absorption only (fast photoelectrons), not in gas_capnbf
      &     nxa_el(iel)%z-nxa_ion(jion)%stage,en)
         enddo
        enddo
+c-- (in_nltex_kfluor: the K shell of Z >= 20, times omega_K E_Ka/h nu;
+c-- the NLTE ions need one subgroup per group)
+       if(nxt_kfl) then
+        if(ngsub/=grp_ng) stop 'opacity_nlte: in_nltex_kfluor, ngs=1'
+        allocate(skn(ngsub,nxa_nion+size(nxa_el)),kfel(size(nxa_el)))
+        skn = 0d0
+        kfel = 0
+        do kf=1,nxt_nfl
+         kfel(nxt_flel(kf)) = kf
+        enddo
+        gas_capfl = 0.
+        do igs=1,ngsub
+         en = pc_h*pc_c/(pc_ev*0.5d0*(wlsub(igs)+wlsub(igs+1)))
+         do jion=1,nxa_nion
+          kf = kfel(nxa_ion(jion)%el)
+          if(kf==0) cycle
+          skn(igs,jion) = pc_mbarn*bfxs_kshell(nxa_ion(jion)%z,
+     &      nxa_ion(jion)%z-nxa_ion(jion)%stage+1,en)*
+     &      nxt_flom(kf)*nxt_flek(kf)/en
+         enddo
+         do iel=1,size(nxa_el)
+          kf = kfel(iel)
+          if(kf==0) cycle
+          jion = nxa_el(iel)%ion(nxa_el(iel)%nion)
+          skn(igs,nxa_nion+iel) = pc_mbarn*bfxs_kshell(nxa_el(iel)%z,
+     &      nxa_el(iel)%z-nxa_ion(jion)%stage,en)*
+     &      nxt_flom(kf)*nxt_flek(kf)/en
+         enddo
+        enddo
+       endif
        do i=1,gas_ncell
         if(gas_mass(i)<=0d0) cycle
         capn = 0d0
@@ -791,6 +829,11 @@ c-- core shells
      &      o+nxa_ion(jion)%soff+nxa_ion(jion)%nsl,i))
           cap(i,:) = cap(i,:) + help*sinn(:,jion)
           if(lch) chs(i,:,1) = chs(i,:,1) + help*sinn(:,jion)
+          if(nxt_kfl) then
+           kf = kfel(iel)
+           if(kf>0) gas_capfl(:,i,kf) = gas_capfl(:,i,kf) +
+     &       sngl(help*skn(:,jion))
+          endif
          enddo
 c-- (in_nltex_topcore: not those of the top states; in_shock_nocore:
 c-- not in the prescribed shock cells)
@@ -799,10 +842,16 @@ c-- not in the prescribed shock cells)
           help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
           cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
           if(lch) chs(i,:,2) = chs(i,:,2) + help*sinn(:,nxa_nion+iel)
+          if(nxt_kfl) then
+           kf = kfel(iel)
+           if(kf>0) gas_capfl(:,i,kf) = gas_capfl(:,i,kf) +
+     &       sngl(help*skn(:,nxa_nion+iel))
+          endif
          endif
         enddo !iel
        enddo !i
        deallocate(capn,emn,sinn)
+       if(allocated(skn)) deallocate(skn,kfel)
       endif
 c
 c-- Rayleigh scattering by H I in the ground state, in the scattering

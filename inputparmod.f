@@ -138,6 +138,15 @@ c-- CIE emissivity table (Tools/chianti_cie_spectra.py): the spectrum at
 c-- each T of the cooling flow is the CIE spectrum of the cell's
 c-- composition instead of bremsstrahlung ('none': bremsstrahlung)
       character(256) :: in_shock_cie = 'none'
+c-- (variance reduction, energy conserving) the share in_shock_hfrac of the
+c-- shock packets at each CIE temperature is drawn from its spectrum above
+c-- in_shock_hemin only, the rest from the whole spectrum; each photon has
+c-- the weight of the true over the drawn probability (0: off)
+      real*8 :: in_shock_hfrac = 0d0
+      real*8 :: in_shock_hemin = 7d3 ![eV]
+c-- random-number streams start in_rnd_offset streams further on: a restart
+c-- chunk with another offset draws other numbers (0: as before)
+      integer :: in_rnd_offset = 0
 c-- time-dependent statistical equilibrium of the NLTE elements (lumg
 c-- source): output.nltex_state of the previous model of the sequence
 c-- ('none': steady state), matched by the exterior mass coordinate, and
@@ -482,6 +491,13 @@ c-- split by channel into output.teldiag_NNNN (core shells of the NLTE ions,
 c-- of the top states, LTE bound-free, LTE lines, rest; each below/above
 c-- in_nt_emin)
       logical :: in_te_ldiag = .false.
+c-- K-shell fluorescence of the NLTE elements with Z >= 20: of a K-shell
+c-- photoionization the yield omega_K = Z^4/(Z^4 + 8.9e5) emits K-alpha
+c-- (10.2 (Z-1)^2 eV); that energy share, omega_K E_Ka/h nu, is re-emitted
+c-- as a K-alpha photon in the Monte Carlo and is out of the heating and
+c-- the fast-electron deposition of the thermal balance (off: all of it
+c-- heats or ionizes)
+      logical :: in_nltex_kfluor = .false.
 c-- X-ray emission of wind shocks as CMFGEN's INC_XRAYS (xraysrcmod):
 c-- plasma table in CMFGEN's RS_XRAY_FLUXES format ('none': off); two
 c-- components: filling factor, shock temperature [K], onset velocity
@@ -639,6 +655,7 @@ c-- runtime parameter namelist
      & in_nlteh_tau0,in_nltex_atoms,in_nltex_dir,in_nltex_chgexch,
      & in_srctype,in_shock_dvmin,in_shock_tmax,in_shock_cie,
      & in_shock_rs1,in_shock_rs2,in_shock_rstsh,
+     & in_shock_hfrac,in_shock_hemin,in_rnd_offset,in_nltex_kfluor,
      & in_nltex_prev,in_nltex_dtprev,in_nltex_init,in_nltex_hold,
      & in_nltex_bbext,in_nltex_cdest,in_nltex_cdestf,in_nltex_cdestmc,
      & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
@@ -802,6 +819,10 @@ c
       call inserti(in_shock_rs1,in_i,ii)
       call inserti(in_shock_rs2,in_i,ii)
       call insertr(in_shock_rstsh,in_r,ir)
+      call insertr(in_shock_hfrac,in_r,ir)
+      call insertr(in_shock_hemin,in_r,ir)
+      call inserti(in_rnd_offset,in_i,ii)
+      call insertl(in_nltex_kfluor,in_l,il)
       call insertr(in_nltex_dtprev,in_r,ir)
       call insertr(in_xray_ff1,in_r,ir)
       call insertr(in_xray_ff2,in_r,ir)
@@ -1105,6 +1126,11 @@ c
       if(in_tion/='hydr'.and.in_tion/='elec'.and.in_tion/='nebu')
      &  stop 'in_tion: hydr|elec|nebu'
       if(in_tion=='nebu'.and..not.in_nltex) stop 'in_tion: NLTE ions'
+      if(in_shock_hfrac<0d0 .or. in_shock_hfrac>=1d0)
+     &  stop 'in_shock_hfrac: 0 <= hfrac < 1'
+      if(in_shock_hfrac>0d0 .and. in_shock_hemin<=0d0)
+     &  stop 'in_shock_hemin > 0 needed'
+      if(in_rnd_offset<0) stop 'in_rnd_offset >= 0'
       if(in_nltex_topemit/='none'.and.in_nltex_topemit/='kirc'.and.
      &  in_nltex_topemit/='econ')
      &  stop 'in_nltex_topemit: none|kirc|econ'

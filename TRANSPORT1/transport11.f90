@@ -76,7 +76,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
 !-- NLTE hydrogen: line resonances and macro-atom
   integer :: jlo,jhi,jres,kres,kind,idx,ilin0,ilsd0,kpm
   real*8 :: wlo_e,whi_e,qmu,tau,qmin
-  logical :: lremit
+  logical :: lremit,lfl
 !-- Doppler-profile lines in slow cells
   logical :: lslow
   real*8 :: kapl,wlc0,qmx
@@ -598,7 +598,12 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
               endif
            endif
         endif
-        if(nxt_ntemin>0d0 .and. pc_h*pc_c*elabfact/wl>nxt_ntemin) then
+!-- (in_nltex_kfluor: the K-alpha share re-emitted as fluorescence)
+        lfl = .false.
+        if(nxt_kfl .and. kpm==0) call nxt_kfluor(ig,ic,rndstate,lfl,kind,idx,wlcmf)
+        if(lfl) then
+           continue
+        elseif(nxt_ntemin>0d0 .and. pc_h*pc_c*elabfact/wl>nxt_ntemin) then
            if(flx_cellem) call nx_caset(ptcl2,4,e*elabfact,wl/elabfact)
            call nxt_nonthermal(ic,rndstate,kind,idx,wlcmf,wtb)
         elseif(kpm > 0) then

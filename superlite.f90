@@ -25,7 +25,7 @@ program superlite
   use timingmod
   use countersmod
   use nltehmod, only:nlteh_set_collfits,nlteh_init
-  use nlteatommod, only:nxa_nel,nxa_nion,nxa_ion,nxa_nlin,nxa_nst,nxa_read_cx,nxa_lgn
+  use nlteatommod, only:nxa_nel,nxa_nion,nxa_ion,nxa_nlin,nxa_nst,nxa_read_cx,nxa_lgn,nxa_el
   use nltextrmod
   use xraysrcmod
   use formalmod, only:fi_spectrum
@@ -36,7 +36,7 @@ program superlite
   use bbsobmod
   use tebalmod, only:te_damp,te_ntemin,te_zsolve,te_secant,te_ldbself,te_damped
   use nltentmod, only:nxn_on,nxn_emax,nxn_de,nxn_init
-  use shockciemod, only:shc_read,shc_setup,shc_nel,shc_elz
+  use shockciemod, only:shc_read,shc_setup,shc_nel,shc_elz,shc_bias
 
   implicit none
 !***********************************************************************
@@ -173,6 +173,12 @@ program superlite
      call shc_setup(grd_ncell,src_tsh,shcx)
      deallocate(shcx)
      if(lmpi0) write(6,'(1x,2a,i3,a)') 'shocks: CIE spectra from ',trim(in_shock_cie),shc_nel,' elements'
+     if(in_shock_hfrac>0d0) then
+        call shc_bias(in_shock_hfrac,in_shock_hemin,j)
+        if(lmpi0) write(6,'(1x,a,f6.3,a,f9.1,a,i6,a)') 'shocks: share',in_shock_hfrac, &
+             ' of the CIE photons drawn above',in_shock_hemin,' eV (',j,' bins), weighted'
+        if(j==0 .and. lmpi0) write(6,'(1x,a)') 'shocks: no CIE bin above in_shock_hemin, no hard-band mixture'
+     endif
   endif
 
 !-- allocate arrays of sizes retreived in bcast_permanent
@@ -212,6 +218,13 @@ program superlite
      nx_adamp = in_nltex_adamp
      nx_gth = in_nltex_gth
      call nxt_init(grd_ncell,gas_ncell,grp_ng,grp_wl,nfatom,fatom(:nfatom),merge(in_nlteh_nlev,0,in_nlteh))
+!-- (in_nltex_kfluor: K-shell fluorescence of the NLTE elements, Z >= 20)
+     if(in_nltex_kfluor) then
+        call nxt_kfl_init(grd_ncell,gas_ncell,grp_ng)
+        if(lmpi0) write(6,'(1x,a,i3,a)') 'K-shell fluorescence (in_nltex_kfluor):',nxt_nfl,' NLTE elements with Z >= 20'
+        if(lmpi0 .and. nxt_kfl) write(6,'(1x,a,10(i4,f6.3,f7.0))') '  Z, omega_K, E_Ka [eV]:', &
+             (nxa_el(nxt_flel(i))%z,nxt_flom(i),nxt_flek(i),i=1,nxt_nfl)
+     endif
 !-- (the undamped change per cell for the convergence test, in_nltex_tol)
      if(in_nltex_tol>0d0) then
         allocate(nxt_resid(grd_ncell))
@@ -413,7 +426,8 @@ program superlite
   call particle_alloc(lmpi0)
 
 !-- initialize random number generator, use different seeds for each rank
-  call rnd_init(in_nomp,impi)
+!-- (in_rnd_offset: a restart chunk with other streams than the last)
+  call rnd_init(in_nomp,impi+nmpi*in_rnd_offset)
 !-- use extra stream for non-threaded code
   rnd_state = rnd_states(1)
 
@@ -730,6 +744,7 @@ subroutine clump_scale
      grd_capross(l) = grd_fcl(l)*grd_capross(l)
      if(in_nltex) grd_capnbf(:,l) = f4*grd_capnbf(:,l)
      if(in_nltex) grd_emnbf(:,l) = f4*grd_emnbf(:,l)
+     if(nxt_kfl) grd_capfl(:,l,:) = f4*grd_capfl(:,l,:)
      if(bbs_on) grd_capsc(:,l) = f4*grd_capsc(:,l)
   enddo
 end subroutine clump_scale

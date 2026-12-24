@@ -29,7 +29,7 @@ subroutine interior_source!(it)
   integer*8,allocatable :: nvacantall(:)
   real*8 :: pwr
   real*8 :: r1, r2, r3, uul, uur, uumax, wxr, qxr
-  real*8 :: om0, mu0, x0, ep0, wl0, mues, wtb
+  real*8 :: om0, mu0, x0, ep0, wl0, mues, wtb, wsh
   real*8 :: denom2,x1,x2
 !-- neighbor emit values (for source tilting)
   integer :: icnb(6)
@@ -152,7 +152,9 @@ subroutine interior_source!(it)
            if(shc_on .and. thelp>=shc_tmin() .and. thelp<=shc_tmax()) then
               call rnd_r(r2,rnd_state)
               call rnd_r(r3,rnd_state)
-              call shc_sample(l,thelp,r1,r2,r3,wlc)
+              call shc_sample(l,thelp,r1,r2,r3,wlc,wsh)
+!-- (in_shock_hfrac: the weight of the hard-band mixture)
+              wtb = wtb*wsh
            else
               wlc = pc_h*pc_c/(-log(max(r1,1d-300))*pc_kb*thelp)
            endif
