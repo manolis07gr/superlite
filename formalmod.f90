@@ -66,7 +66,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   use bbsobmod, only:grd_capsc
   use groupmod, only:grp_ng,grp_wl
   use nltextrmod, only:nxt_jg,nxt_nug,nxt_dnug,grd_emnbf,nxt_estrap,nxt_vturbv,nxt_esrates,nxt_fhot
-  use inputparmod, only:in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,in_fi_mask
+  use inputparmod, only:in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,in_fi_mask,in_fi_cellem
   use nlteatommod, only:nxa_nel,nxa_nlin,nxa_lnu,nxa_lel
   use nltexmod, only:nx_vdop
   use mpimod, only:allreduce_sum
@@ -276,6 +276,7 @@ subroutine fi_spectrum(ncell,xarr,vxarr,tempinv,wl1,wl2,dvkms,npc,impi,nmpi,lmpi
   if(present(nesdv)) x = x + 2d0*nesdv*1d5/cc
   x = x + 10d0*maxval(vdmax)/cc + 1d-2
   call linetables(wl1*exp(-x),wl2*exp(x))
+  if(in_fi_cellem .and. lmpi0 .and. .not.present(jgout)) call cellem
   tm1 = wtime()
   tmst(3) = tmst(3) + tm1 - tm0
   tm0 = tm1
@@ -716,6 +717,60 @@ contains
        enddo
     enddo
   end subroutine segs
+!
+  subroutine cellem
+!-- (in_fi_cellem) per cell and band [A] the energy [erg/s] that the source
+!-- functions emit, 4 pi V int eta dnu: true continuum (thermal and
+!-- bound-free), scattering (the LTE expansion lines' and the electrons' of
+!-- the Monte Carlo J), the NLTE lines that the rays reach (4 pi V K nu S/c
+!-- with the Sobolev escape probability, and without), and the continuum
+!-- absorption of the Monte Carlo J, 4 pi V int kappa J dnu; the
+!-- Monte Carlo's emission per cell and group is output.src_luminos
+    use gridmod, only:grd_cap,grd_capemit,grd_sig
+    use nltextrmod, only:nxt_act,nxt_wlact,nxt_beta
+    integer,parameter :: nb = 10
+    real*8,parameter :: be(nb+1) = [0d0,100d0,504d0,912d0,1150d0,2000d0,3000d0,3500d0,1d4,3d4,1d99]
+    real*8 :: e(5,nb),vc,tc,xg,bg,w,nul,s
+    integer :: c,g,b,j,k,iu
+    open(newunit=iu,file='output.fi_cellem',status='replace')
+    write(iu,'(a)') '# formal integral (in_fi_cellem): per cell and band [A], the energy [erg/s] that the source functions'// &
+         ' emit: 1 true continuum, 2 scattering (LTE expansion lines and electrons, of the Monte Carlo J), 3 NLTE'// &
+         ' lines times their Sobolev escape probability, 4 NLTE lines (all), 5 continuum absorption of the Monte Carlo J'
+    write(iu,'(a,11f9.0)') '# band edges [A]:',be(:nb),1d9
+    write(iu,'(a)') '# cell, then for each band the 5 quantities'
+    do c=1,ncell
+       e = 0d0
+       vc = 4d0*pi/3d0*(xarr(c+1)**3 - xarr(c)**3)
+       tc = 1d0/tempinv(c)
+       do g=1,ng
+          w = cc/nxt_nug(g)*1d8
+          b = count(be(2:) <= w) + 1
+          if(b > nb) b = nb
+          xg = hh*nxt_nug(g)/(kb*tc)
+          bg = 0d0
+          if(xg < 700d0) bg = 2d0*hh*nxt_nug(g)**3/cc**2/em1(xg)
+          s = 4d0*pi*vc*nxt_dnug(g)
+          e(1,b) = e(1,b) + s*(grd_capemit(g,c)*bg + grd_emnbf(g,c)*sb*tc**4/pi/nxt_dnug(g))*fhot(c)
+          e(2,b) = e(2,b) + s*etes(g,c)
+          if(allocated(grd_capsc)) e(2,b) = e(2,b) + s*grd_capsc(g,c)*jgx(g,c)
+          e(5,b) = e(5,b) + s*grd_cap(g,c)*jgx(g,c)
+       enddo
+       do j=lt_j1,lt_j2
+          if(lt_kq(j,c) <= 0d0) cycle
+          k = nxt_act(j)
+          w = nxt_wlact(j)*1d8
+          b = count(be(2:) <= w) + 1
+          if(b > nb) b = nb
+          nul = cc/nxt_wlact(j)
+          s = 4d0*pi*vc*lt_kq(j,c)*nul/cc*lt_sl(j,c)*nul**3
+          e(3,b) = e(3,b) + s*nxt_beta(k,c)
+          e(4,b) = e(4,b) + s
+       enddo
+       write(iu,'(i5,1p,50es11.3e3)') c,e
+    enddo
+    close(iu)
+    write(6,'(1x,a)') 'formal integral: per-cell emission by band, output.fi_cellem (in_fi_cellem)'
+  end subroutine cellem
 !
   subroutine linetables(wa,wb)
 !-- the active lines with wavelengths in [wa,wb] (all that the rays can

@@ -185,6 +185,17 @@ subroutine te_update(it)
         capabs = max(capabs - gas_capch(:,i,2),0.)
         capem = max(capem - sngl(gas_topes(i))*gas_capch(:,i,2),0.)
      endif
+!-- (in_nltex_coreheat: the dI/h nu share of the core-shell absorption is
+!-- the ionization energy of the Auger stages, not heat: channel 6 for the
+!-- NLTE ions, which the rates put up; channel 7 for the top states, whose
+!-- re-emission of it, gas_topdi, is out of the balance too. Not with
+!-- in_nltex_corent, which takes the core shells into the deposition)
+     if(lch .and. in_nltex_coreheat .and. .not.lcb) then
+        if(size(gas_capch,3) >= 7) then
+           capabs = max(capabs - gas_capch(:,i,6) - gas_capch(:,i,7),0.)
+           if(allocated(gas_topdi)) capem = max(capem - sngl(gas_topdi(i))*gas_capch(:,i,7),0.)
+        endif
+     endif
 !-- (in_nltex_corent: the core shells below in_nt_emin are in the deposition)
      if(lcb) then
         do ig=1,nxt_ng

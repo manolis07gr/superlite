@@ -287,6 +287,7 @@ program superlite
      nxt_accm = max(in_nltex_acc,0)
      nxt_javg = in_nltex_javg
      nxt_jbavg = in_nltex_jbavg
+     if(in_nltex_jseed) call nxt_seed_javg(lmpi0)
      nxt_tolmin = in_nltex_tolmin
      nxt_maxit = in_nltex_maxit
      if(lmpi0 .and. nxt_maxit/=300) write(6,'(1x,a,i6,a)') 'NLTE populations: iteration limit', &
