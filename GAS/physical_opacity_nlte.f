@@ -21,6 +21,7 @@ c$    use omp_lib
       use nltextrmod, only:nxt_xloc,nxt_nelloc,nxt_neloc,gas_capnbf,
      &  nxt_isel,nxt_elz,nxt_ionzs,nxt_etop,gas_emnbf,nxt_bbext
       use nltextrmod, only:gas_capch,gas_topes,nxt_jg,nxt_have_mc,
+     &  gas_topdi,
      &  nxt_ng,nxt_nug,nxt_dnug
       use nltextrmod, only:nxt_kfl,nxt_nfl,nxt_flel,nxt_flom,
      &  nxt_flek,gas_capfl
@@ -125,9 +126,18 @@ c-- and the excitation energy of the lower level above it [cm^-1]
 c-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent: the opacity of the
 c-- channels of the LTE-opacity term, (cell,group,channel): 1 core shells
 c-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption,
-c-- 4 its emission, 5 thermal share of the LTE lines)
+c-- 4 its emission, 5 thermal share of the LTE lines; with
+c-- in_nltex_coreheat 6 and 7 the dI/h nu shares of 1 and 2, the energy
+c-- that the Auger stages store, not heat)
       real*8,allocatable :: chs(:,:,:)
       logical :: lch
+c-- (in_nltex_coreheat) dI [eV] of the core-shell photoionization of each
+c-- NLTE ion and top state (as sinn), the number of top states without
+c-- data.ion energies for it (dI = 0), the overflow fallbacks of the
+c-- re-emission scales (stp = 1)
+      real*8,allocatable :: dicore(:)
+      integer :: ndimiss,nstpg
+      real*8 :: fdi
 c-- (in_nltex_kfluor) K-shell opacity times omega_K E_Ka/h nu of the
 c-- NLTE ions and top states (as sinn), and the fluorescence index of
 c-- each NLTE element (0: Z < 20)
@@ -177,9 +187,9 @@ c-- initialize
       capsc = 0d0
       allocate(capry(gas_ncell,ngsub)) !Rayleigh scattering
       lch = in_nltex .and. (in_te_ldiag .or. in_nltex_corent .or.
-     &  in_nltex_topemit/='none')
+     &  in_nltex_topemit/='none' .or. in_nltex_coreheat)
       if(lch) then
-       allocate(chs(gas_ncell,ngsub,5))
+       allocate(chs(gas_ncell,ngsub,7))
        chs = 0d0
       endif
       capry = 0d0
@@ -714,6 +724,56 @@ c-- absorption only (fast photoelectrons), not in gas_capnbf
      &     nxa_el(iel)%z-nxa_ion(jion)%stage,en)
         enddo
        enddo
+c-- (in_nltex_coreheat) dI of the stages that the Auger rule
+c-- (nltexmod, aug_rates) puts each ion up: two for 4 or more electrons,
+c-- one for 3, none for fewer or past the top state; the NLTE ions' from
+c-- the model atoms, the top states' (no model ion above them; one or two
+c-- stages above the model) from data.ion
+       allocate(dicore(nxa_nion+size(nxa_el)))
+       dicore = 0d0
+       ndimiss = 0
+       if(in_nltex_coreheat .and. in_nltex_auger) then
+        do iel=1,size(nxa_el)
+         do j=1,nxa_el(iel)%nion
+          jion = nxa_el(iel)%ion(j)
+          ii = nxa_ion(jion)%z - nxa_ion(jion)%stage + 1
+          if(ii<3) cycle
+          k = 2
+          if(ii==3) k = 1
+          if(j+k > nxa_el(iel)%nion+1) cycle
+          do l=j,j+k-1
+           dicore(jion) = dicore(jion) +
+     &       nxa_ion(nxa_el(iel)%ion(l))%chi/pc_ev
+          enddo
+         enddo
+         jion = nxa_el(iel)%ion(nxa_el(iel)%nion)
+         iz = nxa_el(iel)%z
+         ii = iz - nxa_ion(jion)%stage
+         if(ii<3) cycle
+         k = 2
+         if(ii==3) k = 1
+         help = 0d0
+         do l=nxa_ion(jion)%stage+1,nxa_ion(jion)%stage+k
+          if(iz>gas_nelem) then
+           help = -1d0
+          elseif(l>ion_el(iz)%ni) then
+           help = -1d0
+          elseif(ion_el(iz)%i(l)%e<=0d0) then
+           help = -1d0
+          endif
+          if(help<0d0) exit
+          help = help + ion_el(iz)%i(l)%e/pc_ev
+         enddo
+         if(help>0d0) then
+          dicore(nxa_nion+iel) = help
+         else
+          ndimiss = ndimiss + 1
+         endif
+        enddo
+        if(impi==0 .and. ndimiss>0) write(6,'(1x,a,i4,a)')
+     &    'opacity_nlte: in_nltex_coreheat:',ndimiss,
+     &    ' top states without data.ion energies, dI = 0 (all heat)'
+       endif
 c-- (in_nltex_kfluor: the K shell of Z >= 20, times omega_K E_Ka/h nu;
 c-- the NLTE ions need one subgroup per group)
        if(nxt_kfl) then
@@ -829,6 +889,14 @@ c-- core shells
      &      o+nxa_ion(jion)%soff+nxa_ion(jion)%nsl,i))
           cap(i,:) = cap(i,:) + help*sinn(:,jion)
           if(lch) chs(i,:,1) = chs(i,:,1) + help*sinn(:,jion)
+          if(lch .and. dicore(jion)>0d0) then
+           do igs=1,ngsub
+            fdi = dicore(jion)*pc_ev*0.5d0*(wlsub(igs)+wlsub(igs+1))/
+     &        (pc_h*pc_c)
+            chs(i,igs,6) = chs(i,igs,6) + help*sinn(igs,jion)*
+     &        min(fdi,1d0)
+           enddo
+          endif
           if(nxt_kfl) then
            kf = kfel(iel)
            if(kf>0) gas_capfl(:,i,kf) = gas_capfl(:,i,kf) +
@@ -842,6 +910,15 @@ c-- not in the prescribed shock cells)
           help = nl*nxt_xloc(o+nxa_el(iel)%ns,i)
           cap(i,:) = cap(i,:) + help*sinn(:,nxa_nion+iel)
           if(lch) chs(i,:,2) = chs(i,:,2) + help*sinn(:,nxa_nion+iel)
+          if(lch .and. dicore(nxa_nion+iel)>0d0 .and.
+     &      in_nltex_topemit=='none') then
+           do igs=1,ngsub
+            fdi = dicore(nxa_nion+iel)*pc_ev*
+     &        0.5d0*(wlsub(igs)+wlsub(igs+1))/(pc_h*pc_c)
+            chs(i,igs,7) = chs(i,igs,7) + help*sinn(igs,nxa_nion+iel)*
+     &        min(fdi,1d0)
+           enddo
+          endif
           if(nxt_kfl) then
            kf = kfel(iel)
            if(kf>0) gas_capfl(:,i,kf) = gas_capfl(:,i,kf) +
@@ -850,7 +927,7 @@ c-- not in the prescribed shock cells)
          endif
         enddo !iel
        enddo !i
-       deallocate(capn,emn,sinn)
+       deallocate(capn,emn,sinn,dicore)
        if(allocated(skn)) deallocate(skn,kfel)
       endif
 c
@@ -1009,7 +1086,7 @@ c-- line scattering
         capry(:,ig) = sum(capry(:,i:j), dim=2)*help
 c-- (the channels of the LTE-opacity term: group means)
         if(lch) then
-         do k=1,5
+         do k=1,7
           chs(:,ig,k) = sum(chs(:,i:j,k), dim=2)*help
          enddo
         endif
@@ -1034,11 +1111,15 @@ c-- (Kirchhoff before the first Monte Carlo J)
       if(lch) then
        if(allocated(gas_capch)) then
         if(size(gas_capch,1)/=grp_ng .or.
-     &    size(gas_capch,2)/=gas_ncell) deallocate(gas_capch,gas_topes)
+     &    size(gas_capch,2)/=gas_ncell) deallocate(gas_capch,gas_topes,
+     &    gas_topdi)
        endif
        if(.not.allocated(gas_capch)) allocate(
-     &   gas_capch(grp_ng,gas_ncell,5),gas_topes(gas_ncell))
+     &   gas_capch(grp_ng,gas_ncell,7),gas_topes(gas_ncell),
+     &   gas_topdi(gas_ncell))
        gas_topes = 0d0
+       gas_topdi = 0d0
+       nstpg = 0
        if(in_nltex_topemit/='none') then
         do i=1,gas_ncell
          if(gas_mass(i)<=0d0) cycle
@@ -1057,7 +1138,16 @@ c-- (Kirchhoff before the first Monte Carlo J)
            sb = sb + chs(i,ig,2)*bgv*nxt_dnug(ig)
           enddo
           stp = 0d0
-          if(sb>0d0) stp = sa/sb
+c-- (the ratio overflows where B_nu(T_e) of the shells' X-ray groups
+c-- underflows against the J there, a cool cell: then Kirchhoff, counted)
+          if(sb>0d0) then
+           if(sa*1d-290 < sb) then
+            stp = sa/sb
+           else
+            stp = 1d0
+            nstpg = nstpg + 1
+           endif
+          endif
          endif
          gas_topes(i) = stp
          do ig=1,grp_ng
@@ -1068,7 +1158,51 @@ c-- (Kirchhoff before the first Monte Carlo J)
          enddo
         enddo
        endif
-       do k=1,5
+c-- (in_nltex_coreheat, with in_nltex_topemit = 'none') the top states
+c-- re-emit the dI share of their core-shell absorption (channel 7) as
+c-- their recombination continuum, kappa*B_nu(T_e) scaled so that
+c-- 4 pi int kappa_7 J dnu (last Monte Carlo J) returns (Kirchhoff before
+c-- the first Monte Carlo J); the rest of h nu heats
+       if(in_nltex_coreheat .and. in_nltex_topemit=='none') then
+        do i=1,gas_ncell
+         if(gas_mass(i)<=0d0) cycle
+         if(all(chs(i,:grp_ng,7)<=0d0)) cycle
+         stp = 1d0
+         if(nxt_have_mc .and. nxt_ng==grp_ng) then
+          lg = gas_icell1 + i - 1
+          hktn = pc_h/(pc_kb*gas_temp(i))
+          sa = 0d0
+          sb = 0d0
+          do ig=1,grp_ng
+           bgv = 0d0
+           if(hktn*nxt_nug(ig)<700d0) bgv = 2d0*pc_h*nxt_nug(ig)**3/
+     &       pc_c**2/(exp(hktn*nxt_nug(ig)) - 1d0)
+           sa = sa + chs(i,ig,7)*nxt_jg(ig,lg)*nxt_dnug(ig)
+           sb = sb + chs(i,ig,7)*bgv*nxt_dnug(ig)
+          enddo
+          stp = 0d0
+          if(sb>0d0) then
+           if(sa*1d-290 < sb) then
+            stp = sa/sb
+           else
+            stp = 1d0
+            nstpg = nstpg + 1
+           endif
+          endif
+         endif
+         gas_topdi(i) = stp
+         do ig=1,grp_ng
+          capemit(i,ig) = capemit(i,ig) + stp*chs(i,ig,7)
+          wl = 0.5d0*(grp_wl(ig) + grp_wl(ig+1))
+          emiss(i,ig) = emiss(i,ig) + stp*chs(i,ig,7)*
+     &      (wl**2/pc_c)*planck(wl,gas_temp(i))
+         enddo
+        enddo
+       endif
+       if(nstpg>0) write(6,'(1x,a,i5,a,i3)') 'opacity_nlte: '//
+     &   're-emission scale of the top states overflowed in',nstpg,
+     &   ' cells, Kirchhoff there; rank',impi
+       do k=1,7
         gas_capch(:,:,k) = transpose(sngl(chs(:,:grp_ng,k)))
        enddo
        deallocate(chs)

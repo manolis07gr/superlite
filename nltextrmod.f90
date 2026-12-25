@@ -144,6 +144,8 @@ module nltextrmod
 !-- the mean J over nxt_jfill groups on each side; nxt_jfill_cells)
   integer,public :: nxt_jfill = 0
   real*8,allocatable :: nxt_jgh(:,:)  !(ng,ncell) the average so far
+!-- (a warm start read the saved J: they seed the averages, nxt_seed_javg)
+  logical :: nxt_jseed = .false.
   real*8,allocatable,public :: nxt_jwsum(:,:),nxt_jwsq(:,:) !(nlin,ncell)
   real*8,allocatable :: nxt_wwb(:),nxt_wwr(:) !(nlin) by active index
 !-- (diagnostics, output.nlteh: Halpha emitted by the macro-atom and absorbed
@@ -225,10 +227,14 @@ module nltextrmod
 !-- (in_te_ldiag, in_nltex_topemit, in_nltex_corent) group opacity of the
 !-- channels of the LTE-opacity term (physical_opacity_nlte): 1 core shells
 !-- of the NLTE ions, 2 of the top states, 3 LTE bound-free absorption, 4 its
-!-- emission, 5 thermal share of the LTE lines; and the scale of the top
+!-- emission, 5 thermal share of the LTE lines, 6 and 7 the dI/h nu shares of
+!-- 1 and 2 (in_nltex_coreheat); and the scale of the top
 !-- states' re-emission (in_nltex_topemit: 1 'kirc', 'econ' per cell)
-  real*4,allocatable,public :: gas_capch(:,:,:) !(ng,gas_ncell,5)
+  real*4,allocatable,public :: gas_capch(:,:,:) !(ng,gas_ncell,7)
   real*8,allocatable,public :: gas_topes(:) !(gas_ncell)
+!-- (in_nltex_coreheat) the scale of the top states' re-emission of the dI
+!-- share of their core-shell absorption, gas_capch channel 7
+  real*8,allocatable,public :: gas_topdi(:) !(gas_ncell)
 !-- lines and groups
   integer,allocatable,public :: nxt_lgrp(:)   !(nlin) group of the line
   integer,allocatable,public :: nxt_isrt(:)   !(nlin) position of line k in the active list, 0 if inactive
@@ -478,7 +484,7 @@ module nltextrmod
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
   public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc,nxt_emline
   public :: nxt_cemit,nxt_cabs
-  public :: nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
+  public :: nxt_seed_javg,nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
   public :: nxt_set_trap,nxt_popweight
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
   public :: nxt_static_line,nxt_static_tally,nxt_sobolev_neighbors,nxt_act_lookup,nxt_window_tally,nxt_esfar
@@ -2154,7 +2160,8 @@ subroutine nxt_tally_finish(ncell,vol)
         if(any(shape(nxt_jbh) /= [nxa_nlin,ncell])) deallocate(nxt_jbh)
      endif
      if(allocated(nxt_jbh)) then
-        nxt_jb = (1d0-nxt_jbavg)*nxt_jb + nxt_jbavg*nxt_jbh
+!-- (nxt_jbh < 0: no saved J of the line at a warm start, nxt_read_jmc)
+        where(nxt_jbh >= 0d0) nxt_jb = (1d0-nxt_jbavg)*nxt_jb + nxt_jbavg*nxt_jbh
      else
         allocate(nxt_jbh(nxa_nlin,ncell))
      endif
@@ -4534,6 +4541,34 @@ subroutine nxt_read_dmp(lprint,l1,l2)
 end subroutine nxt_read_dmp
 !
 !
+subroutine nxt_seed_javg(lprint)
+!-----------------------------------------------------------------------
+! (nxt_javg, nxt_jbavg) The J of a warm start (nxt_read_jmc) are the
+! running averages of the run that wrote them, so they seed the averages:
+! else the first Monte Carlo estimate of each continued run entered with
+! weight 1 instead of 1 - javg, a noise jump at every restart of a
+! chunked run. Lines without a saved J (-1 in the file) are marked -1 in
+! nxt_jbh and not averaged (nxt_tally_finish). Called after nxt_javg and
+! nxt_jbavg are set.
+!-----------------------------------------------------------------------
+  logical,intent(in) :: lprint
+  if(.not.nxt_jseed) return
+  nxt_jseed = .false.
+  if(nxt_javg > 0d0 .and. allocated(nxt_jg)) then
+     if(allocated(nxt_jgh)) deallocate(nxt_jgh)
+     allocate(nxt_jgh(size(nxt_jg,1),size(nxt_jg,2)))
+     nxt_jgh = nxt_jg
+  endif
+  if(nxt_jbavg > 0d0 .and. allocated(nxt_jb)) then
+     if(allocated(nxt_jbh)) deallocate(nxt_jbh)
+     allocate(nxt_jbh(size(nxt_jb,1),size(nxt_jb,2)))
+     nxt_jbh = merge(nxt_jb,-1d0,nxt_ljb)
+  endif
+  if(lprint .and. (nxt_javg > 0d0 .or. nxt_jbavg > 0d0)) write(6,'(1x,a)') &
+       'NLTE warm start: the saved J seed the running averages (in_nltex_javg, in_nltex_jbavg)'
+end subroutine nxt_seed_javg
+!
+!
 subroutine nxt_read_jmc(fname,ncell,mass,lprint)
 !-----------------------------------------------------------------------
 ! Warm start: the Monte Carlo estimators of the saved state (output.
@@ -4649,6 +4684,7 @@ subroutine nxt_read_jmc(fname,ncell,mass,lprint)
      enddo
   enddo
   nxt_have_mc = .true.
+  nxt_jseed = .true.
   if(lprint) write(6,'(1x,a,1x,a,a,i5,a,i6,a)') 'NLTE warm start: Monte Carlo radiation field from', &
        trim(fname),':',npc,' cells,',ngp,' groups'
   deallocate(nub,mp,jgp,jbp,jgn)

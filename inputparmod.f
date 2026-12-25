@@ -221,6 +221,12 @@ c-- none)
 c-- the same for the incident J of the lines (resonance estimators and
 c-- their fallback; the formal-solution band of in_nltex_fij excepted)
       real*8 :: in_nltex_jbavg = 0d0
+c-- a warm start's saved J (output.nltex_jmc) seed the running averages
+c-- of in_nltex_javg and in_nltex_jbavg: they are those averages, so the
+c-- first Monte Carlo estimate of a continued run enters with weight
+c-- 1 - javg as in an uninterrupted run (f: weight 1, as before; a noise
+c-- jump at each restart of a chunked run)
+      logical :: in_nltex_jseed = .true.
 c-- the transport steps at the Sobolev resonances of the lines whose depth
 c-- exceeds this in some cell (active lines); the others are left out
       real*8 :: in_nltex_taumin = 1d-4
@@ -421,6 +427,13 @@ c-- mode 0 removed (no opacity, no emission), 1 pure absorbers (source
 c-- function 0); Z > 0: only that element. Attribution of a line to the
 c-- regions that make it; needs in_fi_doppler. ' ': off
       character(256) :: in_fi_mask = ' '
+c-- (diagnostic) per cell and wavelength band the energy that the formal
+c-- integral's source functions emit (continuum, scattering, NLTE lines
+c-- with and without their Sobolev escape probability) and the continuum
+c-- absorption of its Monte Carlo J, output.fi_cellem: against the Monte
+c-- Carlo's output.src_luminos it locates a difference between the two
+c-- spectra (off: no file)
+      logical :: in_fi_cellem = .false.
 c-- the J of the groups between in_nltex_fijwl1 and
 c-- in_nltex_fijwl2 [A] in the rates from the formal solution, every
 c-- iteration after the transport: in_nltex_fijnes electron-scattering
@@ -486,6 +499,18 @@ c-- energy, not only above in_nt_emin: into the non-thermal deposition
 c-- (heat, ionization, excitation shares), only the heat share heats.
 c-- Needs in_nt_emin > 0 (the deposition and its shares; off: as before)
       logical :: in_nltex_corent = .false.
+c-- energy of the core-shell (inner-shell) photoionization: the Auger
+c-- rule (in_nltex_auger) puts the ion up one or two stages, so the
+c-- ionization energy dI of those stages is stored in the populations and
+c-- returns as recombination radiation; only h nu - dI (and, with
+c-- in_nltex_kfluor, minus the K-alpha share) is heat. On: the NLTE ions'
+c-- core-shell absorption heats with the weight 1 - dI/h nu; the top
+c-- states' (with in_nltex_topemit = 'none', no model ion above them) heat
+c-- with the same weight and re-emit the dI share as their recombination
+c-- continuum (kappa*B_nu(T_e), scaled to the dI share of the absorption
+c-- of the last Monte Carlo J); dI of the unmodelled stages from data.ion
+c-- (off: all of h nu heats, as before)
+      logical :: in_nltex_coreheat = .false.
 c-- diagnostic: the LTE-opacity term of the thermal balance (tebal lte_net)
 c-- split by channel into output.teldiag_NNNN (core shells of the NLTE ions,
 c-- of the top states, LTE bound-free, LTE lines, rest; each below/above
@@ -661,7 +686,7 @@ c-- runtime parameter namelist
      & in_nltex_cdestse,in_nltex_tecdest,in_nltex_jbbeta,
      & in_nltex_jbwin,
      & in_nltex_dmpsec,in_nltex_acc,in_nltex_javg,in_nltex_taumin,
-     & in_nltex_jbavg,
+     & in_nltex_jbavg,in_nltex_jseed,
      & in_nltex_jfill,
      & in_nltex_fbias,in_nltex_fwl1,in_nltex_fwl2,in_nltex_ldbse,
      & in_nltex_auger,in_nltex_ovllmax,in_nltex_ovlz,in_nltex_ovljz,
@@ -679,13 +704,14 @@ c-- runtime parameter namelist
      & in_fi_doppler,in_fi_only,in_fi_nes,in_fi_nesdv,in_fi_nestol,
      & in_fi_hotscale,in_fi_escale,in_fi_lcut,in_fi_lgrid,in_fi_ldv,
      & in_lumg_outer,
-     & in_fi_mask,
+     & in_fi_mask,in_fi_cellem,
      & in_nltex_fij,in_nltex_fijwl1,in_nltex_fijwl2,in_nltex_fijdv,
      & in_nltex_fijnes,in_nltex_fij2wl1,in_nltex_fij2wl2,
      & in_nltex_fij2dv,in_nltex_fij2nes,in_nltex_fij2rpc,
      & in_nltex_tol,in_nltex_nconv,in_nltex_tolmin,
      & in_nltex_ng,in_nltex_maxit,in_nltex_topcore,in_shock_nocore,
-     & in_nltex_topemit,in_nltex_corent,in_te_ldiag,
+     & in_nltex_topemit,in_nltex_corent,in_nltex_coreheat,
+     & in_te_ldiag,
      & in_xray_table,in_xray_ff1,in_xray_ff2,in_xray_t1,in_xray_t2,
      & in_xray_v1,in_xray_v2,in_xray_smooth,in_xray_q,
      & in_bbsobolev,in_bbeps,in_rayleigh,in_tesolve,in_te_damp,
@@ -850,6 +876,7 @@ c
       call inserti(in_nltex_acc,in_i,ii)
       call insertr(in_nltex_javg,in_r,ir)
       call insertr(in_nltex_jbavg,in_r,ir)
+      call insertl(in_nltex_jseed,in_l,il)
       call insertr(in_nltex_taumin,in_r,ir)
       call inserti(in_nltex_jfill,in_i,ii)
       call insertr(in_nltex_fbias,in_r,ir)
@@ -887,6 +914,7 @@ c
       call insertr(in_fi_nesdv,in_r,ir)
       call insertr(in_fi_nestol,in_r,ir)
       call insertl(in_fi_hotscale,in_l,il)
+      call insertl(in_fi_cellem,in_l,il)
       call insertl(in_lumg_outer,in_l,il)
       call insertl(in_fi_escale,in_l,il)
       call insertr(in_fi_lcut,in_r,ir)
@@ -910,6 +938,7 @@ c
       call insertl(in_shock_nocore,in_l,il)
       call insertc(in_nltex_topemit,in_c,ic)
       call insertl(in_nltex_corent,in_l,il)
+      call insertl(in_nltex_coreheat,in_l,il)
       call insertl(in_te_ldiag,in_l,il)
       call inserti(in_nltex_nconv,in_i,ii)
       call insertl(in_bbsobolev,in_l,il)
