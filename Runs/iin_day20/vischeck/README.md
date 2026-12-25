@@ -12,6 +12,7 @@ mean over 5 A bins, 4 significant figures.
 - `iin_day02_fuD2d.txt`: the same after 3 more iterations (u1d2_12); still provisional (NLTE change 0.34, not decreasing).
 - `iin_day02_fuD2e.txt`: the same after 3 more iterations at 2x packets (u1d2_15, n2s 19); still provisional (NLTE change 0.22; blue bands still drifting).
 - `iin_day02_fuD2f.txt`: the same after 3 more iterations at 2x packets (u1d2_18); still provisional (lines still moving). Both D2e and D2f fail the FI/MC energy check (FI UV ~+38%): use their optical only.
+- `iin_day02_fuD2g.txt`: the same after 5 more NLTE solves (u1d2_21, 2 solves; u1d2_24, 3 solves; 13 solves since u1d2_6). Converging fastest yet (median change 0.305 -> 0.099 over the last 3 solves) but still provisional. Fails the FI/MC energy check (FI 1150-1e4 A +32%, UV +41%): use its optical only (+3.1%).
 - `iin_day20_fuU1L.txt`: 20 d, U1 baseline u1L_6, FI nes 0, 1150-10000 A; provisional.
 - `iin_day40_fw40c_preU1.txt`: 40 d, pre-U1 record (T held fixed), FI 3500-10000 A.
 - `iin_day40_fw40U.txt`: 40 d, U1 (+ in_shock_hfrac 0.3), FI nes 0, 3500-10000 A; provisional (3 iterations, outer-CSM T_e still rising).
