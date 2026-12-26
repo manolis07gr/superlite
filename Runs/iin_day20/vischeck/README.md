@@ -16,6 +16,7 @@ mean over 5 A bins, 4 significant figures.
 - `iin_day02_fuD2h.txt`: the same after 3 more solves (u1d2_s20, 20 U1 solves). The emitting cells converge (median change 0.050) but the rest do not yet (0.178); still provisional. Fails the FI/MC energy check (FI 1150-1e4 A +33%, UV +42%): use its optical only (+3.7%).
 - `iin_day02_fuD2i.txt`: the same after 6 more solves in one chunk (u1d2_s26, 26 U1 solves). The emitting cells sit at the noise floor (median change 0.019), the rest at 0.067; Ha and the blue continuum have stopped moving. Still fails the FI/MC energy check (FI 1150-1e4 A +35%, UV +44%): use its optical only (+3.8%).
 - `iin_day20_fuU1L.txt`: 20 d, U1 baseline u1L_6, FI nes 0, 1150-10000 A; provisional.
+- `iin_day20_fu20m.txt`: 20 d after 6 more solves (u1d20_s7, 7 U1 solves, + in_shock_hfrac 0.3), FI on a fresh Monte Carlo J (one pass at 4x packets, not averaged with the stored J; header gives the stored-vs-fresh EW differences, +-0.7 to +-4.9 A). Provisional: the inner layer c10-18 still cools ~0.6 kK per solve. Fails the FI/MC energy check in the UV (+24%, the same with the stored J): use its optical only (+1.6%).
 - `iin_day40_fw40c_preU1.txt`: 40 d, pre-U1 record (T held fixed), FI 3500-10000 A.
 - `iin_day40_fw40U.txt`: 40 d, U1 (+ in_shock_hfrac 0.3), FI nes 0, 3500-10000 A; provisional (3 iterations, outer-CSM T_e still rising).
 - `iin_day40_fu40U.txt`: the same state, 1150-10000 A.
