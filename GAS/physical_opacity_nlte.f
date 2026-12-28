@@ -136,7 +136,7 @@ c-- NLTE ion and top state (as sinn), the number of top states without
 c-- data.ion energies for it (dI = 0), the overflow fallbacks of the
 c-- re-emission scales (stp = 1)
       real*8,allocatable :: dicore(:)
-      integer :: ndimiss,nstpg
+      integer :: ndimiss,nstpg,ncapg
       real*8 :: fdi
 c-- (in_nltex_kfluor) K-shell opacity times omega_K E_Ka/h nu of the
 c-- NLTE ions and top states (as sinn), and the fluorescence index of
@@ -144,7 +144,7 @@ c-- each NLTE element (0: Z < 20)
       real*8,allocatable :: skn(:,:)
       integer,allocatable :: kfel(:)
       integer :: kf
-      real*8 :: sa,sb,bgv,hktn,stp
+      real*8 :: sa,sb,bgv,hktn,stp,cmx
       integer :: lg
       real*8 :: eup,boltz,gref,dchi,elv,ethr,wcl
       real*8 :: nuc,dm,dh,dhs,dsp
@@ -1120,6 +1120,7 @@ c-- (Kirchhoff before the first Monte Carlo J)
        gas_topes = 0d0
        gas_topdi = 0d0
        nstpg = 0
+       ncapg = 0
        if(in_nltex_topemit/='none') then
         do i=1,gas_ncell
          if(gas_mass(i)<=0d0) cycle
@@ -1190,6 +1191,16 @@ c-- the first Monte Carlo J); the rest of h nu heats
            endif
           endif
          endif
+c-- (the scale stp = sa/sb passes the guard above but can still make
+c-- stp*kappa_7 exceed the single-precision range of gas_capemit where
+c-- B_nu(T_e) is tiny in the groups of kappa_7 (a cool cell absorbing
+c-- X-rays): there stp is capped at 1e30/max kappa_7, which keeps the
+c-- re-emission finite and below its J-balanced value in those cells)
+         cmx = maxval(chs(i,:grp_ng,7))
+         if(stp*cmx > 1d30) then
+          stp = 1d30/cmx
+          ncapg = ncapg + 1
+         endif
          gas_topdi(i) = stp
          do ig=1,grp_ng
           capemit(i,ig) = capemit(i,ig) + stp*chs(i,ig,7)
@@ -1202,6 +1213,9 @@ c-- the first Monte Carlo J); the rest of h nu heats
        if(nstpg>0) write(6,'(1x,a,i5,a,i3)') 'opacity_nlte: '//
      &   're-emission scale of the top states overflowed in',nstpg,
      &   ' cells, Kirchhoff there; rank',impi
+       if(ncapg>0) write(6,'(1x,a,i5,a,i3)') 'opacity_nlte: '//
+     &   'core-shell re-emission scale capped (real*4 range) in',
+     &   ncapg,' cells; rank',impi
        do k=1,7
         gas_capch(:,:,k) = transpose(sngl(chs(:,:grp_ng,k)))
        enddo

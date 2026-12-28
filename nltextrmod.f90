@@ -475,7 +475,7 @@ module nltextrmod
        nxt_gas_solve,nxt_store_jg,nxt_tally_reset,nxt_tally_finish
   public :: nxt_tables,nxt_neighbors,nxt_activate,nxt_activate_line,nxt_kpacket,nxt_kredraw,nxt_pmpick,nxt_pdest
   public :: nxt_bfabs,nxt_bfpick,nxt_nonthermal,nxt_ntdep,nxt_ntrates,nxt_write,nxt_bffreq
-  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc
+  public :: nxt_shares,nxt_dealloc,nxt_emcode,nxt_emloc,nxt_emline
   public :: nxt_seed_javg,nxt_write_state,nxt_write_dmp,nxt_read_prev,nxt_read_init,nxt_release,nxt_activate_rel
   public :: nxt_set_trap,nxt_popweight
   public :: nxt_ali_cell,nxt_ali_off,nxt_ldb,nxt_lsldb,nxt_vtb,nxt_vturbv
@@ -3527,6 +3527,8 @@ end function nxt_emloc
 pure function nxt_emcode(kind,idx) result(code)
 !-- emission process for the diagnostics (packet%em): 2 thermal emissivity,
 !-- 3 bound-free, 4 line, 5 two-photon, + 100 Z of the element
+!-- (+ 10000 ion stage of the line or bound-free emitter with SL_EMION)
+  use fluxmod, only:flx_emion
   integer,intent(in) :: kind,idx
   integer :: code
   code = 2
@@ -3534,12 +3536,24 @@ pure function nxt_emcode(kind,idx) result(code)
   select case(kind)
   case(em_line,em_lines)
      code = 4 + 100*nxa_el(nxa_lel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lion(idx))%stage
   case(em_bf)
      code = 3 + 100*nxa_el(nxa_lvel(idx))%z
+     if(flx_emion) code = code + 10000*nxa_ion(nxa_lvion(idx))%stage
   case(em_2ph)
      code = 5 + 100*nxa_el(nxa_ion(nxt_2pion(idx))%el)%z
   end select
 end function nxt_emcode
+!
+!
+pure function nxt_emline(kind,idx) result(k)
+!-- (SL_EMION diagnostics, packet%lem) the NLTE line of a line emission, 0 otherwise
+  use fluxmod, only:flx_emion
+  integer,intent(in) :: kind,idx
+  integer :: k
+  k = 0
+  if(flx_emion .and. (kind==em_line .or. kind==em_lines) .and. idx>0) k = idx
+end function nxt_emline
 !
 !
 pure subroutine nxt_kredraw(ic,state,kind,idx,wlc,wt)

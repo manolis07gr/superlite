@@ -724,20 +724,42 @@ contains
 !-- bound-free), scattering (the LTE expansion lines' and the electrons' of
 !-- the Monte Carlo J), the NLTE lines that the rays reach (4 pi V K nu S/c
 !-- with the Sobolev escape probability, and without), and the continuum
-!-- absorption of the Monte Carlo J, 4 pi V int kappa J dnu; the
+!-- absorption of the Monte Carlo J, 4 pi V int kappa J dnu, and the NLTE
+!-- lines' absorption of the Monte Carlo J of their group times their
+!-- Sobolev escape probability, 4 pi V K nu J beta/c (with column 3 the
+!-- net line term, so that each cell's balance closes); the
 !-- Monte Carlo's emission per cell and group is output.src_luminos
     use gridmod, only:grd_cap,grd_capemit,grd_sig
     use nltextrmod, only:nxt_act,nxt_wlact,nxt_beta
     integer,parameter :: nb = 10
     real*8,parameter :: be(nb+1) = [0d0,100d0,504d0,912d0,1150d0,2000d0,3000d0,3500d0,1d4,3d4,1d99]
-    real*8 :: e(5,nb),vc,tc,xg,bg,w,nul,s
-    integer :: c,g,b,j,k,iu
+    real*8 :: e(6,nb),vc,tc,xg,bg,w,nul,s
+    integer :: c,g,b,j,k,iu,ga,gb,gm
+    integer,allocatable :: gl(:)
     open(newunit=iu,file='output.fi_cellem',status='replace')
     write(iu,'(a)') '# formal integral (in_fi_cellem): per cell and band [A], the energy [erg/s] that the source functions'// &
          ' emit: 1 true continuum, 2 scattering (LTE expansion lines and electrons, of the Monte Carlo J), 3 NLTE'// &
-         ' lines times their Sobolev escape probability, 4 NLTE lines (all), 5 continuum absorption of the Monte Carlo J'
+         ' lines times their Sobolev escape probability, 4 NLTE lines (all), 5 continuum absorption of the Monte Carlo J,'// &
+         ' 6 NLTE line absorption of the Monte Carlo J of the line group times the Sobolev escape probability'
     write(iu,'(a,11f9.0)') '# band edges [A]:',be(:nb),1d9
-    write(iu,'(a)') '# cell, then for each band the 5 quantities'
+    write(iu,'(a)') '# cell, then for each band the 6 quantities'
+!-- the group of each line (nxt_nug decreasing)
+    allocate(gl(lt_j1:lt_j2))
+    do j=lt_j1,lt_j2
+       nul = cc/nxt_wlact(j)
+       ga = 1
+       gb = ng
+       do while(gb-ga > 1)
+          gm = (ga+gb)/2
+          if(nxt_nug(gm) > nul) then
+             ga = gm
+          else
+             gb = gm
+          endif
+       enddo
+       gl(j) = ga
+       if(abs(nxt_nug(gb)-nul) < abs(nxt_nug(ga)-nul)) gl(j) = gb
+    enddo
     do c=1,ncell
        e = 0d0
        vc = 4d0*pi/3d0*(xarr(c+1)**3 - xarr(c)**3)
@@ -765,9 +787,11 @@ contains
           s = 4d0*pi*vc*lt_kq(j,c)*nul/cc*lt_sl(j,c)*nul**3
           e(3,b) = e(3,b) + s*nxt_beta(k,c)
           e(4,b) = e(4,b) + s
+          e(6,b) = e(6,b) + 4d0*pi*vc*lt_kq(j,c)*nul/cc*jgx(gl(j),c)*nxt_beta(k,c)
        enddo
-       write(iu,'(i5,1p,50es11.3e3)') c,e
+       write(iu,'(i5,1p,*(es11.3e3))') c,e
     enddo
+    deallocate(gl)
     close(iu)
     write(6,'(1x,a)') 'formal integral: per-cell emission by band, output.fi_cellem (in_fi_cellem)'
   end subroutine cellem

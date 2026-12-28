@@ -101,7 +101,7 @@ subroutine particle_advance
 !$omp    grp_ng,grp_wl,grd_igeom,grd_sig,grd_cap,grd_capsc,grd_eamp, &
 !$omp    trn_tauddmc,trn_taulump,trn_noampfact,trn_errorfatal, &
 !$omp    grd_vxarr,grd_methodswap,t_pckt_stat,transport,diffusion, &
-!$omp    in_puretran,in_io_dogrdtally,in_nomp,nxt_on,nxt_lgrp,nxt_kha) &
+!$omp    in_puretran,in_io_dogrdtally,in_nomp,nxt_on,nxt_lgrp,nxt_kha,flx_emion,flx_labs,flx_lemt) &
 !$omp private(ptcl,ptcl2,cache, &
 !$omp    specarr,glumps,llumps, &
 !$omp    x,y,z,mu,om,wl,e,e0,ix,iy,iz,ic,ig,icold,igold,ixold,limc, &
@@ -275,6 +275,21 @@ subroutine particle_advance
         if(ptcl2%kfa>0) then
            nxt_efsum(ptcl2%kfa,icold) = nxt_efsum(ptcl2%kfa,icold) + ptcl2%efa
            nxt_efcnt(ptcl2%kfa,icold) = nxt_efcnt(ptcl2%kfa,icold) + 1d0
+        endif
+!-- (SL_EMION: the line absorbed and the line re-emitted on this step)
+        if(flx_emion) then
+           if(ptcl2%kab>0) then
+!$omp atomic
+              flx_labs(ptcl2%kab) = flx_labs(ptcl2%kab) + ptcl2%eab
+           endif
+           if(ptcl2%kfa>0) then
+!$omp atomic
+              flx_labs(ptcl2%kfa) = flx_labs(ptcl2%kfa) + ptcl2%efa
+           endif
+           if(ptcl2%kem>0) then
+!$omp atomic
+              flx_lemt(ptcl2%kem) = flx_lemt(ptcl2%kem) + ptcl2%eem
+           endif
         endif
 !-- (diagnostics: Halpha absorbed at its resonances and emitted by the macro-atom)
         if(nxt_kha>0) then

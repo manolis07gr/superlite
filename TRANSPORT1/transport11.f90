@@ -13,6 +13,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
   use inputparmod
   use dopplermod
   use comptonmod
+  use fluxmod, only:flx_emion
   use nlteatommod, only:nxa_lnu,nxa_lwl
   use nltexmod, only:nx_nmub,nx_mub
   use nltextrmod
@@ -669,6 +670,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      if(lremit) then
         call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
         ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
         ptcl%icem = 0
         if(nxt_emloc(ptcl%em)) ptcl%icem = ic
         ptcl%ilem = nx_ilem(kind,idx,wlcmf)
@@ -780,6 +782,12 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      mucmf = (mu-vx*cinv)/(1d0-mu*vx*cinv)
      wtb = 1d0
      if(kres>0) then
+!-- (SL_EMION diagnostics: the line absorbed; static profiles are Z >= 3,
+!-- never the H-alpha of nxt_haab)
+        if(flx_emion) then
+           ptcl2%kab = kres
+           ptcl2%eab = e*elabfact
+        endif
         call nxt_activate_line(ic,kres,rndstate,kind,idx,wlcmf,wtb)
         if(nxt_cdestmc) call nxt_pdest(ic,rndstate,kind,idx,wlcmf,wtb)
      else
@@ -811,6 +819,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
      e0 = e0*help
      call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
      ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
      ptcl%icem = 0
      if(nxt_emloc(ptcl%em)) ptcl%icem = ic
      ptcl%ilem = nx_ilem(kind,idx,wlcmf)
@@ -884,6 +893,7 @@ pure subroutine transport11(ptcl,ptcl2,vx,vy,vz,rndstate,&
         e0 = e0*help
         call nx_reemit(kind,idx,wlcmf,ig,wl,e,e0,mu,vx,x,ix,ic,ptcl2,totevelo,rndstate)
         ptcl%em = nxt_emcode(kind,idx)
+        ptcl%lem = nxt_emline(kind,idx)
         ptcl%icem = 0
         if(nxt_emloc(ptcl%em)) ptcl%icem = ic
         ptcl%ilem = nx_ilem(kind,idx,wlcmf)

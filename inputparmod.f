@@ -422,8 +422,9 @@ c-- regions that make it; needs in_fi_doppler. ' ': off
       character(256) :: in_fi_mask = ' '
 c-- (diagnostic) per cell and wavelength band the energy that the formal
 c-- integral's source functions emit (continuum, scattering, NLTE lines
-c-- with and without their Sobolev escape probability) and the continuum
-c-- absorption of its Monte Carlo J, output.fi_cellem: against the Monte
+c-- with and without their Sobolev escape probability), the continuum
+c-- absorption of its Monte Carlo J and the NLTE lines' absorption of it
+c-- times beta, output.fi_cellem: against the Monte
 c-- Carlo's output.src_luminos it locates a difference between the two
 c-- spectra (off: no file)
       logical :: in_fi_cellem = .false.
