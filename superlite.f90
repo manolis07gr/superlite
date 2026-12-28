@@ -986,7 +986,8 @@ end subroutine write_emitchan
 !
 subroutine write_emitline
 !-- (SL_EMION) output.emitchan_line: the lines that last emitted the most
-!-- escaping luminosity in a band, the lines that absorbed the most at
+!-- escaping luminosity in a band (and at 912-1150 and 1150-2000 A by line
+!-- wavelength), the lines that absorbed the most at 912-2000 and
 !-- 2000-4000 A, and per ion the absorption and emission of its lines by band
   use nlteatommod, only:nxa_lwl,nxa_lion
   integer :: n,i,ib
@@ -1012,6 +1013,30 @@ subroutine write_emitline
           1d8*flx_eiband(jb(2,ib)+1),' A; line + bf escaped',tb,'; these lines',sum(v)
      call toplist(v,tb,wa)
   enddo
+!-- the far UV: the lines escaping at 912-2000 A (band 1), split by the
+!-- line wavelength at 1150 A, and the absorbers there
+  tb = sum(flx_emi(:,:,:,1))
+  do ib=1,2
+     wlo = merge(912d0,1150d0,ib==1)
+     whi = merge(1150d0,2000d0,ib==1)
+     where(wa>=wlo .and. wa<whi)
+        v = flx_lesc(:,1)
+     elsewhere
+        v = 0d0
+     endwhere
+     write(4,'(/,a,f7.0,a,f7.0,a,1p,e10.3,a,e10.3)') '# top escaping lines at',wlo,' -',whi, &
+          ' A (line wavelength; escaped at 912-2000 A); line + bf escaped at 912-2000 A',tb,'; these lines',sum(v)
+     call toplist(v,tb,wa)
+  enddo
+  wlo = 912d0; whi = 2000d0
+  where(wa>=wlo .and. wa<whi)
+     v = flx_labs
+  elsewhere
+     v = 0d0
+  endwhere
+  write(4,'(/,a,1p,e10.3,a,e10.3)') '# top absorbing lines at 912-2000 A; absorbed in these lines',sum(v), &
+       '; in all lines',sum(flx_labs)
+  call toplist(v,sum(v),wa)
 !-- absorbers at 2000-4000 A
   wlo = 2000d0; whi = 4000d0
   where(wa>=wlo .and. wa<whi)
@@ -1024,18 +1049,22 @@ subroutine write_emitline
   call toplist(v,sum(v),wa)
 !-- per ion, by line wavelength
   write(4,'(/,a)') '# per ion: absorbed and emitted in its lines by line wavelength [A], and escaped (last emitter) by band'
-  write(4,'(a8,2(a12,a11,a11,a11),3a11)') '# ion','abs 2-3e3','abs 3-4e3','abs 4-5e3','abs 5.5-6.1', &
-       'emt 2-3e3','emt 3-4e3','emt 4-5e3','emt 5.5-6.1','esc 2-4e3','esc 4-5e3','esc 5.5-6.1'
+  write(4,'(a8,2(a12,a11,a11,a11),3a11,5a12)') '# ion','abs 2-3e3','abs 3-4e3','abs 4-5e3','abs 5.5-6.1', &
+       'emt 2-3e3','emt 3-4e3','emt 4-5e3','emt 5.5-6.1','esc 2-4e3','esc 4-5e3','esc 5.5-6.1', &
+       'abs .9-1.15','abs 1.15-2','emt .9-1.15','emt 1.15-2','esc .9-2e3'
   do i=1,size(nxa_ion)
      msk = nxa_lion(:n)==i
      if(.not.any(msk)) cycle
      if(sum(flx_labs,mask=msk)+sum(flx_lemt,mask=msk)<=0d0) cycle
-     write(4,'(a8,1p,11e11.3)') nxa_ion(i)%name, &
+     write(4,'(a8,1p,16e11.3)') nxa_ion(i)%name, &
           sum(flx_labs,mask=msk.and.wa>=2000d0.and.wa<3000d0),sum(flx_labs,mask=msk.and.wa>=3000d0.and.wa<4000d0), &
           sum(flx_labs,mask=msk.and.wa>=4000d0.and.wa<5000d0),sum(flx_labs,mask=msk.and.wa>=5500d0.and.wa<6100d0), &
           sum(flx_lemt,mask=msk.and.wa>=2000d0.and.wa<3000d0),sum(flx_lemt,mask=msk.and.wa>=3000d0.and.wa<4000d0), &
           sum(flx_lemt,mask=msk.and.wa>=4000d0.and.wa<5000d0),sum(flx_lemt,mask=msk.and.wa>=5500d0.and.wa<6100d0), &
-          sum(sum(flx_lesc(:,2:3),dim=2),mask=msk),sum(flx_lesc(:,4),mask=msk),sum(flx_lesc(:,6),mask=msk)
+          sum(sum(flx_lesc(:,2:3),dim=2),mask=msk),sum(flx_lesc(:,4),mask=msk),sum(flx_lesc(:,6),mask=msk), &
+          sum(flx_labs,mask=msk.and.wa>=912d0.and.wa<1150d0),sum(flx_labs,mask=msk.and.wa>=1150d0.and.wa<2000d0), &
+          sum(flx_lemt,mask=msk.and.wa>=912d0.and.wa<1150d0),sum(flx_lemt,mask=msk.and.wa>=1150d0.and.wa<2000d0), &
+          sum(flx_lesc(:,1),mask=msk)
   enddo
   close(4)
   deallocate(v,msk,wa)

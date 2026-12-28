@@ -731,11 +731,17 @@ contains
 !-- Monte Carlo's emission per cell and group is output.src_luminos
     use gridmod, only:grd_cap,grd_capemit,grd_sig
     use nltextrmod, only:nxt_act,nxt_wlact,nxt_beta
+    use nlteatommod, only:nxa_lion,nxa_ion
+    use inputparmod, only:in_shock_rs1,in_shock_rs2
     integer,parameter :: nb = 10
     real*8,parameter :: be(nb+1) = [0d0,100d0,504d0,912d0,1150d0,2000d0,3000d0,3500d0,1d4,3d4,1d99]
-    real*8 :: e(6,nb),vc,tc,xg,bg,w,nul,s
-    integer :: c,g,b,j,k,iu,ga,gb,gm
+    real*8 :: e(6,nb),vc,tc,xg,bg,w,nul,s,sa
+    integer :: c,g,b,j,k,iu,ga,gb,gm,r
     integer,allocatable :: gl(:)
+!-- (per line, 912-3000 A: the escape-weighted emission and absorption,
+!-- quantities 3 and 6, summed over the cells inside the shock, the
+!-- shock cells in_shock_rs1..rs2 and the cells outside; output.fi_cellem_line)
+    real*8,allocatable :: el(:,:,:)
     open(newunit=iu,file='output.fi_cellem',status='replace')
     write(iu,'(a)') '# formal integral (in_fi_cellem): per cell and band [A], the energy [erg/s] that the source functions'// &
          ' emit: 1 true continuum, 2 scattering (LTE expansion lines and electrons, of the Monte Carlo J), 3 NLTE'// &
@@ -760,6 +766,8 @@ contains
        gl(j) = ga
        if(abs(nxt_nug(gb)-nul) < abs(nxt_nug(ga)-nul)) gl(j) = gb
     enddo
+    allocate(el(2,3,lt_j1:lt_j2))
+    el = 0d0
     do c=1,ncell
        e = 0d0
        vc = 4d0*pi/3d0*(xarr(c+1)**3 - xarr(c)**3)
@@ -785,15 +793,38 @@ contains
           if(b > nb) b = nb
           nul = cc/nxt_wlact(j)
           s = 4d0*pi*vc*lt_kq(j,c)*nul/cc*lt_sl(j,c)*nul**3
+          sa = 4d0*pi*vc*lt_kq(j,c)*nul/cc*jgx(gl(j),c)*nxt_beta(k,c)
           e(3,b) = e(3,b) + s*nxt_beta(k,c)
           e(4,b) = e(4,b) + s
-          e(6,b) = e(6,b) + 4d0*pi*vc*lt_kq(j,c)*nul/cc*jgx(gl(j),c)*nxt_beta(k,c)
+          e(6,b) = e(6,b) + sa
+          if(w >= 912d0 .and. w < 3000d0) then
+             r = 3
+             if(c < in_shock_rs1) r = 1
+             if(c >= in_shock_rs1 .and. c <= in_shock_rs2) r = 2
+             el(1,r,j) = el(1,r,j) + s*nxt_beta(k,c)
+             el(2,r,j) = el(2,r,j) + sa
+          endif
        enddo
        write(iu,'(i5,1p,*(es11.3e3))') c,e
     enddo
     deallocate(gl)
     close(iu)
     write(6,'(1x,a)') 'formal integral: per-cell emission by band, output.fi_cellem (in_fi_cellem)'
+    open(newunit=iu,file='output.fi_cellem_line',status='replace')
+    write(iu,'(a)') '# formal integral (in_fi_cellem): per NLTE line at 912-3000 A [erg/s], the escape-weighted'// &
+         ' emission (fi_cellem quantity 3) and absorption of the Monte Carlo J of the line group (quantity 6),'// &
+         ' summed over the cells inside the shock (< in_shock_rs1), the shock cells and the cells outside'// &
+         ' (> in_shock_rs2; with no shock cells all are outside); line = index of output.emitchan_line'
+    write(iu,'(a,2i5)') '# in_shock_rs1, rs2:',in_shock_rs1,in_shock_rs2
+    write(iu,'(a7,a11,a8,6a11)') '# line','wl[A]','ion','em_in','em_shock','em_out','abs_in','abs_shock','abs_out'
+    do j=lt_j1,lt_j2
+       if(all(el(:,:,j) == 0d0)) cycle
+       k = nxt_act(j)
+       write(iu,'(i7,f11.3,a8,1p,6es11.3e3)') k,nxt_wlact(j)*1d8,trim(nxa_ion(nxa_lion(k))%name),el(1,:,j),el(2,:,j)
+    enddo
+    close(iu)
+    deallocate(el)
+    write(6,'(1x,a)') 'formal integral: per-line escape-weighted emission and absorption, output.fi_cellem_line'
   end subroutine cellem
 !
   subroutine linetables(wa,wb)
