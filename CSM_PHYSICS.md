@@ -3262,6 +3262,46 @@ Four changes in one package (scratch build pk5; all but the last off by default)
 
 Checks: with the switches off (`in_nltex_jseed = f`, coreheat f, cellem f) a 2-iteration MC run from u1d2_s26 is bit-identical to the committed build in all 33 compared output files; with the defaults (jseed on) the outputs differ, as intended. The FI regression of the three IIn analogs (iin_D16A02D, iin_D16A20H, iin_D16A40) passes with fi_spectrum, fi_jes and fi_jcheck identical. (A)+(B) on the 40 d state u1d40_x against a control: pending.
 
+### 4.19 IIn 20 d analog: LDB groups at J = S + J_ext (`in_nltex_ldbjs`, scratch test), where the escaping Hα comes from, and a restart artifact of `in_nltex_jseed = f`
+
+**The test.** Under DDMC local detailed balance (`in_nltex_ldb`, τ ≥ 30) the LDB groups take J from Λ*S, but the thermal balance heated with their Monte Carlo J. In the control at 20 d this LDB photoionisation is 86 % of the photoionisation heating in cell 1, 73 % in cell 20 and 99 % in cell 57. `in_nltex_ldbjs` (a patch from the Icn work, in a scratch build, not committed) gives those groups J = S + J_ext in both the statistical equilibrium and the thermal-balance terms, so their net heating is zero. Pair from u1d20_p19 (19 U1 solves), 4 solves each, same build, `in_nltex_jseed = f` (see below): lj4t (on) and lj4f (off; same-build off-identity checked on 33 files).
+
+**Temperatures.** With the switch, the core falls from ~25 kK to ~17 kK in 4 solves (cell 1: 25.2 → 17.6 kK; lj4f 25.4 kK) and is still cooling by ~6 % per solve after 2 more (lj4t2: cell 8 15.8 kK, cell 20 15.7 kK). The shock cell is unchanged (~50 kK). Each solve costs ~3.4 h against ~1 h without it.
+
+**Spectrum (fresh-J vischecks, FI on MC J, nes 0).** The Si III 3924 hump falls 37 % (1.04 → 0.66·10⁴² erg s⁻¹ in 3800–3960 Å). The FI/MC energy check is unchanged: 1150–10⁴ Å +11.1 / +11.0 %, optical +1.7 / +1.7 %. The far-UV FI excess (§4.15) is therefore not an artifact of the LDB heating. The Hα EW is 5 Å in lj4f and 0 Å in lj4t (p15: 17 Å); Hα/Hβ is 2.30 and 0.06.
+
+**Where the escaping Hα comes from (`in_fi_mask`, H lines 6400–6700 Å per region, mode 0).** Escaping Hα, unmasked minus masked, in erg s⁻¹, for p15 / lj4f / lj4t:
+
+| Region | p15 | lj4f | lj4t |
+|---|---|---|---|
+| Core, cells 1–20 | 0 | 0 | 0 |
+| Middle, cells 21–56 | ≲10³⁵ | ≲10³⁵ | ≲10³⁵ |
+| Shell, cells 57–61 | +2.0·10³⁸ | −0.8·10³⁸ | −3.2·10³⁸ |
+| Shock, cell 62 | ~+2·10³⁷ | ~+2·10³⁷ | ~+2·10³⁷ |
+| CSM, cells 63+ | +7.8·10³⁹ | +6.9·10³⁹ | +6.6·10³⁹ |
+
+A local Sobolev budget of the same states (n_u A β hν V minus absorption of J) gives ~1.5–2·10⁴¹, ten times the emergent line; it does not measure what escapes.
+
+So the core is hidden either way, and cooling it cannot remove Hα. Per element (all NLTE lines of one Z masked at 6200–7100 Å in all cells), H gives 8.1 / 6.8 / 6.3·10³⁹ and He I (6678 and wings) 1.6 / 1.6 / 1.4·10³⁹. C II gives ~1.5·10³⁸, and every other element gives < 6·10³⁷. No species deepens. With all NLTE lines masked, the window net against the same sideband fit (6200–6300, 6800–6900 Å) is still +2.3 / −3.9 / −6.3·10³⁹. About 80 % of both EW drops (p15 → lj4f, lj4f → lj4t) is therefore in the line-free spectrum: the electron-scattering source of the MC J (nes 0), which carries scattered Hα and He I photons, a broad depression at 6350–6500 Å, and a continuum under Hα that is 15 % brighter in lj4f.
+
+The MC spectra agree on the large drop (Hα EW +13.4 ± 2.3, −2.7 ± 1.8 and 0.0 ± 1.5 Å), so it is not an FI artifact. The lj4f → lj4t difference is within the MC noise.
+
+The CSM itself barely changed:
+- τ_es is 2.18–2.19 beyond cell 62 and ~6.3 in the shell;
+- n_e, H ionisation (x(H II) = 1) and the radiation energy density at cells 62–63 (the shock's input) agree within 0.5 %;
+- T_e in cells 63–80 agrees within 1 %.
+
+**The restart artifact.** The one large CSM change is in cells 86–89, the low-density edge of the dense CSM (n_e 3·10⁸ → 1·10⁸ cm⁻³) just before the ~60 kK wind at cell 90+:
+- p15 and p19 hold them at 10.7–10.9 kK over 8 solves, and p19 was itself a restart from p15 with the default `in_nltex_jseed = t`.
+- At the first solve from p19 with `jseed = f` they jump to 14.8–15.2 kK, identically in lj4f and lj4t (same seed), and stay on the hot branch: lj4f 12.1–16.4 kK after 4 solves, lj4t2 oscillating 12–18.7 kK.
+- Their Hα-emitting n₃ falls by 15–25 %.
+
+Everything else of a warm start carries over: populations, T_e and n_e (`output.nltex_state`); the adaptive damping history (`output.nltex_dmp_*`); the J (`nltex_jmc/jef/jgc`); and the T_e damping against the stored T (`in_te_damp`); `in_te_secant`, which would need two past T, is off.
+
+With `jseed = f` only the running averages of `in_nltex_javg`/`jbavg` restart. The first Monte Carlo J then enters with weight 1 instead of 1 − javg = 0.3, about three times the usual per-cell noise (§4.18). In these thin, few-packet, thermally bistable cells that single kick crosses the cooling peak. The J and T damping then hold them there for several solves.
+
+**Lesson (procedure, adopted).** Warm continuations keep `in_nltex_jseed = t`; f is only for the fresh vischeck pass, where no solve follows. `Tools/restart_check.py PARENT CHILD` flags cells whose T_e moves > 10 % in the child's first solve after moving < 1 % in the parent's last. It flags cells 86–88 on p19 → lj4f and nothing on p15 → p19. A run that changes physics at the restart (lj4t) also flags the cells that the physics moves, so read the flags against a control. The CSM part of the lj4f/lj4t comparison is a restart artifact. The core/shell differences between the two are a paired effect of the switch (both had the same jump). lj4t is being rerun from p19 with `jseed = t` (lj4j), against p19 as control, whose fresh-J vischeck is queued.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
