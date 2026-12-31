@@ -14,3 +14,7 @@ lambda [A] and L_lambda [erg/s/A], rest frame, mean over 5 A bins, 4 significant
   final state (the standing rule for visual checks and records: the stored running-average J of the last iteration shifts the
   line EWs by ~10% for Halpha and ~3-4 A for He I 5876 against a fresh high-packet J; the header gives this uncertainty);
   provisional (median undamped NLTE change 0.098, tol 0.02). FI is 1.17x MC over its range (1.42x at 1000-1150 A, 1.01x at 3000-10000 A).
+- `slsn_X30_u1ro_s6RJ.txt`: EXPERIMENT, not a recipe candidate. From u1ro_xTC0s6, 3 solves with the lumg of cells 51-120 (outside the
+  outermost shock cell) emitted as radiation with each cell's own J spectrum instead of gas heat (scratch-build flags in_lumg_radout and
+  in_lumg_radout_jspec, not in the repository). Fresh 2^20-packet J, FI nes 0. Negative result for Balmer: Halpha EW 60 A, Hbeta 3.8 A,
+  against 96 and 9.9 A for the gas-heat control. Provisional (median undamped NLTE change 0.41). FI is 1.13x MC over its range.
