@@ -3282,7 +3282,7 @@ Checks: with the switches off (`in_nltex_jseed = f`, coreheat f, cellem f) a 2-i
 
 A local Sobolev budget of the same states (n_u A β hν V minus absorption of J) gives ~1.5–2·10⁴¹, ten times the emergent line; it does not measure what escapes.
 
-So the core is hidden either way, and cooling it cannot remove Hα. Per element (all NLTE lines of one Z masked at 6200–7100 Å in all cells), H gives 8.1 / 6.8 / 6.3·10³⁹ and He I (6678 and wings) 1.6 / 1.6 / 1.4·10³⁹. C II gives ~1.5·10³⁸, and every other element gives < 6·10³⁷. No species deepens. With all NLTE lines masked, the window net against the same sideband fit (6200–6300, 6800–6900 Å) is still +2.3 / −3.9 / −6.3·10³⁹. About 80 % of both EW drops (p15 → lj4f, lj4f → lj4t) is therefore in the line-free spectrum: the electron-scattering source of the MC J (nes 0), which carries scattered Hα and He I photons, a broad depression at 6350–6500 Å, and a continuum under Hα that is 15 % brighter in lj4f.
+So the core is hidden either way, and cooling it cannot remove Hα. Per element (all NLTE lines of one Z masked at 6200–7100 Å in all cells), H gives 8.1 / 6.8 / 6.3·10³⁹ and He I (6678 and wings) 1.6 / 1.6 / 1.4·10³⁹. C II gives ~1.5·10³⁸, and every other element gives < 6·10³⁷. No species deepens. With all NLTE lines masked, the window net against the same sideband fit (6200–6300, 6800–6900 Å) is still +2.3 / −3.9 / −6.3·10³⁹. About 80 % of both EW drops (p15 → lj4f, lj4f → lj4t) then seemed to be in the line-free spectrum (corrected below: mostly a straight-continuum artifact): the electron-scattering source of the MC J (nes 0), which carries scattered Hα and He I photons, a broad depression at 6350–6500 Å, and a continuum under Hα that is 15 % brighter in lj4f.
 
 The MC spectra agree on the large drop (Hα EW +13.4 ± 2.3, −2.7 ± 1.8 and 0.0 ± 1.5 Å), so it is not an FI artifact. The lj4f → lj4t difference is within the MC noise.
 
@@ -3301,6 +3301,26 @@ Everything else of a warm start carries over: populations, T_e and n_e (`output.
 With `jseed = f` only the running averages of `in_nltex_javg`/`jbavg` restart. The first Monte Carlo J then enters with weight 1 instead of 1 − javg = 0.3, about three times the usual per-cell noise (§4.18). In these thin, few-packet, thermally bistable cells that single kick crosses the cooling peak. The J and T damping then hold them there for several solves.
 
 **Lesson (procedure, adopted).** Warm continuations keep `in_nltex_jseed = t`; f is only for the fresh vischeck pass, where no solve follows. `Tools/restart_check.py PARENT CHILD` flags cells whose T_e moves > 10 % in the child's first solve after moving < 1 % in the parent's last. It flags cells 86–88 on p19 → lj4f and nothing on p15 → p19. A run that changes physics at the restart (lj4t) also flags the cells that the physics moves, so read the flags against a control. The CSM part of the lj4f/lj4t comparison is a restart artifact. The core/shell differences between the two are a paired effect of the switch (both had the same jump). lj4t is being rerun from p19 with `jseed = t` (lj4j), against p19 as control, whose fresh-J vischeck is queued.
+
+**Correction: the continuum under Hα.** At 20 d the continuum around Hα is steep and convex. The straight chord through two narrow sidebands then lies above it in the line window and biases the EW low by several Å (up to ~9 Å on these states). `Tools/compare_obs_iin.py` now also fits a curved continuum, a quadratic in ln F against ln λ through 25 Å-bin medians of wide sidebands (5950–6300, 6720–6840, 6930–7000 Å; clear of He I, Na D and the telluric B band). It prints both. On the analogs and on SN 1998S at +20 d, five reasonable sideband choices move the curved EW by about ±3 Å (models) and ±5 Å (observed). With the curved continuum the "line-free" residual of the all-lines mask is mostly gone. The e.s. source was tested directly: an FI with its own J in the e.s. source (`in_fi_nes 3`) lowers Hα, because the MC J carries line photons that fill the trough in. With all NLTE lines masked, nes 3 leaves about zero and nes 0 leaves +1.5 to +11 Å, a real e.s. wing of the MC J. The SN 1998S +20 d spectrum (x_17) is ~0.18 mag bluer in B−V than the Fassia et al. photometry. Warped to the photometry (a local check, not committed), its F(4500)/F(6100) is 2.0–2.1 against 1.65–1.78 in the models, so the models are ~0.12–0.15 mag too red.
+
+**The clean pair (jseed t).** lj4j (ldbjs on) and lj4c (ldbjs off) each run 4 solves from u1d20_p19 with the default `in_nltex_jseed = t`. Same build (pk9), same par and seeds, so lj4j − lj4c is the ldbjs effect. Fresh-J vischecks as before (one MC pass, n2s 21, jseed f; FI n2s 18, nes 0):
+
+| | p19 | lj4c (off) | lj4j (on) | SN 1998S +20 d, colour-corrected |
+|---|---|---|---|---|
+| Hα EW, straight / curved (Å) | 13.5 / 14.7 | 10.1 / 13.5 | 4.9 / 11.1 | 2.1 / −0.8 |
+| Hα FWHM (km s⁻¹) | 320 | 320 | 300 | 320 |
+| F(4500)/F(6100) | 1.74 | 1.75 | 1.71 | 2.10 |
+| 3800–3960 hump (10⁴² erg s⁻¹) | 1.20 | 1.25 | 0.75 | |
+| Escaping H, CSM cells 63+ (10³⁹ erg s⁻¹) | 7.58 | 7.02 | 6.89 | |
+| Escaping H, shell cells 57–61 (10³⁸ erg s⁻¹) | | −0.5 | −3.0 | |
+| FI/MC 1150–3000 Å / 3500–10⁴ Å | +18.6 / +1.5 % | +19.0 / +1.7 % | +19.2 / +1.9 % | |
+
+- The ldbjs effect on Hα is −5.2 Å (straight) and −2.4 Å (curved). That is about half of the earlier lj4t − lj4f estimate; the rest came with the jseed-f restart. The off model still drifts: p19 → lj4c is −3.4 Å straight and −1.2 Å curved.
+- ldbjs cuts the Si III 3924 hump by 40 %. It makes the optical slope only ~0.03 mag bluer, a small part of the colour gap. It does not change the far-UV FI excess (§4.15).
+- Cells 86–89 stay at 10.8 kK in both runs. `restart_check` flags nothing on p19 → lj4c and 14 cells (1–8, 19–21, 29, 31, 58) on p19 → lj4j: the equation change acting on its first solve, not an artifact.
+- ldbjs cools the shell strongly and it has not settled: c57 26.5 → 16.6 kK, c58 21.7 → 16.1, c60 32.2 → 27.1 (lj4c: 21.6, 20.0, 32.2), still falling 0.4–1.2 kK per solve. The end state matches lj4t (16.7, 16.1, 27.2), so the jseed-f artifact barely touched the shell. The core cools in both runs: c10 19.3 → 18.4 kK (off) and → 16.9 kK (on).
+- Spectra: `Runs/iin_day20/vischeck/iin_day20_fwj4c.txt`, `iin_day20_fwj4j.txt`. lj4j is being continued with ldbjs to see where the shell settles.
 
 ## 5. Running
 
