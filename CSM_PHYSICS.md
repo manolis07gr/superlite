@@ -3322,6 +3322,37 @@ With `jseed = f` only the running averages of `in_nltex_javg`/`jbavg` restart. T
 - ldbjs cools the shell strongly and it has not settled: c57 26.5 → 16.6 kK, c58 21.7 → 16.1, c60 32.2 → 27.1 (lj4c: 21.6, 20.0, 32.2), still falling 0.4–1.2 kK per solve. The end state matches lj4t (16.7, 16.1, 27.2), so the jseed-f artifact barely touched the shell. The core cools in both runs: c10 19.3 → 18.4 kK (off) and → 16.9 kK (on).
 - Spectra: `Runs/iin_day20/vischeck/iin_day20_fwj4c.txt`, `iin_day20_fwj4j.txt`. lj4j is being continued with ldbjs to see where the shell settles.
 
+**Continued to 12 ldbjs solves: a broad Hα trough from the outer ejecta.** lj4j was continued with the same par and jseed t: lj4j8 (8 solves), then lj4j12 (12). Two container restarts broke the last 4 solves into pieces of 1, 2 and 1; `restart_check` flags no cell at either restart. The shell settled (c57–60 at 16.0, 14.7, 16.0, 26.5 kK, within 0.8 % per solve). The run is **not converged**. In the last solve c22 fell 2.7 %, the core (c1–8) 0.5–1.6 %, c28 1.8 % and c34 1.3 %. The median change of the emitting cells (c7–23) per solve was 0.11, 0.16 (restart transient), 0.075 and 0.085 over solves 9–12. c20 settled at 13.4 kK (17.1 at lj4j).
+
+| | lj4j | lj4j8 | lj4j12 | SN 1998S +20 d, colour-corrected |
+|---|---|---|---|---|
+| Hα EW, FI, straight / curved (Å) | 4.9 / 11.1 | −20.6 / −15.3 | −19.6 / −10.7 | 2.1 / −0.8 |
+| Hα EW, Monte Carlo spectrum, straight (Å) | +0.2 | −23.0 | −25.7 | |
+| Hα FWHM (km s⁻¹) | 300 | 180–200 | 180–200 | 320 |
+| F(4500)/F(6100) | 1.71 | 1.68 | 1.76 | 2.10 |
+| 3800–3960 hump (10⁴² erg s⁻¹) | 0.75 | 0.40 | 0.07 | |
+| FI/MC 1150–3000 Å / 3500–10⁴ Å | +19.2 / +1.9 % | +19.7 / +1.7 % | +17.2 / +1.7 % | |
+
+The Hα EW turns negative because of a broad absorption trough. The narrow emission peak stays, at F/continuum 1.09–1.13. Flux over the curved continuum, in velocity bins (km s⁻¹):
+
+| | −8000..−5000 | −5000..−3000 | −3000..−1500 | −1500..−500 | −500..500 | 500..1500 | 1500..3000 | 3000..5000 | 5000..8000 |
+|---|---|---|---|---|---|---|---|---|---|
+| lj4j8 | 0.93 | 0.87 | 0.83 | 0.89 | 1.14 | 0.98 | 0.90 | 0.94 | 1.03 |
+| lj4j12 | 0.94 | 0.88 | 0.82 | 0.88 | 1.09 | 0.96 | 0.90 | 0.93 | 0.99 |
+| SN 1998S +20 d | 0.97 | 0.93 | 0.91 | 1.02 | 1.05 | 1.01 | 1.00 | 1.01 | 1.03 |
+
+The observed spectrum has the trough too, on the blue side only. It is 0.91–0.94 deep from −5000 to −1000 km s⁻¹, with the red side flat. At +16 d it is ~0.87–0.90 on both sides, and at +27 d it is gone. The model trough is about twice the +20 d depth. It also has a red-side dip that the +20 d spectrum lacks.
+
+- **Where it forms.** Masking H in c1–56 or in c1–20 in the FI leaves the trough unchanged. Masking all lines over 6200–7100 Å deepens it, and a wider mask (5800–7200 Å) gives the same result. An FI with 3 e.s. passes changes nothing. LTE expansion opacity (bbext) in 6350–6750 Å is only top-ion lines of negligible strength.
+  - So the FI trough comes from the Monte Carlo J through the electron-scattering source, and it is the transport result: the Monte Carlo spectrum shows it directly (EW +0.2 → −25.7 Å).
+  - J from the FI (`SL_FIJCELL`) has no Hα deficit up to c20. At line centre it is 0.64 of the continuum at c40 and 0.60 at c56–57.
+  - In the ldbdiag cells, J(6555–6571 Å) over the sidebands is 0.81 at c22, 0.57 at c28 and 0.52 at c34 (lj4j12).
+  - So the absorber is Hα in the outer ejecta, c22–40 (3500–5200 km s⁻¹). It shows once the Hα emission of c20 fades: J at line centre over the sidebands at c20 goes 2.24 → 1.08 → 1.00 from lj4j to lj4j8 to lj4j12.
+  - The cells at c21–34 cooled 2–6 kK with ldbjs from lj4c to lj4j, then only 0–1.5 kK more.
+- **Escaping Hα by region at lj4j12** (FI mask, 6380–6720 Å): CSM cells 63+ give 5.2×10³⁹ erg s⁻¹ (lj4j8 6.0×10³⁹). The shell gives −5.9×10³⁸ and cells 86–89 give −3.7×10³⁷.
+- The trough depth depends on the n=2 population and on T_e against T_rad in c22–40. Both are still moving in the unconverged run, so lj4j12 is a diagnostic, not an endpoint. It is being continued in 2-solve chunks.
+- Spectrum: `Runs/iin_day20/vischeck/iin_day20_fwj4j12.txt`.
+
 ## 5. Running
 
 Build type: CMake now builds Release (-O3) unless `CMAKE_BUILD_TYPE` is given;
